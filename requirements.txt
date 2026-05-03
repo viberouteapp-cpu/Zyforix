@@ -1,0 +1,7 @@
+python-telegram-bot
+fastapi
+uvicorn
+web3
+psycopg2-binary
+python-dotenv
+apscheduler

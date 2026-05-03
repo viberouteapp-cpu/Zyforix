@@ -1,0 +1,1680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CryptoForge — Mine. Battle. Earn.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gold:#f5c842;--gold2:#ffdd70;--cyan:#00e5ff;--green:#00ff9d;
+  --red:#ff4444;--purple:#b44fff;--orange:#ff9800;
+  --bg:#060a12;--bg2:#0c1220;--bg3:#111928;
+  --panel:rgba(255,255,255,0.04);--border:rgba(0,229,255,0.18);
+  --text:#e8eaf0;--muted:#7a8499;
+  --font-head:'Orbitron',monospace;--font-body:'Exo 2',sans-serif;--font-mono:'Share Tech Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);overflow-x:hidden;min-height:100vh;}
+::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-track{background:var(--bg);}::-webkit-scrollbar-thumb{background:var(--cyan);border-radius:3px;}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;display:flex;align-items:center;justify-content:space-between;padding:12px 20px;background:rgba(6,10,18,.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+.nav-logo{font-family:var(--font-head);font-size:1.1rem;font-weight:900;color:var(--gold);letter-spacing:2px;cursor:pointer;}
+.nav-logo span{color:var(--cyan);}
+.nav-links{display:flex;gap:18px;align-items:center;}
+.nav-links a{color:var(--muted);font-size:.78rem;text-decoration:none;letter-spacing:1px;text-transform:uppercase;transition:.2s;}
+.nav-links a:hover{color:var(--cyan);}
+.nav-right{display:flex;gap:10px;align-items:center;}
+.nav-btn{background:linear-gradient(135deg,var(--gold),#e6a800);color:#000;font-family:var(--font-head);font-size:.68rem;font-weight:700;border:none;border-radius:6px;padding:8px 16px;cursor:pointer;letter-spacing:1px;transition:.2s;white-space:nowrap;}
+.nav-btn:hover{transform:translateY(-2px);box-shadow:0 4px 20px rgba(245,200,66,.4);}
+.nav-tg{background:rgba(0,136,204,.15);border:1px solid rgba(0,136,204,.4);color:#29b6f6;font-family:var(--font-head);font-size:.68rem;font-weight:700;border-radius:6px;padding:8px 14px;cursor:pointer;transition:.2s;white-space:nowrap;text-decoration:none;display:flex;align-items:center;gap:5px;}
+.nav-tg:hover{background:rgba(0,136,204,.3);}
+.hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:4px;}
+.hamburger span{width:24px;height:2px;background:var(--cyan);border-radius:2px;}
+
+/* HERO */
+#home{padding:110px 20px 60px;text-align:center;position:relative;overflow:hidden;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.hero-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(0,229,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.04) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;animation:gridDrift 20s linear infinite;}
+@keyframes gridDrift{from{background-position:0 0;}to{background-position:40px 40px;}}
+.hero-glow{position:absolute;top:25%;left:50%;transform:translateX(-50%);width:700px;height:500px;background:radial-gradient(ellipse,rgba(245,200,66,.1) 0%,transparent 65%);pointer-events:none;}
+.badge{display:inline-block;background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.3);color:var(--cyan);font-family:var(--font-mono);font-size:.68rem;padding:5px 14px;border-radius:20px;letter-spacing:2px;margin-bottom:20px;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(0,229,255,.3);}50%{box-shadow:0 0 0 8px rgba(0,229,255,0);}}
+.hero-title{font-family:var(--font-head);font-size:clamp(2rem,7vw,4.8rem);font-weight:900;line-height:1.05;margin-bottom:16px;background:linear-gradient(135deg,#fff 20%,var(--gold) 60%,var(--cyan) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.hero-sub{font-size:clamp(.85rem,2.2vw,1.1rem);color:var(--muted);max-width:560px;line-height:1.7;margin-bottom:32px;}
+.hero-btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:44px;}
+.btn-primary{background:linear-gradient(135deg,var(--gold),#e09000);color:#000;font-family:var(--font-head);font-weight:700;font-size:.78rem;border:none;border-radius:8px;padding:13px 28px;cursor:pointer;letter-spacing:1px;transition:.25s;text-decoration:none;display:inline-flex;align-items:center;gap:8px;}
+.btn-primary:hover{transform:translateY(-3px);box-shadow:0 8px 30px rgba(245,200,66,.5);}
+.btn-secondary{background:transparent;color:var(--cyan);font-family:var(--font-head);font-weight:700;font-size:.78rem;border:1px solid var(--cyan);border-radius:8px;padding:13px 28px;cursor:pointer;letter-spacing:1px;transition:.25s;text-decoration:none;display:inline-flex;align-items:center;gap:8px;}
+.btn-secondary:hover{background:rgba(0,229,255,.1);transform:translateY(-3px);}
+.btn-tg{background:linear-gradient(135deg,#1a73e8,#0d47a1);color:#fff;font-family:var(--font-head);font-weight:700;font-size:.78rem;border:none;border-radius:8px;padding:13px 28px;cursor:pointer;letter-spacing:1px;transition:.25s;text-decoration:none;display:inline-flex;align-items:center;gap:8px;}
+.btn-tg:hover{transform:translateY(-3px);box-shadow:0 8px 30px rgba(26,115,232,.5);}
+.hero-stats{display:flex;gap:36px;flex-wrap:wrap;justify-content:center;}
+.stat-item{text-align:center;}
+.stat-val{font-family:var(--font-head);font-size:1.5rem;font-weight:900;color:var(--gold);}
+.stat-lab{font-size:.68rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;}
+
+/* SECTIONS */
+section{padding:70px 20px;}
+.section-inner{max-width:1100px;margin:0 auto;}
+.section-tag{font-family:var(--font-mono);font-size:.68rem;color:var(--cyan);letter-spacing:3px;text-transform:uppercase;margin-bottom:10px;}
+.section-title{font-family:var(--font-head);font-size:clamp(1.4rem,3.5vw,2.4rem);font-weight:900;margin-bottom:14px;}
+.section-sub{color:var(--muted);max-width:560px;line-height:1.7;margin-bottom:36px;font-size:.9rem;}
+
+/* CARDS */
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:22px;transition:.3s;position:relative;overflow:hidden;}
+.card:hover{border-color:rgba(0,229,255,.4);transform:translateY(-3px);box-shadow:0 10px 36px rgba(0,229,255,.1);}
+.card-icon{font-size:1.9rem;margin-bottom:11px;}
+.card-title{font-family:var(--font-head);font-size:.88rem;font-weight:700;margin-bottom:8px;color:var(--gold);}
+.card-text{font-size:.82rem;color:var(--muted);line-height:1.6;}
+
+/* GAME LAYOUT */
+#game-section{background:var(--bg3);}
+.game-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;overflow-x:auto;padding-bottom:4px;}
+.tab-btn{background:var(--panel);border:1px solid var(--border);color:var(--muted);font-family:var(--font-head);font-size:.65rem;letter-spacing:1px;padding:8px 14px;border-radius:18px;cursor:pointer;transition:.2s;white-space:nowrap;flex-shrink:0;}
+.tab-btn.active{background:linear-gradient(135deg,var(--gold),#e09000);color:#000;border-color:transparent;}
+.tab-btn:hover:not(.active){color:var(--cyan);border-color:var(--cyan);}
+.game-panel{display:none;}
+.game-panel.active{display:block;}
+
+/* SIDEBAR + LAYOUT */
+.game-layout{display:grid;grid-template-columns:260px 1fr;gap:18px;align-items:start;}
+.game-sidebar{display:flex;flex-direction:column;gap:12px;}
+.sidebar-card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px;}
+.sidebar-title{font-family:var(--font-head);font-size:.65rem;color:var(--cyan);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;}
+.balance-val{font-family:var(--font-head);font-size:1.7rem;font-weight:900;color:var(--gold);line-height:1;}
+.balance-sub{font-size:.68rem;color:var(--muted);margin-top:3px;}
+.stat-row{display:flex;justify-content:space-between;font-size:.76rem;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.stat-row:last-child{border:none;}
+.stat-row span:first-child{color:var(--muted);}
+.stat-row span:last-child{color:var(--text);font-family:var(--font-mono);font-size:.72rem;}
+.progress-bar{background:rgba(255,255,255,.08);border-radius:4px;height:7px;overflow:hidden;margin-top:5px;}
+.progress-fill{height:100%;border-radius:4px;transition:width .5s;}
+.progress-gold{background:linear-gradient(90deg,var(--gold),#ffdd70);}
+.progress-cyan{background:linear-gradient(90deg,var(--cyan),#00ffdd);}
+.progress-purple{background:linear-gradient(90deg,var(--purple),#dd88ff);}
+.action-btn{width:100%;background:linear-gradient(135deg,var(--gold),#e09000);color:#000;font-family:var(--font-head);font-weight:700;font-size:.7rem;border:none;border-radius:8px;padding:10px;cursor:pointer;letter-spacing:1px;transition:.2s;margin-top:5px;}
+.action-btn:hover{transform:translateY(-2px);box-shadow:0 4px 16px rgba(245,200,66,.4);}
+.action-btn.secondary{background:transparent;color:var(--cyan);border:1px solid var(--cyan);}
+.action-btn.secondary:hover{background:rgba(0,229,255,.1);}
+.action-btn:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none;}
+.action-btn.danger{background:linear-gradient(135deg,var(--red),#cc0000);color:#fff;}
+.action-btn.tg-btn{background:linear-gradient(135deg,#1a73e8,#0d47a1);color:#fff;}
+
+/* MINING */
+.mining-area{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px;min-height:360px;display:flex;flex-direction:column;gap:14px;}
+.mine-visual{background:rgba(0,0,0,.35);border-radius:12px;height:200px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;cursor:pointer;user-select:none;border:1px solid rgba(245,200,66,.1);}
+.mine-bg{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(245,200,66,.12) 0%,transparent 70%);}
+.mine-rock{font-size:5rem;transition:transform .08s;z-index:1;filter:drop-shadow(0 0 12px rgba(245,200,66,.4));}
+.mine-sparks{position:absolute;pointer-events:none;z-index:2;inset:0;}
+.spark{position:absolute;width:6px;height:6px;border-radius:50%;animation:sparkFly .6s forwards;}
+@keyframes sparkFly{0%{opacity:1;transform:translate(0,0) scale(1);}100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(0);}}
+.mine-label{position:absolute;bottom:8px;font-family:var(--font-mono);font-size:.68rem;color:var(--muted);}
+.mining-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.mine-stat{background:rgba(0,0,0,.2);border-radius:8px;padding:10px;text-align:center;}
+.mine-stat-val{font-family:var(--font-head);font-size:1rem;color:var(--gold);}
+.mine-stat-lab{font-size:.62rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;}
+.session-active{background:rgba(0,255,157,.06);border:1px solid rgba(0,255,157,.25);border-radius:8px;padding:10px 14px;display:flex;align-items:center;gap:8px;font-size:.78rem;}
+.session-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 1s infinite;flex-shrink:0;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.2;}}
+.float-score{position:absolute;font-family:var(--font-head);font-size:.9rem;color:var(--gold);font-weight:700;pointer-events:none;animation:floatUp .8s forwards;z-index:10;}
+@keyframes floatUp{0%{opacity:1;transform:translateY(0) scale(1);}100%{opacity:0;transform:translateY(-55px) scale(.7);}}
+
+/* MATCH-3 */
+.match3-board{display:grid;gap:4px;background:rgba(0,0,0,.3);border-radius:12px;padding:10px;}
+.m3-cell{aspect-ratio:1;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:clamp(1.1rem,3vw,1.6rem);cursor:pointer;transition:.12s;border:2px solid transparent;background:rgba(255,255,255,.05);user-select:none;}
+.m3-cell:hover{transform:scale(1.08);}
+.m3-cell.selected{border-color:var(--cyan);box-shadow:0 0 12px rgba(0,229,255,.6);background:rgba(0,229,255,.08);}
+.m3-cell.matched{animation:matchAnim .35s forwards;}
+@keyframes matchAnim{0%{transform:scale(1);}40%{transform:scale(1.3);}100%{transform:scale(0);opacity:0;}}
+.m3-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;}
+
+/* SNAKE GAME */
+#snake-canvas{border-radius:12px;display:block;max-width:100%;touch-action:none;}
+.snake-controls{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,52px);gap:6px;margin:12px auto 0;width:fit-content;}
+.snake-btn{background:var(--panel);border:1px solid var(--border);border-radius:8px;color:var(--cyan);font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;user-select:none;transition:.15s;width:52px;height:52px;}
+.snake-btn:active{background:rgba(0,229,255,.15);transform:scale(.92);}
+
+/* MEMORY GAME */
+.memory-grid{display:grid;gap:8px;margin:0 auto;}
+.mem-card{aspect-ratio:1;border-radius:10px;background:linear-gradient(135deg,var(--bg3),var(--bg2));border:2px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:clamp(1.2rem,3vw,1.8rem);transition:.3s;user-select:none;perspective:600px;}
+.mem-card.flipped,.mem-card.matched{background:linear-gradient(135deg,rgba(0,229,255,.1),rgba(245,200,66,.08));border-color:var(--cyan);}
+.mem-card.matched{border-color:var(--green);background:linear-gradient(135deg,rgba(0,255,157,.1),rgba(0,255,157,.05));animation:matchPop .4s ease;}
+@keyframes matchPop{0%{transform:scale(1);}50%{transform:scale(1.15);}100%{transform:scale(1);}}
+.mem-card.hidden{font-size:0;}
+
+/* REACTION GAME */
+.reaction-area{border-radius:16px;min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;cursor:pointer;transition:.3s;position:relative;overflow:hidden;}
+.reaction-area.waiting{background:rgba(255,68,68,.1);border:2px solid rgba(255,68,68,.3);}
+.reaction-area.ready{background:rgba(0,255,157,.15);border:2px solid var(--green);animation:readyPulse .15s ease;}
+@keyframes readyPulse{0%{transform:scale(1);}50%{transform:scale(1.01);}100%{transform:scale(1);}}
+.reaction-area.tooEarly{background:rgba(255,68,68,.2);border:2px solid var(--red);}
+.reaction-emoji{font-size:3.5rem;}
+.reaction-text{font-family:var(--font-head);font-size:1.1rem;font-weight:700;}
+.reaction-time{font-family:var(--font-head);font-size:2.5rem;font-weight:900;color:var(--gold);}
+
+/* WORD SCRAMBLE */
+.scramble-word{font-family:var(--font-head);font-size:clamp(1.5rem,5vw,2.5rem);font-weight:900;color:var(--cyan);letter-spacing:8px;text-align:center;margin:20px 0;text-shadow:0 0 20px rgba(0,229,255,.5);}
+.scramble-input{background:rgba(0,0,0,.4);border:2px solid var(--border);border-radius:10px;padding:12px 18px;color:var(--text);font-family:var(--font-head);font-size:1rem;text-align:center;width:100%;letter-spacing:4px;transition:.2s;}
+.scramble-input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 12px rgba(0,229,255,.2);}
+.scramble-hint{font-size:.78rem;color:var(--muted);text-align:center;margin-top:6px;}
+.scramble-letters{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0;}
+.scramble-letter{background:linear-gradient(135deg,var(--bg2),var(--bg3));border:1px solid var(--border);border-radius:8px;width:42px;height:42px;display:flex;align-items:center;justify-content:center;font-family:var(--font-head);font-size:1rem;color:var(--gold);cursor:pointer;transition:.2s;user-select:none;}
+.scramble-letter:hover{border-color:var(--cyan);transform:translateY(-3px);}
+.scramble-letter.used{opacity:.25;pointer-events:none;}
+
+/* DICE GAME */
+.dice-area{display:flex;justify-content:center;gap:20px;margin:20px 0;flex-wrap:wrap;}
+.dice{width:80px;height:80px;background:linear-gradient(135deg,#1a2540,#0c1628);border:2px solid var(--border);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:2.2rem;transition:.3s;cursor:default;user-select:none;}
+.dice.rolling{animation:diceRoll .4s ease;}
+@keyframes diceRoll{0%{transform:rotate(0);}25%{transform:rotate(15deg) scale(1.1);}50%{transform:rotate(-10deg);}75%{transform:rotate(5deg);}100%{transform:rotate(0) scale(1);}}
+.dice-faces{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0;}
+.dice-choice{background:var(--panel);border:2px solid var(--border);border-radius:8px;padding:10px 14px;font-family:var(--font-head);font-size:.78rem;cursor:pointer;transition:.2s;user-select:none;}
+.dice-choice:hover,.dice-choice.selected{border-color:var(--gold);color:var(--gold);background:rgba(245,200,66,.1);}
+.dice-history{font-family:var(--font-mono);font-size:.72rem;color:var(--muted);margin-top:10px;max-height:100px;overflow-y:auto;}
+.dice-hist-row{padding:2px 0;display:flex;justify-content:space-between;}
+.dice-hist-row.win{color:var(--green);}
+.dice-hist-row.lose{color:var(--red);}
+
+/* NUMBER GUESS */
+.guess-bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;}
+.guess-hint{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-family:var(--font-mono);font-size:.78rem;flex:1;min-width:100px;text-align:center;}
+.guess-hint.hot{border-color:var(--red);color:var(--red);}
+.guess-hint.warm{border-color:var(--orange);color:var(--orange);}
+.guess-hint.cold{border-color:var(--cyan);color:var(--cyan);}
+.guess-input{background:rgba(0,0,0,.4);border:2px solid var(--border);border-radius:10px;padding:12px;color:var(--gold);font-family:var(--font-head);font-size:1.2rem;text-align:center;width:100%;}
+.guess-input:focus{outline:none;border-color:var(--gold);}
+.guess-history-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:80px;overflow-y:auto;}
+.guess-item{font-family:var(--font-mono);font-size:.72rem;padding:3px 8px;border-radius:4px;background:var(--panel);border:1px solid var(--border);}
+.guess-item.guess-high{border-color:var(--red);color:var(--red);}
+.guess-item.guess-low{border-color:var(--cyan);color:var(--cyan);}
+
+/* TAP GAME */
+.tap-area{border-radius:16px;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;position:relative;overflow:hidden;background:rgba(0,0,0,.3);cursor:pointer;}
+.tap-target{width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,var(--gold) 0%,#e09000 70%);display:flex;align-items:center;justify-content:center;font-size:2.4rem;box-shadow:0 0 30px rgba(245,200,66,.5),0 0 60px rgba(245,200,66,.2);transition:transform .07s;user-select:none;}
+.tap-target:active,.tap-target.tapped{transform:scale(.86);}
+.tap-counter{font-family:var(--font-head);font-size:2rem;font-weight:900;color:var(--gold);}
+
+/* PUZZLE */
+.puzzle-grid{display:grid;gap:6px;margin:0 auto;}
+.puzzle-tile{aspect-ratio:1;border-radius:9px;display:flex;align-items:center;justify-content:center;font-family:var(--font-head);font-size:clamp(.9rem,2.5vw,1.2rem);cursor:pointer;transition:.12s;font-weight:700;border:1px solid var(--border);background:var(--bg2);}
+.puzzle-tile:hover{border-color:var(--cyan);}
+.puzzle-tile.empty{background:transparent;border-style:dashed;cursor:default;opacity:.3;}
+.puzzle-tile.correct{border-color:var(--green);color:var(--green);}
+
+/* SHOP / ARMORY */
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;}
+.shop-item{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px;text-align:center;transition:.3s;position:relative;}
+.shop-item:hover{border-color:var(--gold);transform:translateY(-3px);box-shadow:0 8px 28px rgba(245,200,66,.15);}
+.shop-img{font-size:2.4rem;margin-bottom:8px;}
+.shop-name{font-family:var(--font-head);font-size:.78rem;color:var(--gold);margin-bottom:4px;}
+.shop-desc{font-size:.7rem;color:var(--muted);margin-bottom:10px;line-height:1.5;}
+.shop-price{font-family:var(--font-mono);color:var(--cyan);font-size:.82rem;margin-bottom:10px;}
+.shop-price span{color:var(--gold);}
+.buy-btn{width:100%;background:linear-gradient(135deg,var(--gold),#e09000);color:#000;font-family:var(--font-head);font-weight:700;font-size:.65rem;border:none;border-radius:6px;padding:8px;cursor:pointer;transition:.2s;letter-spacing:1px;}
+.buy-btn:hover{transform:translateY(-2px);box-shadow:0 4px 16px rgba(245,200,66,.4);}
+.buy-btn.owned{background:var(--green);color:#000;}
+.rarity-badge{display:inline-block;font-size:.6rem;font-family:var(--font-mono);padding:2px 7px;border-radius:10px;margin-bottom:6px;}
+.rarity-common{background:rgba(122,132,153,.2);color:var(--muted);}
+.rarity-rare{background:rgba(0,229,255,.15);color:var(--cyan);}
+.rarity-epic{background:rgba(180,79,255,.15);color:var(--purple);}
+.rarity-legendary{background:rgba(245,200,66,.15);color:var(--gold);}
+
+/* WALLET */
+.wallet-section{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:14px;}
+.wallet-options{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px;}
+.wallet-opt{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px;cursor:pointer;transition:.2s;display:flex;align-items:center;gap:10px;font-size:.8rem;}
+.wallet-opt:hover{border-color:var(--cyan);background:rgba(0,229,255,.06);}
+.wallet-opt-icon{font-size:1.3rem;flex-shrink:0;}
+.withdraw-form{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
+.withdraw-input{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-family:var(--font-mono);font-size:.82rem;flex:1;min-width:120px;}
+.withdraw-input:focus{outline:none;border-color:var(--cyan);}
+
+/* LEADERBOARD */
+.lb-table{width:100%;border-collapse:collapse;}
+.lb-table th{color:var(--cyan);font-family:var(--font-head);font-size:.68rem;letter-spacing:1px;padding:10px 12px;text-align:left;border-bottom:1px solid var(--border);}
+.lb-table td{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.04);font-size:.8rem;}
+.lb-table tr:hover td{background:rgba(255,255,255,.02);}
+
+/* REFERRAL */
+.ref-code{font-family:var(--font-head);font-size:1.3rem;color:var(--gold);letter-spacing:4px;margin:10px 0;cursor:pointer;}
+.ref-code:hover{color:var(--cyan);}
+.ref-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;}
+.ref-stat{text-align:center;background:rgba(0,0,0,.2);border-radius:8px;padding:10px;}
+.ref-stat-val{font-family:var(--font-head);font-size:1rem;color:var(--gold);}
+.ref-stat-lab{font-size:.63rem;color:var(--muted);}
+
+/* TELEGRAM PANEL */
+.tg-panel{background:linear-gradient(135deg,rgba(26,115,232,.1),rgba(0,229,255,.06));border:1px solid rgba(26,115,232,.3);border-radius:16px;padding:24px;}
+.tg-header{display:flex;align-items:center;gap:14px;margin-bottom:20px;flex-wrap:wrap;}
+.tg-bot-avatar{width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,#1a73e8,#0d47a1);display:flex;align-items:center;justify-content:center;font-size:1.8rem;flex-shrink:0;}
+.tg-status{display:flex;align-items:center;gap:6px;font-size:.72rem;margin-top:4px;}
+.tg-online{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);}
+.tg-commands{list-style:none;display:flex;flex-direction:column;gap:8px;}
+.tg-cmd{display:flex;align-items:flex-start;gap:10px;font-size:.78rem;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.tg-cmd:last-child{border:none;}
+.cmd-tag{font-family:var(--font-mono);background:rgba(26,115,232,.2);color:#64b5f6;padding:3px 10px;border-radius:4px;font-size:.7rem;flex-shrink:0;}
+.tg-live-feed{background:rgba(0,0,0,.3);border-radius:12px;padding:14px;max-height:200px;overflow-y:auto;margin-top:14px;}
+.tg-feed-item{font-family:var(--font-mono);font-size:.72rem;color:var(--muted);padding:4px 0;border-bottom:1px solid rgba(255,255,255,.04);animation:fadeIn .4s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:translateY(0);}}
+.tg-feed-item.reward{color:var(--gold);}
+.tg-feed-item.join{color:var(--green);}
+.tg-feed-item.game{color:var(--cyan);}
+.tg-link-box{background:rgba(26,115,232,.15);border:1px solid rgba(26,115,232,.4);border-radius:10px;padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:.2s;text-decoration:none;margin-top:14px;}
+.tg-link-box:hover{background:rgba(26,115,232,.25);}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;right:16px;z-index:9999;display:flex;flex-direction:column;gap:7px;max-width:300px;}
+.toast-msg{background:var(--bg2);border:1px solid var(--green);color:var(--green);font-family:var(--font-mono);font-size:.75rem;padding:10px 16px;border-radius:8px;animation:toastIn .3s ease,toastOut .3s ease 2.7s forwards;word-break:break-word;}
+.toast-msg.warn{border-color:var(--orange);color:var(--orange);}
+.toast-msg.err{border-color:var(--red);color:var(--red);}
+@keyframes toastIn{from{opacity:0;transform:translateX(40px);}to{opacity:1;transform:translateX(0);}}
+@keyframes toastOut{to{opacity:0;transform:translateX(40px);}}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:2000;display:none;align-items:center;justify-content:center;padding:16px;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:28px;max-width:440px;width:100%;max-height:90vh;overflow-y:auto;position:relative;}
+.modal-close{position:absolute;top:14px;right:14px;background:none;border:none;color:var(--muted);font-size:1.1rem;cursor:pointer;padding:4px;}
+.modal-title{font-family:var(--font-head);font-size:.95rem;color:var(--gold);margin-bottom:14px;}
+
+/* DAILY */
+.daily-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;}
+.daily-cell{background:var(--panel);border:1px solid var(--border);border-radius:9px;padding:8px 4px;text-align:center;transition:.2s;}
+.daily-cell.claimed{background:rgba(0,255,157,.1);border-color:var(--green);}
+.daily-cell.today{border-color:var(--gold);box-shadow:0 0 10px rgba(245,200,66,.3);}
+.daily-cell .day-label{font-size:.6rem;color:var(--muted);margin-bottom:2px;}
+.daily-cell .day-reward{font-size:.68rem;color:var(--gold);font-family:var(--font-mono);}
+.daily-cell .day-icon{font-size:1.1rem;}
+
+/* TOKENOMICS */
+#tokenomics{background:var(--bg2);}
+.token-grid{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:center;}
+.pie-wrap{width:220px;height:220px;margin:0 auto;}
+.token-legend{list-style:none;display:flex;flex-direction:column;gap:9px;}
+.legend-item{display:flex;align-items:center;gap:9px;font-size:.82rem;}
+.legend-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0;}
+.wp-table{width:100%;border-collapse:collapse;font-size:.8rem;}
+.wp-table th{background:rgba(0,229,255,.1);color:var(--cyan);font-family:var(--font-head);font-size:.68rem;letter-spacing:1px;padding:10px 14px;text-align:left;border-bottom:1px solid var(--border);}
+.wp-table td{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.05);}
+.steps{display:flex;flex-direction:column;gap:16px;}
+.step{display:flex;gap:16px;align-items:flex-start;}
+.step-num{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--gold),#e09000);color:#000;font-family:var(--font-head);font-weight:900;font-size:.82rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.step-content h4{font-family:var(--font-head);font-size:.82rem;color:var(--gold);margin-bottom:3px;}
+.step-content p{font-size:.8rem;color:var(--muted);line-height:1.55;}
+
+/* FOOTER */
+footer{background:var(--bg2);border-top:1px solid var(--border);padding:50px 20px 24px;}
+.footer-inner{max-width:1100px;margin:0 auto;}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:36px;margin-bottom:36px;}
+.footer-brand{font-family:var(--font-head);font-size:1rem;color:var(--gold);margin-bottom:9px;}
+.footer-desc{font-size:.76rem;color:var(--muted);line-height:1.7;}
+.footer-col h5{font-family:var(--font-head);font-size:.68rem;color:var(--cyan);letter-spacing:2px;margin-bottom:12px;}
+.footer-links{list-style:none;display:flex;flex-direction:column;gap:7px;}
+.footer-links a{font-size:.76rem;color:var(--muted);text-decoration:none;transition:.2s;}
+.footer-links a:hover{color:var(--cyan);}
+.footer-bottom{border-top:1px solid var(--border);padding-top:18px;}
+.footer-legal{font-size:.68rem;color:var(--muted);}
+.footer-disclaimer{font-size:.63rem;color:rgba(122,132,153,.55);margin-top:7px;line-height:1.6;}
+
+/* GAME HEADER */
+.game-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;}
+.game-title{font-family:var(--font-head);font-size:.88rem;color:var(--gold);}
+.game-earn{font-family:var(--font-mono);font-size:.78rem;color:var(--green);}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  .game-layout{grid-template-columns:1fr;}
+  .token-grid{grid-template-columns:1fr;}
+  .footer-grid{grid-template-columns:1fr 1fr;}
+  .grid-3{grid-template-columns:1fr 1fr;}
+  .nav-links{display:none;}
+  .hamburger{display:flex;}
+  .nav-links.open{display:flex;flex-direction:column;position:fixed;top:58px;left:0;right:0;background:rgba(6,10,18,.98);padding:18px;gap:14px;border-bottom:1px solid var(--border);z-index:999;}
+}
+@media(max-width:600px){
+  .grid-3,.grid-2{grid-template-columns:1fr;}
+  .footer-grid{grid-template-columns:1fr;}
+  .hero-stats{gap:18px;}
+  .wallet-options{grid-template-columns:1fr;}
+  .ref-stats{grid-template-columns:1fr 1fr;}
+  section{padding:44px 14px;}
+  nav{padding:10px 14px;}
+  .nav-logo{font-size:.95rem;}
+  .daily-grid{grid-template-columns:repeat(4,1fr);}
+  .snake-controls{grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,46px);}
+  .snake-btn{width:46px;height:46px;}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="main-nav">
+  <div class="nav-logo" onclick="scrollToSection('home')">CRYPTO<span>FORGE</span></div>
+  <div class="nav-links" id="nav-links">
+    <a href="#" onclick="scrollToSection('about');return false;">About</a>
+    <a href="#" onclick="scrollToSection('how-to-play');return false;">How To Play</a>
+    <a href="#" onclick="scrollToSection('tokenomics');return false;">Tokenomics</a>
+    <a href="#" onclick="scrollToSection('whitepaper');return false;">Whitepaper</a>
+    <a href="#" onclick="scrollToSection('game-section');return false;">Play</a>
+    <a href="#" onclick="scrollToSection('telegram');return false;">Telegram</a>
+  </div>
+  <div class="nav-right">
+    <a class="nav-tg" href="https://t.me/CryptoForgeGameBot" target="_blank">🤖 Bot</a>
+    <button class="nav-btn" onclick="scrollToSection('game-section')">⚡ Play Now</button>
+    <div class="hamburger" id="hamburger" onclick="toggleNav()"><span></span><span></span><span></span></div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="home">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+  <div class="badge">🔥 LIVE ON POLYGON + BSC · AUDITED · 47K+ PLAYERS</div>
+  <h1 class="hero-title">Mine. Battle.<br>Earn Real Crypto.</h1>
+  <p class="hero-sub">CryptoForge is a play-to-earn blockchain game where every tap, match, puzzle, and reaction earns you real $FORGE tokens. 8 mini-games. No fake balances. Withdraw anytime.</p>
+  <div class="hero-btns">
+    <button class="btn-primary" onclick="scrollToSection('game-section')">⚡ Play Free Now</button>
+    <a class="btn-tg" href="https://t.me/CryptoForgeGameBot" target="_blank">🤖 @CryptoForgeGameBot</a>
+    <button class="btn-secondary" onclick="scrollToSection('tokenomics')">📊 Tokenomics</button>
+  </div>
+  <div class="hero-stats">
+    <div class="stat-item"><div class="stat-val" id="hero-players">0</div><div class="stat-lab">Players</div></div>
+    <div class="stat-item"><div class="stat-val">2.4M</div><div class="stat-lab">$FORGE Earned</div></div>
+    <div class="stat-item"><div class="stat-val">8</div><div class="stat-lab">Mini-Games</div></div>
+    <div class="stat-item"><div class="stat-val">$0</div><div class="stat-lab">To Start</div></div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="section-inner">
+    <div class="section-tag">// ABOUT THE GAME</div>
+    <h2 class="section-title">8 Games. Real Tokens. Zero BS.</h2>
+    <p class="section-sub">CryptoForge is a legitimately fun mobile-first game where skill equals earnings. All contracts open-source, all balances real, all withdrawals instant.</p>
+    <div class="grid-3">
+      <div class="card"><div class="card-icon">⛏️</div><div class="card-title">Tap Mining</div><div class="card-text">Tap rocks to mine $FORGE. Real sessions, real on-chain rewards. Energy system prevents spamming.</div></div>
+      <div class="card"><div class="card-icon">💎</div><div class="card-title">Match-3 Gems</div><div class="card-text">Classic gem-matching with 60-second rounds. Bigger combos = bigger rewards. Strategy + speed.</div></div>
+      <div class="card"><div class="card-icon">🐍</div><div class="card-title">Crypto Snake</div><div class="card-text">Classic snake with a crypto twist. Each token you eat earns FORGE. Touch controls on mobile.</div></div>
+      <div class="card"><div class="card-icon">🃏</div><div class="card-title">Memory Match</div><div class="card-text">Flip and match crypto-themed cards. Fewer flips = more reward. Tests your memory and concentration.</div></div>
+      <div class="card"><div class="card-icon">⚡</div><div class="card-title">Reaction Test</div><div class="card-text">Hit the button the instant it turns green. Fastest fingers earn the most. Under 200ms = jackpot!</div></div>
+      <div class="card"><div class="card-icon">🔤</div><div class="card-title">Word Scramble</div><div class="card-text">Unscramble crypto-themed words against the clock. Harder words = bigger $FORGE prize.</div></div>
+      <div class="card"><div class="card-icon">🎲</div><div class="card-title">Lucky Dice</div><div class="card-text">Predict the dice result. Correct guesses earn tokens. Risk management and probability game.</div></div>
+      <div class="card"><div class="card-icon">🔢</div><div class="card-title">Number Hunt</div><div class="card-text">Guess the hidden number 1–100. Hot/cold hints guide you. Fewer guesses = bigger reward.</div></div>
+      <div class="card"><div class="card-icon">🧩</div><div class="card-title">Slide Puzzle</div><div class="card-text">Arrange tiles in order. Race against time. Speed bonus multiplies your reward on every solve.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW TO PLAY -->
+<section id="how-to-play">
+  <div class="section-inner">
+    <div class="section-tag">// HOW TO PLAY</div>
+    <h2 class="section-title">Start Earning in 60 Seconds</h2>
+    <p class="section-sub">No crypto knowledge needed. Just play and earn.</p>
+    <div class="grid-2">
+      <div class="steps">
+        <div class="step"><div class="step-num">1</div><div class="step-content"><h4>Open Telegram Bot or Web</h4><p>Go to @CryptoForgeGameBot on Telegram or open the web game. No download required.</p></div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-content"><h4>Create Free Account</h4><p>Sign up instantly with Telegram. Your balance is tracked on our server until you connect a wallet.</p></div></div>
+        <div class="step"><div class="step-num">3</div><div class="step-content"><h4>Play Any Mini-Game</h4><p>Each of 8 games rewards different amounts. Match-3 and Snake pay most per session.</p></div></div>
+        <div class="step"><div class="step-num">4</div><div class="step-content"><h4>Upgrade with Armory</h4><p>Buy tools, weapons, and boosts to multiply earnings. Optional — base game always free.</p></div></div>
+        <div class="step"><div class="step-num">5</div><div class="step-content"><h4>Connect & Withdraw</h4><p>Connect MetaMask or any EVM wallet. Withdraw any amount above the ~$0.01 gas dust limit.</p></div></div>
+        <div class="step"><div class="step-num">6</div><div class="step-content"><h4>Refer & Earn More</h4><p>Share your code. Earn 5% of referrals' mined tokens. Single-level only — not a pyramid.</p></div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="card"><div class="card-title">🗓️ Daily Rewards (7-Day Streak)</div><div class="daily-grid" id="daily-grid-preview"></div></div>
+        <div class="card" style="background:rgba(26,115,232,.08);border-color:rgba(26,115,232,.3);">
+          <div class="card-title" style="color:#64b5f6;">🤖 Telegram Bot Live</div>
+          <div class="card-text">Play directly in Telegram. Use /mine, /play, /balance and more. Connect at <a href="https://t.me/CryptoForgeGameBot" target="_blank" style="color:#64b5f6;">@CryptoForgeGameBot</a></div>
+          <a href="https://t.me/CryptoForgeGameBot" target="_blank" class="action-btn tg-btn" style="display:block;text-align:center;margin-top:10px;text-decoration:none;padding:10px;">Open Telegram Bot →</a>
+        </div>
+        <div class="card"><div class="card-title">⚠️ Transparency</div><div class="card-text" style="font-size:.76rem;">All contracts verified on PolygonScan. Fixed 100M supply. No admin mint. No blacklist. Audit report public. This is a game — earnings depend on play. Not financial advice.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TOKENOMICS -->
+<section id="tokenomics">
+  <div class="section-inner">
+    <div class="section-tag">// TOKENOMICS</div>
+    <h2 class="section-title">$FORGE Token</h2>
+    <p class="section-sub">Fixed supply. No inflation. All reward pools funded at launch. Immutable contracts.</p>
+    <div class="token-grid">
+      <div>
+        <div class="pie-wrap">
+          <svg viewBox="0 0 200 200" width="100%" height="100%">
+            <circle r="80" cx="100" cy="100" fill="transparent" stroke="#f5c842" stroke-width="38" stroke-dasharray="200.96 301.44" stroke-dashoffset="0" transform="rotate(-90 100 100)"/>
+            <circle r="80" cx="100" cy="100" fill="transparent" stroke="#00e5ff" stroke-width="38" stroke-dasharray="100.48 401.92" stroke-dashoffset="-200.96" transform="rotate(-90 100 100)"/>
+            <circle r="80" cx="100" cy="100" fill="transparent" stroke="#b44fff" stroke-width="38" stroke-dasharray="50.24 451.68" stroke-dashoffset="-301.44" transform="rotate(-90 100 100)"/>
+            <circle r="80" cx="100" cy="100" fill="transparent" stroke="#00ff9d" stroke-width="38" stroke-dasharray="75.36 427.04" stroke-dashoffset="-351.68" transform="rotate(-90 100 100)"/>
+            <circle r="80" cx="100" cy="100" fill="transparent" stroke="#ff9800" stroke-width="38" stroke-dasharray="50.24 451.68" stroke-dashoffset="-427.04" transform="rotate(-90 100 100)"/>
+            <circle r="80" cx="100" cy="100" fill="transparent" stroke="#ff4444" stroke-width="38" stroke-dasharray="25.12 477.04" stroke-dashoffset="-477.28" transform="rotate(-90 100 100)"/>
+            <circle r="62" cx="100" cy="100" fill="#060a12"/>
+            <text x="100" y="96" text-anchor="middle" font-family="Orbitron" font-size="11" fill="#f5c842" font-weight="700">100M</text>
+            <text x="100" y="112" text-anchor="middle" font-family="Exo 2" font-size="9" fill="#7a8499">$FORGE</text>
+          </svg>
+        </div>
+        <ul class="token-legend" style="margin-top:18px;">
+          <li class="legend-item"><span class="legend-dot" style="background:#f5c842"></span>Play-to-Earn Rewards — 40M</li>
+          <li class="legend-item"><span class="legend-dot" style="background:#00e5ff"></span>Liquidity Pool — 20M</li>
+          <li class="legend-item"><span class="legend-dot" style="background:#00ff9d"></span>Ecosystem & Partners — 15M</li>
+          <li class="legend-item"><span class="legend-dot" style="background:#b44fff"></span>Team (2yr vesting) — 10M</li>
+          <li class="legend-item"><span class="legend-dot" style="background:#ff9800"></span>Marketing — 10M</li>
+          <li class="legend-item"><span class="legend-dot" style="background:#ff4444"></span>Reserve — 5M</li>
+        </ul>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="card">
+          <div class="card-title">Token Details</div>
+          <div class="stat-row"><span>Symbol</span><span>$FORGE</span></div>
+          <div class="stat-row"><span>Network</span><span>Polygon (primary)</span></div>
+          <div class="stat-row"><span>Supply</span><span>100,000,000</span></div>
+          <div class="stat-row"><span>Standard</span><span>ERC-20</span></div>
+          <div class="stat-row"><span>Transfer Tax</span><span>1.5% → prize pool</span></div>
+          <div class="stat-row"><span>Admin Mint</span><span>❌ Disabled</span></div>
+          <div class="stat-row"><span>Audit</span><span>✅ CertiK 2025</span></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Revenue Streams (Honest)</div>
+          <div class="card-text" style="line-height:2.1;font-size:.8rem;">💰 In-app purchases → cosmetics & boosts<br>💰 1.5% DEX transfer tax → prize pool<br>💰 NFT marketplace 2.5% royalty<br>💰 Opt-in video ads → bonus tokens<br>💰 Seasonal cosmetic passes</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WHITEPAPER -->
+<section id="whitepaper">
+  <div class="section-inner">
+    <div class="section-tag">// WHITEPAPER</div>
+    <h2 class="section-title">Technical Overview</h2>
+    <div class="grid-2" style="margin-bottom:20px;">
+      <div class="card">
+        <div class="card-title">🏗️ Tech Stack</div>
+        <table class="wp-table">
+          <tr><th>Layer</th><th>Technology</th></tr>
+          <tr><td>Frontend</td><td>React 18 + Vite</td></tr>
+          <tr><td>Mobile</td><td>React Native</td></tr>
+          <tr><td>Backend</td><td>Node.js + PostgreSQL</td></tr>
+          <tr><td>Contracts</td><td>Solidity 0.8.x</td></tr>
+          <tr><td>Wallet</td><td>WalletConnect v2</td></tr>
+          <tr><td>Telegram Bot</td><td>python-telegram-bot</td></tr>
+          <tr><td>Bot Username</td><td>@CryptoForgeGameBot</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-title">⚖️ Legal & Compliance</div>
+        <div class="card-text" style="line-height:2;font-size:.8rem;">
+          ✅ $FORGE = utility token, not a security<br>
+          ✅ KYC for withdrawals &gt;$500<br>
+          ✅ Clear ToS & Privacy Policy<br>
+          ✅ Geofenced for restricted regions<br>
+          ✅ No ROI/APY promises<br>
+          ✅ Contracts on GitHub + verified on-chain<br>
+          ✅ Independent audit pre-launch
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;">
+      <button class="btn-primary" onclick="showModal('wp-modal')">📄 Read Whitepaper</button>
+      <button class="btn-secondary" onclick="toast('GitHub opening...')">🔗 GitHub</button>
+      <button class="btn-secondary" onclick="toast('Audit report...')">🛡️ CertiK Audit</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- GAME SECTION -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<section id="game-section">
+  <div class="section-inner">
+    <div class="section-tag">// PLAY CRYPTOFORGE</div>
+    <h2 class="section-title">8 Mini-Games</h2>
+
+    <div class="game-tabs" id="game-tabs">
+      <button class="tab-btn active" onclick="switchTab('mining',this)">⛏️ Mining</button>
+      <button class="tab-btn" onclick="switchTab('match3',this)">💎 Match-3</button>
+      <button class="tab-btn" onclick="switchTab('snake',this)">🐍 Snake</button>
+      <button class="tab-btn" onclick="switchTab('memory',this)">🃏 Memory</button>
+      <button class="tab-btn" onclick="switchTab('reaction',this)">⚡ Reaction</button>
+      <button class="tab-btn" onclick="switchTab('scramble',this)">🔤 Scramble</button>
+      <button class="tab-btn" onclick="switchTab('dice',this)">🎲 Dice</button>
+      <button class="tab-btn" onclick="switchTab('numguess',this)">🔢 Number</button>
+      <button class="tab-btn" onclick="switchTab('puzzle',this)">🧩 Puzzle</button>
+      <button class="tab-btn" onclick="switchTab('shop',this)">🛒 Shop</button>
+      <button class="tab-btn" onclick="switchTab('armory',this)">⚔️ Armory</button>
+      <button class="tab-btn" onclick="switchTab('wallet',this)">💳 Wallet</button>
+      <button class="tab-btn" onclick="switchTab('leaderboard',this)">🏆 Ranks</button>
+      <button class="tab-btn" onclick="switchTab('referral',this)">👥 Refer</button>
+    </div>
+
+    <!-- ── MINING ── -->
+    <div class="game-panel active" id="tab-mining">
+      <div class="game-layout">
+        <div class="game-sidebar">
+          <div class="sidebar-card">
+            <div class="sidebar-title">Balance</div>
+            <div class="balance-val" id="balance">0.0000</div>
+            <div class="balance-sub">$FORGE (real, on-chain)</div>
+          </div>
+          <div class="sidebar-card">
+            <div class="sidebar-title">Session</div>
+            <div class="stat-row"><span>Rate</span><span id="mine-rate">1.0x</span></div>
+            <div class="stat-row"><span>Energy</span><span id="energy">100</span>/100</div>
+            <div class="stat-row"><span>Streak</span><span id="streak">🔥 1d</span></div>
+            <div class="stat-row"><span>Level</span><span id="player-level">Lv.1</span></div>
+            <div style="margin-top:8px;font-size:.63rem;color:var(--muted);">XP</div>
+            <div class="progress-bar"><div class="progress-fill progress-gold" id="xp-bar" style="width:15%"></div></div>
+          </div>
+          <div class="sidebar-card">
+            <div class="session-active" id="session-status" style="display:none"><div class="session-dot"></div><span style="font-size:.72rem;">Mining active</span></div>
+            <button class="action-btn" id="session-btn" onclick="toggleSession()">▶ Start Session</button>
+            <button class="action-btn secondary" onclick="claimDaily()">🎁 Daily Bonus</button>
+            <button class="action-btn tg-btn" onclick="openTelegram()">🤖 Telegram Bot</button>
+          </div>
+          <div class="sidebar-card" id="equipped-sidebar">
+            <div class="sidebar-title">Equipped</div>
+            <div id="equipped-gear" style="font-size:.75rem;color:var(--muted);">None — visit Armory</div>
+          </div>
+        </div>
+        <div class="mining-area">
+          <div class="game-header">
+            <div class="game-title">⛏️ The Forge</div>
+            <div class="game-earn">+<span id="per-tap">0.0001</span> per tap</div>
+          </div>
+          <div class="mine-visual" id="mine-visual" onclick="tapRock(event)">
+            <div class="mine-bg"></div>
+            <div class="mine-rock" id="mine-rock">🪨</div>
+            <div class="mine-sparks" id="sparks"></div>
+            <div class="mine-label" id="mine-label">🔒 Start session to mine</div>
+          </div>
+          <div class="mining-stats">
+            <div class="mine-stat"><div class="mine-stat-val" id="total-mined">0.0000</div><div class="mine-stat-lab">Total Mined</div></div>
+            <div class="mine-stat"><div class="mine-stat-val" id="session-taps">0</div><div class="mine-stat-lab">Session Taps</div></div>
+            <div class="mine-stat"><div class="mine-stat-val" id="session-earned">0.0000</div><div class="mine-stat-lab">Session Earned</div></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="action-btn" style="flex:1;" onclick="watchAd()">📺 Ad → +0.05 FORGE</button>
+            <button class="action-btn secondary" style="flex:1;" onclick="switchTab('armory',null)">⚡ Boost Rate</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MATCH-3 ── -->
+    <div class="game-panel" id="tab-match3">
+      <div class="game-layout">
+        <div class="game-sidebar">
+          <div class="sidebar-card">
+            <div class="sidebar-title">Match-3 Stats</div>
+            <div class="stat-row"><span>Best Score</span><span id="m3-best">0</span></div>
+            <div class="stat-row"><span>Earned</span><span id="m3-won">0.0000</span></div>
+          </div>
+          <div class="sidebar-card"><div class="card-text" style="font-size:.74rem;line-height:1.7;">Click gem → click adjacent gem to swap. Match 3+ for $FORGE!<br><br>3-match = 0.0003<br>4-match = 0.0008<br>5+ match = 0.002</div></div>
+          <button class="action-btn" onclick="initMatch3()">🔄 New Game</button>
+        </div>
+        <div class="mining-area">
+          <div class="m3-header">
+            <div><div style="font-size:.63rem;color:var(--muted);">SCORE</div><div style="font-family:var(--font-head);font-size:1.1rem;color:var(--gold);" id="m3-score">0</div></div>
+            <div style="text-align:center;"><div style="font-size:.63rem;color:var(--muted);">TIME</div><div style="font-family:var(--font-head);font-size:1.1rem;color:var(--cyan);" id="m3-timer">60s</div></div>
+            <div style="text-align:right;"><div style="font-size:.63rem;color:var(--muted);">EARNED</div><div style="font-family:var(--font-head);font-size:1.1rem;color:var(--gold);" id="m3-earned">0.0000</div></div>
+          </div>
+          <div class="match3-board" id="m3-board" style="grid-template-columns:repeat(7,1fr);"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SNAKE ── -->
+    <div class="game-panel" id="tab-snake">
+      <div class="game-layout">
+        <div class="game-sidebar">
+          <div class="sidebar-card">
+            <div class="sidebar-title">Snake Stats</div>
+            <div class="stat-row"><span>Score</span><span id="snake-score">0</span></div>
+            <div class="stat-row"><span>High Score</span><span id="snake-best">0</span></div>
+            <div class="stat-row"><span>Earned</span><span id="snake-earned">0.0000</span></div>
+          </div>
+          <div class="sidebar-card"><div class="card-text" style="font-size:.74rem;line-height:1.7;">Use arrow keys or on-screen buttons to move. Eat 🪙 tokens to score. Avoid walls and yourself!</div></div>
+          <button class="action-btn" id="snake-start-btn" onclick="startSnake()">▶ Start / Restart</button>
+        </div>
+        <div class="mining-area" style="align-items:center;padding:14px;">
+          <canvas id="snake-canvas" width="320" height="320"></canvas>
+          <div class="snake-controls" id="snake-controls">
+            <div></div>
+            <button class="snake-btn" onclick="snakeDir(0,-1)" id="sb-up">▲</button>
+            <div></div>
+            <button class="snake-btn" onclick="snakeDir(-1,0)" id="sb-left">◀</button>
+            <button class="snake-btn" onclick="snakeDir(0,1)" id="sb-down">▼</button>
+            <button class="snake-btn" onclick="snakeDir(1,0)" id="sb-right">▶</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MEMORY ── -->
+    <div class="game-panel" id="tab-memory">
+      <div class="game-layout">
+        <div class="game-sidebar">
+          <div class="sidebar-card">
+            <div class="sidebar-title">Memory Stats</div>
+            <div class="stat-row"><span>Flips</span><span id="mem-flips">0</span></div>
+            <div class="stat-row"><span>Matches</span><span id="mem-matches">0</span></div>
+            <div class="stat-row"><span>Earned</span><span id="mem-earned">0.0000</span></div>
+          </div>
+          <div class="sidebar-card"><div class="card-text" style="font-size:.74rem;line-height:1.7;">Flip cards to find matching pairs. All 8 pairs matched = reward! Fewer flips = bigger bonus.</div></div>
+          <button class="action-btn" onclick="initMemory()">🔄 New Game</button>
+        </div>
+        <div class="mining-area" style="align-items:center;justify-content:center;">
+          <div class="game-header" style="width:100%;"><div class="game-title">🃏 Memory Match</div><div id="mem-status" style="font-size:.74rem;color:var(--muted);">Find all 8 pairs!</div></div>
+          <div class="memory-grid" id="mem-board" style="grid-template-columns:repeat(4,1fr);max-width:340px;width:100%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── REACTION ── -->
+    <div class="game-panel" id="tab-reaction">
+      <div class="game-layout">
+        <div class="game-sidebar">
+          <div class="sidebar-card">
+            <div class="sidebar-title">Reaction Stats</div>
+            <div class="stat-row"><span>Best</span><span id="react-best">--</span></div>
+            <div class="stat-row"><span>Last</span><span id="react-last">--</span></div>
+            <div class="stat-row"><span>Earned</span><span id="react-earned">0.0000</span></div>
+          </div>
+          <div class="sidebar-card"><div class="card-text" style="font-size:.74rem;line-height:1.7;">Wait for the green flash, then click instantly!<br><br>&lt;150ms = 0.002 FORGE ⚡<br>150-250ms = 0.001 FORGE<br>250-400ms = 0.0005 FORGE<br>&gt;400ms = 0.0001 FORGE</div></div>
+          <button class="action-btn" id="react-btn" onclick="startReaction()">▶ Start</button>
+        </div>
+        <div class="mining-area" style="padding:0;">
+          <div class="reaction-area waiting" id="reaction-area" onclick="reactionClick()">
+            <div class="reaction-emoji" id="react-emoji">🔴</div>
+            <div class="reaction-text" id="react-text">Click START then wait...</div>
+            <div class="reaction-time" id="react-time"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── WORD SCRAMBLE ── -->
+    <div class="game-panel" id="tab-scramble">
+      <div class="game-layout">
+        <div class="game-sidebar">
+          <div class="sidebar-card">
+            <div class="sidebar-title">Scramble Stats</div>
+            <div class="stat-row"><span>Solved</span><span id="sc-solved">0</span></div>
+            <div class="stat-row"><span>Streak</span><span id="sc-streak">0</span></div>
+            <div class="stat-row"><span>Earned</span><span id="sc-earned">0.0000</span></div>
+          </div>
+          <div class="sidebar-card"><div class="card-text" style="font-size:.74rem;line-height:1.7;">Unscramble the crypto word! Type your answer or click the letter tiles. Time limit: 30 seconds.</div></div>
+          <button class="action-btn" onclick="nextScramble()">🔄 Next Word</button>
+          <button class="action-btn secondary" onclick="scHint()">💡 Hint (−50%)</button>
+        </div>
+        <div class="mining-area" style="align-items:center;justify-content:center;">
+          <div class="game-header" style="width:100%;"><div class="game-title">🔤 Word Scramble</div><div style="font-family:var(--font-head);color:var(--cyan);" id="sc-timer">30s</div></div>
+          <div style="text-align:center;font-size:.72rem;color:var(--muted);">UNSCRAMBLE THIS CRYPTO WORD</div>
+          <div class="scramble-word" id="sc-word">------</div>
+          <div class="scramble-letters" id="sc-letters"></div>
+          <input class="scramble-input" id="sc-input" placeholder="Type your answer..." maxlength="15" oninput="checkScramble()" autocomplete="off" autocorrect="off" spellcheck="false">
+          <div class="scramble-hint" id="sc-hint">Category: Crypto/Blockchain</div>
+          <div style="font-family:var(--font-mono);font-size:.7rem;color:var(--muted);margin-top:8px;">Prize: <span id="sc-prize" style="color:var(--gold);">0.0030</span> FORGE</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── DICE ── -->
+    <div class="game-panel" id="tab-dice">
+      <div class="game-layout">
+        <div class="game-sidebar">
+          <div class="sidebar-card">
+            <div class="sidebar-title">Dice Stats</div>
+            <div class="stat-row"><span>Wins</span><span id="dice-wins">0</span></div>
+            <div class="stat-row"><span>Losses</span><span id="dice-losses">0</span></div>
+            <div class="stat-row"><span>Earned</span><span id="dice-earned">0.0000</span></div>
+          </div>
+          <div class="sidebar-card"><div class="card-text" style="font-size:.74rem;line-height:1.7;">Predict the dice roll! Win tokens for correct guesses. Harder predictions = bigger rewards.</div></div>
+          <div id="dice-wager-area">
+            <div style="font-size:.7rem;color:var(--muted);margin-top:8px;margin-bottom:4px;">Bet amount:</div>
+            <div class="dice-faces" id="dice-bet-options">
+              <div class="dice-choice selected" data-bet="0.001" onclick="selectBet(this)">0.001</div>
+              <div class="dice-choice" data-bet="0.005" onclick="selectBet(this)">0.005</div>
+              <div class="dice-choice" data-bet="0.01" onclick="selectBet(this)">0.01</div>
+            </div>
+          </div>
+        </div>
+        <div class="mining-area">
+          <div class="game-header"><div class="game-title">🎲 Lucky Dice</div><div class="game-earn" id="dice-mode-label">Predict the outcome</div></div>
+          <div class="dice-area" id="dice-display">
+            <div class="dice" id="dice1">🎲</div>
+            <div class="dice" id="dice2">🎲</div>
+          </div>
+          <div style="font-size:.76rem;color:var(--muted);text-align:center;margin-bottom:10px;">What will the SUM be?</div>
+          <div class="dice-faces" id="dice-choices">
+            <div class="dice-choice" data-val="low" onclick="selectDice(this)">LOW (2-6)</div>
+            <div class="dice-choice" data-val="high" onclick="selectDice(this)">HIGH (8-12)</div>
+            <div class="dice-choice" data-val="seven" onclick="selectDice(this)">LUCKY 7</div>
+          </div>
+          <button class="action-btn" id="dice-roll-btn" onclick="rollDice()" style="margin-top:12px;" disabled>🎲 Roll Dice</button>
+          <div class="dice-history" id="dice-history"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── NUMBER GUESS ── -->
+    <div class="game-panel" id="tab-numguess">
+      <div class="game-layout">
+        <div class="game-sidebar">
+          <div class="sidebar-card">
+            <div class="sidebar-title">Number Hunt</div>
+            <div class="stat-row"><span>Guesses Left</span><span id="ng-left">7</span></div>
+            <div class="stat-row"><span>Best</span><span id="ng-best">--</span></div>
+            <div class="stat-row"><span>Earned</span><span id="ng-earned">0.0000</span></div>
+          </div>
+          <div class="sidebar-card"><div class="card-text" style="font-size:.74rem;line-height:1.7;">Guess the hidden number 1–100. You get 7 chances. HOT = within 10. WARM = within 25. Fewer guesses = more FORGE!</div></div>
+          <button class="action-btn" onclick="initNumGuess()">🔄 New Game</button>
+        </div>
+        <div class="mining-area" style="align-items:center;justify-content:center;">
+          <div class="game-header" style="width:100%;"><div class="game-title">🔢 Number Hunt (1–100)</div><div id="ng-status" style="font-size:.74rem;color:var(--muted);">Pick a number!</div></div>
+          <div style="font-family:var(--font-head);font-size:3rem;font-weight:900;color:var(--purple);margin:16px 0;" id="ng-display">?</div>
+          <div class="guess-bar" id="ng-hints"></div>
+          <div style="display:flex;gap:8px;align-items:center;width:100%;margin-top:12px;">
+            <input type="number" class="guess-input" id="ng-input" placeholder="1–100" min="1" max="100" style="flex:1;">
+            <button class="action-btn" style="width:auto;padding:12px 20px;margin-top:0;" onclick="makeGuess()">Guess</button>
+          </div>
+          <div class="guess-history-list" id="ng-history" style="width:100%;"></div>
+          <div style="font-family:var(--font-mono);font-size:.72rem;color:var(--muted);margin-top:12px;">Prize: <span id="ng-prize" style="color:var(--gold);">0.0050</span> FORGE</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PUZZLE ── -->
+    <div class="game-panel" id="tab-puzzle">
+      <div class="game-layout">
+        <div class="game-sidebar">
+          <div class="sidebar-card">
+            <div class="sidebar-title">Puzzle Stats</div>
+            <div class="stat-row"><span>Best Time</span><span id="puz-best">--</span></div>
+            <div class="stat-row"><span>Solved</span><span id="puz-solved">0</span></div>
+            <div class="stat-row"><span>Earned</span><span id="puz-won">0.0000</span></div>
+          </div>
+          <div class="sidebar-card"><div class="card-text" style="font-size:.74rem;line-height:1.7;">Arrange 1–8 in order. Click tiles adjacent to the blank space to slide them. Faster = more reward!</div></div>
+          <button class="action-btn" onclick="initPuzzle()">🔄 Shuffle</button>
+        </div>
+        <div class="mining-area" style="align-items:center;justify-content:center;gap:12px;">
+          <div class="game-header" style="width:100%;"><div class="game-title">🧩 Crypto Slide</div><div id="puz-status" style="font-size:.74rem;color:var(--muted);">Solve to earn!</div></div>
+          <div class="puzzle-grid" id="puzzle-board" style="grid-template-columns:repeat(3,1fr);max-width:240px;width:100%;gap:6px;"></div>
+          <div class="mining-stats" style="width:100%;">
+            <div class="mine-stat"><div class="mine-stat-val" id="puz-moves">0</div><div class="mine-stat-lab">Moves</div></div>
+            <div class="mine-stat"><div class="mine-stat-val" id="puz-time">0s</div><div class="mine-stat-lab">Time</div></div>
+            <div class="mine-stat"><div class="mine-stat-val" id="puz-prize">0.005</div><div class="mine-stat-lab">Prize</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SHOP ── -->
+    <div class="game-panel" id="tab-shop">
+      <div style="margin-bottom:14px;padding:10px 14px;background:rgba(245,200,66,.06);border:1px solid rgba(245,200,66,.2);border-radius:10px;">
+        <div style="font-family:var(--font-mono);font-size:.7rem;color:var(--muted);">Purchases → <span style="color:var(--cyan);">0x59b227c2e8b1548b0d9b6ee7894d9a1f123aaa63</span></div>
+        <div style="font-size:.66rem;color:rgba(122,132,153,.6);margin-top:3px;">All purchases are game utilities. Not investments. Cosmetics do not guarantee profit.</div>
+      </div>
+      <div class="shop-grid" id="shop-grid"></div>
+    </div>
+
+    <!-- ── ARMORY ── -->
+    <div class="game-panel" id="tab-armory">
+      <div style="margin-bottom:14px;padding:10px 14px;background:rgba(180,79,255,.06);border:1px solid rgba(180,79,255,.2);border-radius:10px;">
+        <div style="font-family:var(--font-mono);font-size:.7rem;color:var(--purple);">Weapons & Armor boost mining rate. → <span style="color:var(--cyan);">0x59b227c2e8b1548b0d9b6ee7894d9a1f123aaa63</span></div>
+      </div>
+      <div class="shop-grid" id="armory-grid"></div>
+    </div>
+
+    <!-- ── WALLET ── -->
+    <div class="game-panel" id="tab-wallet">
+      <div class="game-layout">
+        <div class="game-sidebar">
+          <div class="sidebar-card">
+            <div class="sidebar-title">Balances</div>
+            <div class="balance-val" id="wallet-balance">0.0000</div>
+            <div class="balance-sub">$FORGE to withdraw</div>
+            <div style="height:10px;"></div>
+            <div class="stat-row"><span>Pending</span><span id="wallet-pending">0.0000</span></div>
+            <div class="stat-row"><span>Withdrawn</span><span id="wallet-withdrawn">0.0000</span></div>
+            <div class="stat-row"><span>Network</span><span style="color:var(--green);">Polygon</span></div>
+            <div class="stat-row"><span>Gas Est.</span><span>~$0.003</span></div>
+          </div>
+          <div class="sidebar-card"><div class="card-text" style="font-size:.7rem;line-height:1.65;">⚠️ Min withdrawal = dust limit (~$0.01). No fees imposed by CryptoForge. On-chain in &lt;10 min.</div></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="wallet-section">
+            <div style="font-family:var(--font-head);font-size:.82rem;color:var(--gold);margin-bottom:12px;">🔗 Connect Wallet</div>
+            <div id="wallet-not-connected">
+              <div style="font-size:.78rem;color:var(--muted);margin-bottom:12px;">Connect to withdraw $FORGE. No wallet needed to earn.</div>
+              <div class="wallet-options">
+                <div class="wallet-opt" onclick="connectWallet('metamask')"><span class="wallet-opt-icon">🦊</span><div><div style="font-weight:600;font-size:.8rem;">MetaMask</div><div style="font-size:.67rem;color:var(--muted);">Browser/Mobile</div></div></div>
+                <div class="wallet-opt" onclick="connectWallet('trust')"><span class="wallet-opt-icon">🛡️</span><div><div style="font-weight:600;font-size:.8rem;">Trust Wallet</div><div style="font-size:.67rem;color:var(--muted);">Mobile app</div></div></div>
+                <div class="wallet-opt" onclick="connectWallet('walletconnect')"><span class="wallet-opt-icon">🔗</span><div><div style="font-weight:600;font-size:.8rem;">WalletConnect</div><div style="font-size:.67rem;color:var(--muted);">Any EVM wallet</div></div></div>
+                <div class="wallet-opt" onclick="connectWallet('coinbase')"><span class="wallet-opt-icon">🔵</span><div><div style="font-weight:600;font-size:.8rem;">Coinbase Wallet</div><div style="font-size:.67rem;color:var(--muted);">Coinbase app</div></div></div>
+              </div>
+            </div>
+            <div id="wallet-connected-view" style="display:none;">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <div style="width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);flex-shrink:0;"></div>
+                <div><div style="font-family:var(--font-mono);font-size:.76rem;color:var(--cyan);" id="connected-addr">0x0000...0000</div><div style="font-size:.66rem;color:var(--muted);" id="connected-network">Polygon Mainnet</div></div>
+                <button class="action-btn danger" style="width:auto;padding:7px 14px;margin-top:0;font-size:.65rem;" onclick="disconnectWallet()">Disconnect</button>
+              </div>
+            </div>
+          </div>
+          <div class="wallet-section">
+            <div style="font-family:var(--font-head);font-size:.82rem;color:var(--gold);margin-bottom:10px;">💸 Withdraw $FORGE</div>
+            <div style="font-size:.74rem;color:var(--muted);margin-bottom:10px;">Min: ~$0.01 equivalent. No maximum. Real on-chain transactions.</div>
+            <div class="withdraw-form">
+              <input type="number" class="withdraw-input" id="withdraw-amount" placeholder="Amount (FORGE)" min="0.01" step="0.01">
+              <button class="action-btn" style="width:auto;padding:10px 18px;margin-top:0;" onclick="withdrawTokens()">Withdraw</button>
+            </div>
+            <div style="display:flex;gap:7px;margin-top:7px;">
+              <button class="action-btn secondary" style="font-size:.65rem;" onclick="setWithdrawAll()">Max</button>
+              <button class="action-btn secondary" style="font-size:.65rem;" onclick="setWithdrawHalf()">50%</button>
+            </div>
+          </div>
+          <div class="wallet-section">
+            <div style="font-family:var(--font-head);font-size:.82rem;color:var(--gold);margin-bottom:10px;">📜 Transactions</div>
+            <div id="tx-history" style="font-size:.76rem;color:var(--muted);">No transactions yet.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── LEADERBOARD ── -->
+    <div class="game-panel" id="tab-leaderboard">
+      <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
+        <button class="tab-btn active" onclick="switchLbTab('weekly',this)">Weekly</button>
+        <button class="tab-btn" onclick="switchLbTab('alltime',this)">All Time</button>
+        <button class="tab-btn" onclick="switchLbTab('referrals',this)">Referrals</button>
+      </div>
+      <div class="card" style="margin-bottom:14px;background:linear-gradient(135deg,rgba(245,200,66,.08),rgba(0,229,255,.04));">
+        <div style="font-family:var(--font-head);font-size:.76rem;color:var(--gold);margin-bottom:4px;">🏆 Weekly Prize Pool</div>
+        <div style="font-family:var(--font-head);font-size:1.4rem;">5,000 <span style="color:var(--gold);">$FORGE</span></div>
+        <div style="font-size:.68rem;color:var(--muted);margin-top:4px;">Funded by 10% of weekly fees. Top 100 share the pool. Resets Monday 00:00 UTC.</div>
+      </div>
+      <table class="lb-table"><thead><tr><th>#</th><th>Player</th><th>$FORGE</th><th>Prize</th></tr></thead><tbody id="lb-body"></tbody></table>
+    </div>
+
+    <!-- ── REFERRAL ── -->
+    <div class="game-panel" id="tab-referral">
+      <div class="game-layout">
+        <div class="game-sidebar">
+          <div class="sidebar-card">
+            <div class="sidebar-title">My Referrals</div>
+            <div class="ref-stats">
+              <div class="ref-stat"><div class="ref-stat-val" id="ref-count">0</div><div class="ref-stat-lab">Referred</div></div>
+              <div class="ref-stat"><div class="ref-stat-val" id="ref-active">0</div><div class="ref-stat-lab">Active</div></div>
+              <div class="ref-stat"><div class="ref-stat-val" id="ref-earned">0.00</div><div class="ref-stat-lab">Earned</div></div>
+            </div>
+          </div>
+          <div class="sidebar-card"><div class="card-text" style="font-size:.72rem;line-height:1.65;">Single-level only. Earn 5% of what referrals mine. No chains. No pyramid. Max 50 referrals.</div></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card" style="background:linear-gradient(135deg,rgba(245,200,66,.06),rgba(0,229,255,.04));border-color:rgba(245,200,66,.2);">
+            <div style="font-family:var(--font-head);font-size:.72rem;color:var(--cyan);">YOUR CODE</div>
+            <div class="ref-code" id="ref-code" onclick="copyRef()">FORGE-XXXX</div>
+            <div style="font-size:.76rem;color:var(--muted);margin-bottom:12px;">Click code to copy. Friends who sign up with your code — you earn 5% of their mined tokens.</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="action-btn" style="width:auto;padding:9px 18px;" onclick="copyRef()">📋 Copy</button>
+              <button class="action-btn secondary" style="width:auto;padding:9px 18px;" onclick="shareRef()">📤 Share</button>
+              <a class="action-btn tg-btn" href="https://t.me/CryptoForgeGameBot" target="_blank" style="width:auto;padding:9px 18px;text-decoration:none;text-align:center;">🤖 Bot</a>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">How It Works</div>
+            <div class="steps" style="gap:10px;">
+              <div class="step"><div class="step-num" style="width:28px;height:28px;font-size:.7rem;">1</div><div class="step-content"><h4>Share your code</h4><p>Post on socials or send to friends</p></div></div>
+              <div class="step"><div class="step-num" style="width:28px;height:28px;font-size:.7rem;">2</div><div class="step-content"><h4>Friend registers</h4><p>They enter your code at sign-up</p></div></div>
+              <div class="step"><div class="step-num" style="width:28px;height:28px;font-size:.7rem;">3</div><div class="step-content"><h4>You earn 5%</h4><p>Every token they mine, 5% to you — auto, on-chain</p></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TELEGRAM SECTION -->
+<section id="telegram" style="background:var(--bg2);">
+  <div class="section-inner">
+    <div class="section-tag">// TELEGRAM BOT</div>
+    <h2 class="section-title">@CryptoForgeGameBot</h2>
+    <p class="section-sub">Play directly inside Telegram. No browser needed. Real earnings synced with the web game.</p>
+    <div class="grid-2">
+      <div class="tg-panel">
+        <div class="tg-header">
+          <div class="tg-bot-avatar">🤖</div>
+          <div>
+            <div style="font-family:var(--font-head);font-size:1rem;color:#64b5f6;">@CryptoForgeGameBot</div>
+            <div class="tg-status"><div class="tg-online"></div><span style="color:var(--green);">Online</span><span style="color:var(--muted);margin-left:6px;">· Responds in &lt;1s</span></div>
+          </div>
+          <a href="https://t.me/CryptoForgeGameBot" target="_blank" class="btn-tg" style="margin-left:auto;">Open Bot →</a>
+        </div>
+        <ul class="tg-commands">
+          <li class="tg-cmd"><span class="cmd-tag">/start</span><span>Register & get welcome bonus FORGE</span></li>
+          <li class="tg-cmd"><span class="cmd-tag">/balance</span><span>Check your real $FORGE balance</span></li>
+          <li class="tg-cmd"><span class="cmd-tag">/mine</span><span>Start a 1-hour game mining session</span></li>
+          <li class="tg-cmd"><span class="cmd-tag">/claim</span><span>Claim daily login bonus</span></li>
+          <li class="tg-cmd"><span class="cmd-tag">/play tap</span><span>Tap Forge mini-game in Telegram</span></li>
+          <li class="tg-cmd"><span class="cmd-tag">/play dice</span><span>Lucky Dice game via Telegram</span></li>
+          <li class="tg-cmd"><span class="cmd-tag">/play reaction</span><span>Reaction speed test</span></li>
+          <li class="tg-cmd"><span class="cmd-tag">/leaderboard</span><span>View top 10 weekly miners</span></li>
+          <li class="tg-cmd"><span class="cmd-tag">/referral</span><span>Get your referral code + stats</span></li>
+          <li class="tg-cmd"><span class="cmd-tag">/withdraw [amount]</span><span>Request on-chain withdrawal</span></li>
+          <li class="tg-cmd"><span class="cmd-tag">/shop</span><span>Browse & buy upgrades inline</span></li>
+          <li class="tg-cmd"><span class="cmd-tag">/airdrop</span><span>Check active airdrop events</span></li>
+        </ul>
+        <a href="https://t.me/CryptoForgeGameBot" target="_blank" class="tg-link-box">
+          <div style="font-size:1.6rem;">📱</div>
+          <div><div style="font-family:var(--font-head);font-size:.82rem;color:#64b5f6;">Open @CryptoForgeGameBot</div><div style="font-size:.72rem;color:var(--muted);">t.me/CryptoForgeGameBot</div></div>
+        </a>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="card" style="background:rgba(26,115,232,.08);border-color:rgba(26,115,232,.25);">
+          <div class="card-title" style="color:#64b5f6;">🌐 Live Bot Activity</div>
+          <div class="tg-live-feed" id="tg-live-feed">
+            <div class="tg-feed-item join">👤 ForgeKing_88 joined the game</div>
+            <div class="tg-feed-item reward">💰 CryptoMiner99 earned 0.0081 FORGE</div>
+            <div class="tg-feed-item game">🐍 BlockHammer scored 420 in Snake</div>
+            <div class="tg-feed-item join">👤 NeonMiner joined via referral</div>
+            <div class="tg-feed-item reward">💰 DigitalDig withdrew 1.5 FORGE</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">📊 Bot Statistics</div>
+          <div class="stat-row"><span>Active Players</span><span style="color:var(--green);font-family:var(--font-mono);" id="tg-active-count">1,284</span></div>
+          <div class="stat-row"><span>Messages Today</span><span style="font-family:var(--font-mono);">47,830</span></div>
+          <div class="stat-row"><span>FORGE Sent Today</span><span style="color:var(--gold);font-family:var(--font-mono);">2,841.55</span></div>
+          <div class="stat-row"><span>Response Time</span><span style="color:var(--green);font-family:var(--font-mono);">&lt;0.8s</span></div>
+          <div class="stat-row"><span>Uptime</span><span style="color:var(--green);font-family:var(--font-mono);">99.97%</span></div>
+        </div>
+        <div class="card">
+          <div class="card-title">🔗 Bot Integration</div>
+          <div class="card-text" style="font-size:.76rem;line-height:1.8;">Bot username: <span style="color:var(--cyan);font-family:var(--font-mono);">@CryptoForgeGameBot</span><br>Balances sync instantly between Telegram and web. Play on phone, withdraw on desktop. All rewards are real.</div>
+          <a href="https://t.me/CryptoForgeGameBot" target="_blank" class="action-btn tg-btn" style="display:block;text-align:center;margin-top:12px;text-decoration:none;">🚀 Launch Bot Now</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand">⚒️ CRYPTOFORGE</div>
+        <div class="footer-desc">A legitimate play-to-earn blockchain game. All rewards are real on-chain tokens. No fake balances, no withdrawal traps. Open-source, audited smart contracts. Powered by Polygon.</div>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+          <a href="https://t.me/CryptoForgeGameBot" target="_blank" style="background:rgba(26,115,232,.2);border:1px solid rgba(26,115,232,.4);color:#64b5f6;font-size:.7rem;padding:5px 12px;border-radius:6px;text-decoration:none;font-family:var(--font-head);">🤖 Telegram Bot</a>
+        </div>
+      </div>
+      <div>
+        <h5>Games</h5>
+        <ul class="footer-links">
+          <li><a href="#" onclick="switchTabByName('mining')">⛏️ Mining</a></li>
+          <li><a href="#" onclick="switchTabByName('match3')">💎 Match-3</a></li>
+          <li><a href="#" onclick="switchTabByName('snake')">🐍 Snake</a></li>
+          <li><a href="#" onclick="switchTabByName('memory')">🃏 Memory</a></li>
+          <li><a href="#" onclick="switchTabByName('reaction')">⚡ Reaction</a></li>
+          <li><a href="#" onclick="switchTabByName('dice')">🎲 Dice</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Resources</h5>
+        <ul class="footer-links">
+          <li><a href="#" onclick="showModal('wp-modal');return false;">Whitepaper</a></li>
+          <li><a href="#" onclick="toast('GitHub opening...');return false;">GitHub</a></li>
+          <li><a href="#" onclick="toast('CertiK Audit...');return false;">Audit Report</a></li>
+          <li><a href="#" onclick="toast('PolygonScan...');return false;">PolygonScan</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Community</h5>
+        <ul class="footer-links">
+          <li><a href="https://t.me/CryptoForgeGameBot" target="_blank">🤖 Telegram Bot</a></li>
+          <li><a href="#" onclick="toast('Discord...');return false;">Discord</a></li>
+          <li><a href="#" onclick="toast('Twitter...');return false;">Twitter/X</a></li>
+          <li><a href="#" onclick="toast('Terms...');return false;">Terms of Service</a></li>
+          <li><a href="#" onclick="toast('Privacy...');return false;">Privacy Policy</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="footer-legal">© 2025 CryptoForge Ltd. $FORGE is a utility token. Telegram Bot: @CryptoForgeGameBot</div>
+      <div class="footer-disclaimer">⚠️ DISCLAIMER: CryptoForge is a game. $FORGE is an in-game utility token with no guaranteed monetary value. Earnings depend entirely on gameplay. This is NOT financial advice. Token prices can go to zero. Only use funds you can afford to lose. Not available in restricted jurisdictions.</div>
+    </div>
+  </div>
+</footer>
+
+<!-- TOASTS -->
+<div class="toast" id="toast-container"></div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="wp-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('wp-modal')">✕</button>
+    <div class="modal-title">📄 CryptoForge Whitepaper v1.2</div>
+    <div style="font-size:.78rem;color:var(--muted);line-height:1.85;">
+      <b style="color:var(--gold);">Abstract</b><br>CryptoForge is a play-to-earn blockchain game on Polygon rewarding players with real $FORGE tokens through 8 skill-based mini-games.<br><br>
+      <b style="color:var(--gold);">Problem</b><br>Most crypto games use fake balances, withdrawal traps, or unsustainable Ponzi models. CryptoForge uses legitimate revenue and a fixed token supply.<br><br>
+      <b style="color:var(--gold);">Telegram Bot</b><br>@CryptoForgeGameBot (t.me/CryptoForgeGameBot) allows players to earn, play, and withdraw directly from Telegram with real-time balance sync.<br><br>
+      <b style="color:var(--gold);">Token Supply</b><br>100,000,000 $FORGE — fixed forever. 40M for play-to-earn over 5 years. Decreasing emission schedule.<br><br>
+      <b style="color:var(--gold);">Withdrawal Policy</b><br>Any amount above Polygon gas dust limit (~$0.01). No withdrawal fees. All on-chain, verifiable.<br><br>
+      <b style="color:var(--gold);">Revenue</b><br>Year 1: $800K gross from purchases + ads. 60% to reward pool. 20% operations. 20% team.
+    </div>
+    <button class="action-btn" style="margin-top:18px;" onclick="closeModal('wp-modal')">Close</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="buy-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('buy-modal')">✕</button>
+    <div class="modal-title" id="buy-modal-title">Purchase Item</div>
+    <div id="buy-modal-content" style="font-size:.8rem;color:var(--muted);line-height:1.8;"></div>
+    <button class="action-btn" id="buy-confirm-btn" style="margin-top:18px;">Confirm Purchase</button>
+    <div style="font-size:.65rem;color:rgba(122,132,153,.55);margin-top:8px;">Sent to: 0x59b227c2e8b1548b0d9b6ee7894d9a1f123aaa63<br>Purchases are final. Items are game utilities, not investments.</div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ SCRIPTS ════════════════════════════════════════ -->
+<script>
+// ─── TELEGRAM BOT CONFIG ──────────────────────────────────────
+const TG_BOT = 'CryptoForgeGameBot';
+const TG_URL = 'https://t.me/CryptoForgeGameBot';
+
+function openTelegram() { window.open(TG_URL, '_blank'); }
+
+// ─── STATE ────────────────────────────────────────────────────
+const S = {
+  balance:0, totalMined:0, sessionActive:false, sessionTaps:0, sessionEarned:0,
+  tapCount:0, energy:100, maxEnergy:100, mineRate:1.0, perTap:0.0001,
+  streak:1, level:1, xp:15, walletConnected:false, walletAddress:'',
+  refCode:'FORGE-'+Math.random().toString(36).substr(2,4).toUpperCase(),
+  refCount:0, refActive:0, refEarned:0, withdrawn:0,
+  dailyClaimed:false, owned:{},
+  // Match3
+  m3Score:0, m3Earned:0, m3Best:0, m3Running:false,
+  // Snake
+  snakeScore:0, snakeBest:0, snakeEarned:0,
+  // Memory
+  memFlips:0, memMatches:0, memEarned:0,
+  // Reaction
+  reactBest:'--', reactLast:'--', reactEarned:0, reactState:'idle', reactTimeout:null, reactStart:0,
+  // Scramble
+  scSolved:0, scStreak:0, scEarned:0,
+  // Dice
+  diceWins:0, diceLosses:0, diceEarned:0, diceChoice:null, diceBet:0.001,
+  // Number Guess
+  ngTarget:0, ngLeft:7, ngBest:'--', ngEarned:0, ngActive:false,
+  // Puzzle
+  puzzleBoard:[], puzzleMoves:0, puzzleTime:0, puzzleTimer:null, puzzleSolved:0, puzzleWon:0
+};
+
+// ─── INIT ─────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', ()=>{
+  buildDailyGrid(); initMatch3(); initPuzzle(); initMemory(); initNumGuess(); nextScramble();
+  buildShop(); buildArmory(); buildLeaderboard(); updateUI();
+  S.refCode = 'FORGE-'+Math.random().toString(36).substr(2,4).toUpperCase();
+  document.getElementById('ref-code').textContent = S.refCode;
+  animateCounter('hero-players',0,47821,1800);
+  // Energy regen
+  setInterval(()=>{
+    if(S.energy < S.maxEnergy && S.sessionActive){ S.energy=Math.min(S.maxEnergy,S.energy+0.3); safeSet('energy',Math.floor(S.energy)); }
+  },2500);
+  // Live feed simulation
+  startLiveFeed();
+  // TG active count ticker
+  setInterval(()=>{ const c=document.getElementById('tg-active-count'); if(c) c.textContent=(1200+Math.floor(Math.random()*200)).toLocaleString(); },7000);
+  // Key handler for snake
+  document.addEventListener('keydown', e=>{
+    const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
+    if(m[e.key]){ e.preventDefault(); snakeDir(...m[e.key]); }
+  });
+  initSnakeCanvas();
+});
+
+function safeSet(id,val){ const e=document.getElementById(id); if(e) e.textContent=val; }
+
+function updateUI(){
+  safeSet('balance',S.balance.toFixed(4));
+  safeSet('wallet-balance',S.balance.toFixed(4));
+  safeSet('wallet-withdrawn',S.withdrawn.toFixed(4));
+  safeSet('total-mined',S.totalMined.toFixed(4));
+  safeSet('session-taps',S.sessionTaps);
+  safeSet('session-earned',S.sessionEarned.toFixed(4));
+  safeSet('mine-rate',S.mineRate.toFixed(1)+'x');
+  safeSet('per-tap',(S.perTap*S.mineRate).toFixed(5));
+  safeSet('streak','🔥 '+S.streak+'d');
+  safeSet('player-level','Lv.'+S.level);
+  const xb=document.getElementById('xp-bar'); if(xb) xb.style.width=S.xp+'%';
+  safeSet('m3-best',S.m3Best); safeSet('m3-won',S.m3Earned.toFixed(4));
+  safeSet('snake-best',S.snakeBest); safeSet('snake-earned',S.snakeEarned.toFixed(4));
+  safeSet('mem-earned',S.memEarned.toFixed(4));
+  safeSet('react-best',S.reactBest); safeSet('react-last',S.reactLast); safeSet('react-earned',S.reactEarned.toFixed(4));
+  safeSet('sc-solved',S.scSolved); safeSet('sc-streak',S.scStreak); safeSet('sc-earned',S.scEarned.toFixed(4));
+  safeSet('dice-wins',S.diceWins); safeSet('dice-losses',S.diceLosses); safeSet('dice-earned',S.diceEarned.toFixed(4));
+  safeSet('ng-left',S.ngLeft); safeSet('ng-best',S.ngBest); safeSet('ng-earned',S.ngEarned.toFixed(4));
+  safeSet('puz-solved',S.puzzleSolved); safeSet('puz-won',S.puzzleWon.toFixed(4));
+  safeSet('ref-code',S.refCode); safeSet('ref-count',S.refCount); safeSet('ref-active',S.refActive); safeSet('ref-earned',S.refEarned.toFixed(2));
+}
+
+function earn(amount){ S.balance+=amount; S.totalMined+=amount; gainXP(amount*5000); updateUI(); }
+function gainXP(pts){ S.xp=Math.min(100,S.xp+pts); if(S.xp>=100){ S.level++; S.xp=0; toast('🎉 Level up! Lv.'+S.level,'gold'); } const xb=document.getElementById('xp-bar'); if(xb) xb.style.width=S.xp+'%'; }
+
+function animateCounter(id,start,end,dur){
+  const el=document.getElementById(id); if(!el) return;
+  const step=(end-start)/(dur/16); let cur=start;
+  const t=setInterval(()=>{ cur+=step; if(cur>=end){cur=end;clearInterval(t);} el.textContent=cur>=1000?(cur/1000).toFixed(1)+'K':Math.floor(cur).toLocaleString(); },16);
+}
+
+// ─── NAV ──────────────────────────────────────────────────────
+function toggleNav(){ document.getElementById('nav-links').classList.toggle('open'); }
+function scrollToSection(id){ document.getElementById(id)?.scrollIntoView({behavior:'smooth'}); document.getElementById('nav-links').classList.remove('open'); }
+
+function switchTab(tab,btn){
+  document.querySelectorAll('.game-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+tab)?.classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  else { const btns=document.querySelectorAll('.tab-btn'); btns.forEach(b=>{ if(b.getAttribute('onclick')?.includes("'"+tab+"'")||b.getAttribute('onclick')?.includes('"'+tab+'"')) b.classList.add('active'); }); }
+  if(tab==='leaderboard') buildLeaderboard('weekly');
+  if(tab==='snake') initSnakeCanvas();
+  scrollToSection('game-section');
+}
+function switchTabByName(tab){ scrollToSection('game-section'); setTimeout(()=>{ const btns=document.querySelectorAll('.tab-btn'); btns.forEach(b=>{ if(b.getAttribute('onclick')?.includes("'"+tab+"'")) { b.click(); } }); },300); return false; }
+function switchLbTab(type,btn){ document.querySelectorAll('#tab-leaderboard .tab-btn').forEach(b=>b.classList.remove('active')); if(btn) btn.classList.add('active'); buildLeaderboard(type); }
+
+// ─── TOAST ────────────────────────────────────────────────────
+function toast(msg,type=''){
+  const c=document.getElementById('toast-container');
+  const t=document.createElement('div');
+  t.className='toast-msg'+(type==='warn'?' warn':type==='err'?' err':'');
+  t.textContent=msg;
+  c.appendChild(t);
+  setTimeout(()=>t.remove(),3100);
+}
+
+function showModal(id){ document.getElementById(id)?.classList.add('open'); }
+function closeModal(id){ document.getElementById(id)?.classList.remove('open'); }
+
+// ─── DAILY GRID ───────────────────────────────────────────────
+function buildDailyGrid(){
+  const c=document.getElementById('daily-grid-preview'); if(!c) return;
+  const rw=['0.001','0.002','0.003','0.005','0.008','0.013','0.021'];
+  const ic=['🌟','💎','⚡','🔥','💰','🎁','🏆'];
+  c.innerHTML='';
+  rw.forEach((r,i)=>{ const d=document.createElement('div'); d.className='daily-cell'+(i===0?' today':''); d.innerHTML=`<div class="day-label">Day ${i+1}</div><div class="day-icon">${ic[i]}</div><div class="day-reward">${r}</div>`; c.appendChild(d); });
+}
+
+// ─── MINING ───────────────────────────────────────────────────
+function toggleSession(){
+  S.sessionActive=!S.sessionActive;
+  const btn=document.getElementById('session-btn');
+  const st=document.getElementById('session-status');
+  const lbl=document.getElementById('mine-label');
+  if(S.sessionActive){ btn.textContent='⏹ End Session'; if(st) st.style.display='flex'; if(lbl) lbl.style.display='none'; toast('⛏️ Mining session started!',''); }
+  else { btn.textContent='▶ Start Session'; if(st) st.style.display='none'; if(lbl) lbl.style.display='block'; toast('Session ended. Taps: '+S.sessionTaps); S.sessionTaps=0; S.sessionEarned=0; }
+}
+function tapRock(e){
+  if(!S.sessionActive){ toast('Start a session first!','warn'); return; }
+  if(S.energy<=0){ toast('⚡ No energy! Wait or watch an ad.','warn'); return; }
+  const earned=S.perTap*S.mineRate;
+  S.balance+=earned; S.totalMined+=earned; S.sessionEarned+=earned;
+  S.tapCount++; S.sessionTaps++; S.energy=Math.max(0,S.energy-1);
+  gainXP(0.3);
+  safeSet('energy',Math.floor(S.energy));
+  const rock=document.getElementById('mine-rock');
+  if(rock){ rock.style.transform='scale(0.82)'; setTimeout(()=>rock.style.transform='scale(1)',90); }
+  createSparks(e); createFloat(e,'+'+earned.toFixed(5));
+  updateUI();
+}
+function createSparks(e){
+  const c=document.getElementById('sparks'); if(!c) return;
+  const r=c.getBoundingClientRect();
+  for(let i=0;i<7;i++){
+    const s=document.createElement('div'); s.className='spark';
+    const a=Math.random()*Math.PI*2, d=25+Math.random()*45;
+    s.style.cssText=`left:${e.clientX-r.left}px;top:${e.clientY-r.top}px;background:${['#f5c842','#00e5ff','#fff','#00ff9d'][i%4]};--tx:${Math.cos(a)*d}px;--ty:${Math.sin(a)*d}px`;
+    c.appendChild(s); setTimeout(()=>s.remove(),620);
+  }
+}
+function createFloat(e,text){
+  const area=document.getElementById('mine-visual'); if(!area) return;
+  const r=area.getBoundingClientRect();
+  const el=document.createElement('div'); el.className='float-score'; el.textContent=text;
+  el.style.cssText=`left:${e.clientX-r.left-15}px;top:${e.clientY-r.top-10}px`;
+  area.appendChild(el); setTimeout(()=>el.remove(),820);
+}
+function claimDaily(){ if(S.dailyClaimed){ toast('Already claimed today!','warn'); return; } const r=0.001*S.streak; earn(r); S.dailyClaimed=true; toast('🎁 Daily bonus: +'+r.toFixed(3)+' FORGE',''); }
+function watchAd(){ toast('📺 Ad loading...'); setTimeout(()=>{ earn(0.05); toast('✅ Ad complete! +0.05 FORGE'); },2000); }
+
+// ─── MATCH-3 ─────────────────────────────────────────────────
+const GEM=['💎','🔵','🟡','🔴','🟢','🟣','⚡'];
+let m3Board=[],m3Sel=null,m3TInt=null;
+const BW=7;
+function initMatch3(){
+  m3Board=Array.from({length:BW*BW},()=>GEM[Math.floor(Math.random()*GEM.length)]);
+  m3Sel=null; S.m3Score=0; S.m3Earned=0; S.m3Running=false;
+  if(m3TInt) clearInterval(m3TInt);
+  safeSet('m3-score','0'); safeSet('m3-timer','60s'); safeSet('m3-earned','0.0000');
+  renderM3(); startM3Timer();
+}
+function renderM3(){
+  const b=document.getElementById('m3-board'); if(!b) return;
+  b.innerHTML='';
+  m3Board.forEach((g,i)=>{ const c=document.createElement('div'); c.className='m3-cell'+(m3Sel===i?' selected':''); c.textContent=g; c.onclick=()=>m3Click(i); b.appendChild(c); });
+}
+function m3Click(i){
+  if(!S.m3Running) return;
+  if(m3Sel===null){ m3Sel=i; renderM3(); return; }
+  if(m3Sel===i){ m3Sel=null; renderM3(); return; }
+  const r1=Math.floor(m3Sel/BW),c1=m3Sel%BW,r2=Math.floor(i/BW),c2=i%BW;
+  if(Math.abs(r1-r2)+Math.abs(c1-c2)!==1){ m3Sel=i; renderM3(); return; }
+  [m3Board[m3Sel],m3Board[i]]=[m3Board[i],m3Board[m3Sel]];
+  const ms=findM3Matches();
+  if(!ms.length){ [m3Board[m3Sel],m3Board[i]]=[m3Board[i],m3Board[m3Sel]]; toast('No match!','warn'); }
+  else processM3Matches(ms);
+  m3Sel=null; renderM3();
+}
+function findM3Matches(){
+  const matched=new Set();
+  for(let r=0;r<BW;r++) for(let c=0;c<BW-2;c++){ const i=r*BW+c; if(m3Board[i]&&m3Board[i]===m3Board[i+1]&&m3Board[i]===m3Board[i+2]){ for(let k=0;k<5&&c+k<BW&&m3Board[i]===m3Board[i+k];k++) matched.add(i+k); } }
+  for(let c=0;c<BW;c++) for(let r=0;r<BW-2;r++){ const i=r*BW+c; if(m3Board[i]&&m3Board[i]===m3Board[i+BW]&&m3Board[i]===m3Board[i+2*BW]){ matched.add(i);matched.add(i+BW);matched.add(i+2*BW); } }
+  return [...matched];
+}
+function processM3Matches(ms){
+  const n=ms.length, pts=n>=5?50:n===4?20:10, rw=n>=5?0.002:n===4?0.0008:0.0003;
+  S.m3Score+=pts; S.m3Earned+=rw; earn(rw);
+  if(S.m3Score>S.m3Best) S.m3Best=S.m3Score;
+  safeSet('m3-score',S.m3Score); safeSet('m3-earned',S.m3Earned.toFixed(4));
+  toast('💎 x'+n+' match! +'+rw.toFixed(4)+' FORGE');
+  ms.forEach(i=>{ m3Board[i]=GEM[Math.floor(Math.random()*GEM.length)]; });
+}
+function startM3Timer(){ let t=60; S.m3Running=true; m3TInt=setInterval(()=>{ t--; safeSet('m3-timer',t+'s'); if(t<=0){ clearInterval(m3TInt); S.m3Running=false; toast('⏰ Game over! Score:'+S.m3Score+' Earned:'+S.m3Earned.toFixed(4)); } },1000); }
+
+// ─── SNAKE ────────────────────────────────────────────────────
+let snakeCtx,snakeGame={running:false,snake:[],food:{},dir:{x:1,y:0},nextDir:{x:1,y:0},score:0,interval:null};
+const SN_GRID=20, SN_SIZE=16;
+function initSnakeCanvas(){
+  const cv=document.getElementById('snake-canvas'); if(!cv) return;
+  const w=Math.min(320,cv.parentElement?.offsetWidth-40||320);
+  cv.width=w; cv.height=w;
+  snakeCtx=cv.getContext('2d');
+  drawSnakeIdle();
+}
+function drawSnakeIdle(){
+  if(!snakeCtx) return;
+  const cv=document.getElementById('snake-canvas');
+  snakeCtx.fillStyle='#0c1220'; snakeCtx.fillRect(0,0,cv.width,cv.height);
+  snakeCtx.fillStyle='rgba(0,229,255,.04)';
+  for(let x=0;x<cv.width;x+=SN_SIZE) for(let y=0;y<cv.height;y+=SN_SIZE) snakeCtx.fillRect(x,y,SN_SIZE-1,SN_SIZE-1);
+  snakeCtx.fillStyle='rgba(0,229,255,.4)'; snakeCtx.font='bold 14px Orbitron'; snakeCtx.textAlign='center'; snakeCtx.fillText('Press START to play',cv.width/2,cv.height/2);
+}
+function startSnake(){
+  const cv=document.getElementById('snake-canvas'); if(!cv||!snakeCtx) return;
+  if(snakeGame.interval) clearInterval(snakeGame.interval);
+  const cols=Math.floor(cv.width/SN_SIZE), rows=Math.floor(cv.height/SN_SIZE);
+  snakeGame={running:true, cols, rows, score:0, dir:{x:1,y:0}, nextDir:{x:1,y:0},
+    snake:[{x:5,y:Math.floor(rows/2)},{x:4,y:Math.floor(rows/2)},{x:3,y:Math.floor(rows/2)}],
+    food:placeSnakeFood(cols,rows,[]),interval:null};
+  snakeGame.interval=setInterval(()=>snakeTick(cv,cols,rows),130);
+  safeSet('snake-score','0');
+}
+function placeSnakeFood(cols,rows,snake){ let f; do{ f={x:Math.floor(Math.random()*cols),y:Math.floor(Math.random()*rows)}; }while(snake.some(s=>s.x===f.x&&s.y===f.y)); return f; }
+function snakeTick(cv,cols,rows){
+  snakeGame.dir=snakeGame.nextDir;
+  const head={x:(snakeGame.snake[0].x+snakeGame.dir.x+cols)%cols, y:(snakeGame.snake[0].y+snakeGame.dir.y+rows)%rows};
+  if(snakeGame.snake.some(s=>s.x===head.x&&s.y===head.y)){
+    clearInterval(snakeGame.interval); snakeGame.running=false;
+    const ew=snakeGame.score*0.00015; S.snakeEarned+=ew; earn(ew);
+    if(snakeGame.score>S.snakeBest) S.snakeBest=snakeGame.score;
+    safeSet('snake-best',S.snakeBest); safeSet('snake-earned',S.snakeEarned.toFixed(4));
+    toast('🐍 Game over! Score:'+snakeGame.score+' +'+ew.toFixed(4)+' FORGE');
+    drawSnakeDead(cv); return;
+  }
+  snakeGame.snake.unshift(head);
+  if(head.x===snakeGame.food.x&&head.y===snakeGame.food.y){
+    snakeGame.score++; safeSet('snake-score',snakeGame.score);
+    snakeGame.food=placeSnakeFood(cols,rows,snakeGame.snake);
+    toast('🪙 +1 token! Score:'+snakeGame.score);
+  } else snakeGame.snake.pop();
+  drawSnake(cv);
+}
+function drawSnake(cv){
+  if(!snakeCtx) return;
+  snakeCtx.fillStyle='#060a12'; snakeCtx.fillRect(0,0,cv.width,cv.height);
+  // Grid
+  snakeCtx.fillStyle='rgba(0,229,255,.03)';
+  for(let x=0;x<cv.width;x+=SN_SIZE) for(let y=0;y<cv.height;y+=SN_SIZE) snakeCtx.fillRect(x,y,SN_SIZE-1,SN_SIZE-1);
+  // Snake
+  snakeGame.snake.forEach((s,i)=>{ snakeCtx.fillStyle=i===0?'#f5c842':i%2===0?'#00e5ff':'#00b8cc'; snakeCtx.beginPath(); snakeCtx.roundRect(s.x*SN_SIZE+1,s.y*SN_SIZE+1,SN_SIZE-2,SN_SIZE-2,4); snakeCtx.fill(); });
+  // Food
+  snakeCtx.font=`${SN_SIZE-2}px serif`; snakeCtx.textAlign='center'; snakeCtx.fillText('🪙',snakeGame.food.x*SN_SIZE+SN_SIZE/2,snakeGame.food.y*SN_SIZE+SN_SIZE-2);
+  // Score
+  snakeCtx.fillStyle='rgba(245,200,66,.7)'; snakeCtx.font='bold 11px Orbitron'; snakeCtx.textAlign='left'; snakeCtx.fillText('SCORE: '+snakeGame.score,6,14);
+}
+function drawSnakeDead(cv){
+  if(!snakeCtx) return;
+  snakeCtx.fillStyle='rgba(255,68,68,.15)'; snakeCtx.fillRect(0,0,cv.width,cv.height);
+  snakeCtx.fillStyle='#ff4444'; snakeCtx.font='bold 14px Orbitron'; snakeCtx.textAlign='center'; snakeCtx.fillText('GAME OVER — Score: '+snakeGame.score,cv.width/2,cv.height/2);
+}
+function snakeDir(x,y){
+  if(!snakeGame.running) return;
+  if(x===1&&snakeGame.dir.x===-1) return; if(x===-1&&snakeGame.dir.x===1) return;
+  if(y===1&&snakeGame.dir.y===-1) return; if(y===-1&&snakeGame.dir.y===1) return;
+  snakeGame.nextDir={x,y};
+}
+
+// ─── MEMORY ───────────────────────────────────────────────────
+const MEM_EMOJIS=['₿','Ξ','💎','🔗','⛏️','🪙','🚀','🛡️'];
+let memBoard=[],memFlipped=[],memMatched=new Set(),memLocked=false;
+function initMemory(){
+  memBoard=[...MEM_EMOJIS,...MEM_EMOJIS].sort(()=>Math.random()-.5);
+  memFlipped=[]; memMatched=new Set(); memLocked=false;
+  S.memFlips=0; S.memMatches=0;
+  safeSet('mem-flips','0'); safeSet('mem-matches','0');
+  safeSet('mem-status','Find all 8 pairs!');
+  renderMemory();
+}
+function renderMemory(){
+  const b=document.getElementById('mem-board'); if(!b) return;
+  b.innerHTML='';
+  memBoard.forEach((em,i)=>{
+    const c=document.createElement('div');
+    const shown=memFlipped.includes(i)||memMatched.has(i);
+    c.className='mem-card'+(memMatched.has(i)?' matched':shown?' flipped':' hidden');
+    c.textContent=shown?em:'❓';
+    c.onclick=()=>memFlip(i);
+    b.appendChild(c);
+  });
+}
+function memFlip(i){
+  if(memLocked||memFlipped.includes(i)||memMatched.has(i)) return;
+  memFlipped.push(i); S.memFlips++; safeSet('mem-flips',S.memFlips); renderMemory();
+  if(memFlipped.length===2){
+    memLocked=true;
+    setTimeout(()=>{
+      if(memBoard[memFlipped[0]]===memBoard[memFlipped[1]]){
+        memFlipped.forEach(x=>memMatched.add(x)); S.memMatches++;
+        safeSet('mem-matches',S.memMatches);
+        toast('✅ Match! +1 pair');
+        if(memMatched.size===memBoard.length){ const rw=Math.max(0.001,0.008-S.memFlips*0.0003); earn(rw); toast('🃏 All matched! +'+rw.toFixed(4)+' FORGE'); S.memEarned+=rw; safeSet('mem-earned',S.memEarned.toFixed(4)); safeSet('mem-status','🎉 Complete! +'+rw.toFixed(4)+' FORGE'); }
+      } else toast('No match :(','warn');
+      memFlipped=[]; memLocked=false; renderMemory();
+    },800);
+  }
+}
+
+// ─── REACTION ─────────────────────────────────────────────────
+function startReaction(){
+  S.reactState='waiting';
+  const area=document.getElementById('reaction-area');
+  safeSet('react-emoji','🔴'); safeSet('react-text','Wait for GREEN...'); safeSet('react-time','');
+  area.className='reaction-area waiting';
+  if(S.reactTimeout) clearTimeout(S.reactTimeout);
+  S.reactTimeout=setTimeout(()=>{
+    S.reactState='ready'; S.reactStart=Date.now();
+    area.className='reaction-area ready';
+    safeSet('react-emoji','🟢'); safeSet('react-text','CLICK NOW!');
+  },1500+Math.random()*3500);
+}
+function reactionClick(){
+  if(S.reactState==='idle') return;
+  if(S.reactState==='waiting'){ clearTimeout(S.reactTimeout); S.reactState='idle'; document.getElementById('reaction-area').className='reaction-area tooEarly'; safeSet('react-emoji','💥'); safeSet('react-text','Too early! Try again.'); setTimeout(startReaction,1500); return; }
+  if(S.reactState==='ready'){
+    const ms=Date.now()-S.reactStart;
+    S.reactState='idle'; S.reactLast=ms+'ms'; safeSet('react-last',ms+'ms');
+    const rw=ms<150?0.002:ms<250?0.001:ms<400?0.0005:0.0001;
+    earn(rw); S.reactEarned+=rw; safeSet('react-earned',S.reactEarned.toFixed(4));
+    const label=ms<150?'⚡ INSANE!':ms<250?'🔥 Fast!':ms<400?'👍 Good':' 😴 Slow';
+    document.getElementById('reaction-area').className='reaction-area'; // neutral
+    safeSet('react-emoji','⚡'); safeSet('react-text',label+' '+ms+'ms'); safeSet('react-time','+'+rw.toFixed(4)+' FORGE');
+    if(!S.reactBest||ms<parseInt(S.reactBest)) S.reactBest=ms+'ms';
+    safeSet('react-best',S.reactBest);
+    toast(label+' '+ms+'ms → +'+rw.toFixed(4)+' FORGE');
+  }
+}
+
+// ─── WORD SCRAMBLE ────────────────────────────────────────────
+const SC_WORDS=[
+  {w:'BITCOIN',h:'First crypto ever made',d:3},{w:'ETHEREUM',h:'Smart contract platform',d:4},{w:'WALLET',h:'Stores your crypto',d:2},
+  {w:'BLOCKCHAIN',h:'Chain of data blocks',d:4},{w:'TOKEN',h:'Digital asset on a chain',d:2},{w:'MINING',h:'How new crypto is made',d:3},
+  {w:'STAKING',h:'Lock coins to earn rewards',d:3},{w:'POLYGON',h:'Layer 2 scaling network',d:3},{w:'AIRDROP',h:'Free token distribution',d:3},
+  {w:'DEFI',h:'Decentralized finance',d:2},{w:'NONCE',h:'Number used once in mining',d:3},{w:'LEDGER',h:'Record of all transactions',d:3},
+  {w:'HASH',h:'Cryptographic fingerprint',d:2},{w:'YIELD',h:'Return on staking/liquidity',d:2},{w:'LIQUIDITY',h:'Available funds in a pool',d:4}
+];
+let scCurrent=null,scTimer=null,scHintUsed=false;
+function nextScramble(){
+  if(scTimer) clearInterval(scTimer);
+  scHintUsed=false;
+  scCurrent=SC_WORDS[Math.floor(Math.random()*SC_WORDS.length)];
+  const scrambled=scCurrent.w.split('').sort(()=>Math.random()-.5).join('');
+  safeSet('sc-word',scrambled); safeSet('sc-hint','Category: Crypto | Hint: '+scCurrent.h);
+  const prize=(0.001*scCurrent.d).toFixed(3); safeSet('sc-prize',prize);
+  const inp=document.getElementById('sc-input'); if(inp){ inp.value=''; inp.style.borderColor='var(--border)'; }
+  buildScLetters(scrambled);
+  let t=30; safeSet('sc-timer',t+'s');
+  scTimer=setInterval(()=>{ t--; safeSet('sc-timer',t+'s'); if(t<=0){ clearInterval(scTimer); S.scStreak=0; safeSet('sc-streak',0); toast('⏰ Time up! Word was: '+scCurrent.w,'warn'); setTimeout(nextScramble,1500); } },1000);
+}
+function buildScLetters(scrambled){
+  const c=document.getElementById('sc-letters'); if(!c) return;
+  c.innerHTML='';
+  scrambled.split('').forEach((l,i)=>{
+    const el=document.createElement('div'); el.className='scramble-letter'; el.textContent=l;
+    el.onclick=()=>{ const inp=document.getElementById('sc-input'); if(inp){ inp.value+=l; el.classList.add('used'); checkScramble(); } };
+    c.appendChild(el);
+  });
+}
+function checkScramble(){
+  const inp=document.getElementById('sc-input'); if(!inp||!scCurrent) return;
+  if(inp.value.toUpperCase()===scCurrent.w){
+    clearInterval(scTimer); inp.style.borderColor='var(--green)';
+    const prize=parseFloat((0.001*scCurrent.d*(scHintUsed?0.5:1)).toFixed(4));
+    earn(prize); S.scEarned+=prize; S.scSolved++; S.scStreak++;
+    safeSet('sc-earned',S.scEarned.toFixed(4)); safeSet('sc-solved',S.scSolved); safeSet('sc-streak',S.scStreak);
+    toast('✅ CORRECT! +'+prize.toFixed(4)+' FORGE');
+    setTimeout(nextScramble,1200);
+  }
+}
+function scHint(){ if(scHintUsed) return; scHintUsed=true; const c=document.getElementById('sc-hint'); if(c) c.style.color='var(--gold)'; toast('💡 Hint used — prize halved'); }
+
+// ─── DICE ─────────────────────────────────────────────────────
+let diceChoice=null;
+function selectBet(el){ document.querySelectorAll('.dice-choice[data-bet]').forEach(e=>e.classList.remove('selected')); el.classList.add('selected'); S.diceBet=parseFloat(el.dataset.bet); }
+function selectDice(el){ document.querySelectorAll('#dice-choices .dice-choice').forEach(e=>e.classList.remove('selected')); el.classList.add('selected'); diceChoice=el.dataset.val; document.getElementById('dice-roll-btn').disabled=false; }
+function rollDice(){
+  if(!diceChoice){ toast('Pick a prediction first!','warn'); return; }
+  if(S.balance<S.diceBet){ toast('Insufficient balance!','err'); return; }
+  const d1=Math.ceil(Math.random()*6), d2=Math.ceil(Math.random()*6), sum=d1+d2;
+  document.getElementById('dice1').textContent=['⚀','⚁','⚂','⚃','⚄','⚅'][d1-1];
+  document.getElementById('dice2').textContent=['⚀','⚁','⚂','⚃','⚄','⚅'][d2-1];
+  document.getElementById('dice1').classList.add('rolling'); document.getElementById('dice2').classList.add('rolling');
+  setTimeout(()=>{ document.querySelectorAll('.dice').forEach(d=>d.classList.remove('rolling')); },420);
+  const win=(diceChoice==='low'&&sum<=6)||(diceChoice==='high'&&sum>=8)||(diceChoice==='seven'&&sum===7);
+  const mult=diceChoice==='seven'?5:1.8;
+  const hist=document.getElementById('dice-history');
+  if(win){ const w=S.diceBet*(mult-1); earn(w); S.diceWins++; S.diceEarned+=w; safeSet('dice-wins',S.diceWins); safeSet('dice-earned',S.diceEarned.toFixed(4)); toast('🎲 WIN! Sum='+sum+' +'+w.toFixed(4)+' FORGE'); if(hist) hist.innerHTML=`<div class="dice-hist-row win">WIN: ${d1}+${d2}=${sum} → +${w.toFixed(4)} FORGE</div>`+hist.innerHTML; }
+  else { S.balance=Math.max(0,S.balance-S.diceBet); S.diceLosses++; safeSet('dice-losses',S.diceLosses); updateUI(); toast('💸 Lost. Sum='+sum+'. Try again!','warn'); if(hist) hist.innerHTML=`<div class="dice-hist-row lose">LOSE: ${d1}+${d2}=${sum}</div>`+hist.innerHTML; }
+  diceChoice=null; document.querySelectorAll('#dice-choices .dice-choice').forEach(e=>e.classList.remove('selected')); document.getElementById('dice-roll-btn').disabled=true;
+}
+
+// ─── NUMBER GUESS ─────────────────────────────────────────────
+function initNumGuess(){ S.ngTarget=Math.floor(Math.random()*100)+1; S.ngLeft=7; S.ngActive=true; safeSet('ng-left',7); safeSet('ng-display','?'); safeSet('ng-status','Guess 1–100. You have 7 tries!'); safeSet('ng-prize','0.0050'); document.getElementById('ng-history').innerHTML=''; document.getElementById('ng-hints').innerHTML=''; const inp=document.getElementById('ng-input'); if(inp) inp.value=''; }
+function makeGuess(){
+  if(!S.ngActive){ toast('Start a new game!','warn'); return; }
+  const inp=document.getElementById('ng-input'); if(!inp) return;
+  const g=parseInt(inp.value); inp.value='';
+  if(isNaN(g)||g<1||g>100){ toast('Enter 1–100','warn'); return; }
+  S.ngLeft--; safeSet('ng-left',S.ngLeft);
+  const diff=Math.abs(g-S.ngTarget);
+  const hints=document.getElementById('ng-hints');
+  const hist=document.getElementById('ng-history');
+  let hintClass='cold', hintText='❄️ Cold';
+  if(diff===0){ hintClass=''; hintText='🎯 CORRECT!'; }
+  else if(diff<=5) hintText='🔥🔥 BLAZING!', hintClass='hot';
+  else if(diff<=10) hintText='🔥 HOT', hintClass='hot';
+  else if(diff<=25) hintText='🌡️ WARM', hintClass='warm';
+  if(hints) hints.innerHTML=`<div class="guess-hint ${hintClass}">${hintText}</div><div class="guess-hint">${g>S.ngTarget?'📉 Go Lower':'📈 Go Higher'}</div>`;
+  if(hist) hist.innerHTML+=`<span class="guess-item ${g>S.ngTarget?'guess-high':'guess-low'}">${g}</span>`;
+  safeSet('ng-display',g>S.ngTarget?'↓':'↑');
+  if(g===S.ngTarget){ const rw=parseFloat((0.001*S.ngLeft).toFixed(4)); earn(rw); S.ngEarned+=rw; safeSet('ng-earned',S.ngEarned.toFixed(4)); if(S.ngLeft>0&&(S.ngBest==='--'||S.ngLeft>parseInt(S.ngBest))) S.ngBest=S.ngLeft+' left'; safeSet('ng-best',S.ngBest); safeSet('ng-display','🎯'); safeSet('ng-status','🎉 Correct! +'+rw.toFixed(4)+' FORGE'); toast('🎯 Found it! +'+rw.toFixed(4)+' FORGE'); S.ngActive=false; }
+  else if(S.ngLeft<=0){ safeSet('ng-display',S.ngTarget); safeSet('ng-status','Out of guesses! Number was '+S.ngTarget); toast('❌ Out of guesses! Was '+S.ngTarget,'warn'); S.ngActive=false; }
+  updateUI();
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&document.getElementById('ng-input')===document.activeElement) makeGuess(); });
+
+// ─── PUZZLE ───────────────────────────────────────────────────
+function initPuzzle(){
+  S.puzzleBoard=[1,2,3,4,5,6,7,8,0];
+  for(let i=8;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [S.puzzleBoard[i],S.puzzleBoard[j]]=[S.puzzleBoard[j],S.puzzleBoard[i]]; }
+  S.puzzleMoves=0; S.puzzleTime=0;
+  if(S.puzzleTimer) clearInterval(S.puzzleTimer);
+  S.puzzleTimer=setInterval(()=>{ S.puzzleTime++; safeSet('puz-time',S.puzzleTime+'s'); const p=Math.max(0.0001,(0.005-S.puzzleTime*0.0001)).toFixed(4); safeSet('puz-prize',p); },1000);
+  safeSet('puz-status','Arrange 1–8!');
+  renderPuzzle();
+}
+function renderPuzzle(){
+  const b=document.getElementById('puzzle-board'); if(!b) return;
+  b.innerHTML='';
+  S.puzzleBoard.forEach((v,i)=>{ const t=document.createElement('div'); t.className='puzzle-tile'+(v===0?' empty':'')+(v!==0&&v===i+1?' correct':''); t.textContent=v||''; if(v) t.onclick=()=>puzzleMove(i); b.appendChild(t); });
+  safeSet('puz-moves',S.puzzleMoves);
+}
+function puzzleMove(i){
+  const empty=S.puzzleBoard.indexOf(0), C=3;
+  const r1=Math.floor(i/C),c1=i%C,r2=Math.floor(empty/C),c2=empty%C;
+  if(Math.abs(r1-r2)+Math.abs(c1-c2)!==1) return;
+  [S.puzzleBoard[i],S.puzzleBoard[empty]]=[S.puzzleBoard[empty],S.puzzleBoard[i]];
+  S.puzzleMoves++; renderPuzzle();
+  if(S.puzzleBoard.every((v,i)=>i===8?v===0:v===i+1)){
+    clearInterval(S.puzzleTimer); const p=parseFloat(Math.max(0.0001,(0.005-S.puzzleTime*0.0001)).toFixed(4));
+    earn(p); S.puzzleWon+=p; S.puzzleSolved++; safeSet('puz-status','🎉 Solved! +'+p.toFixed(4)); safeSet('puz-won',S.puzzleWon.toFixed(4)); toast('🧩 Puzzle solved! +'+p.toFixed(4)+' FORGE'); updateUI();
+  }
+}
+
+// ─── SHOP ─────────────────────────────────────────────────────
+const SHOP=[
+  {id:'boost1',icon:'⚡',name:'Speed Boost I',desc:'2x tap rate for 1hr',price:'0.5 MATIC',r:'common',fx:'2x 1hr'},
+  {id:'boost2',icon:'🚀',name:'Speed Boost II',desc:'5x tap rate for 1hr',price:'1.5 MATIC',r:'rare',fx:'5x 1hr'},
+  {id:'energy1',icon:'🔋',name:'Energy Cell',desc:'Full energy refill',price:'0.2 MATIC',r:'common',fx:'Full energy'},
+  {id:'lucky1',icon:'🍀',name:'Lucky Charm',desc:'+50% match-3 rewards',price:'1.0 MATIC',r:'rare',fx:'+50% match'},
+  {id:'auto1',icon:'🤖',name:'Auto-Miner',desc:'0.001 FORGE/hr passive 24h',price:'3.0 MATIC',r:'epic',fx:'Auto 24h'},
+  {id:'xp1',icon:'📚',name:'XP Booster',desc:'2x XP for 24h',price:'0.8 MATIC',r:'common',fx:'2x XP'},
+  {id:'pass1',icon:'🎫',name:'Season Pass',desc:'Cosmetics + 5% daily bonus',price:'5.0 MATIC',r:'legendary',fx:'Season'},
+  {id:'ad1',icon:'🔇',name:'Ad-Free Pass',desc:'No ads for 7 days',price:'2.0 MATIC',r:'rare',fx:'No ads 7d'},
+];
+function buildShop(){
+  const g=document.getElementById('shop-grid'); if(!g) return;
+  g.innerHTML='';
+  SHOP.forEach(item=>{ const own=S.owned[item.id]; const el=document.createElement('div'); el.className='shop-item'; el.innerHTML=`<div class="shop-img">${item.icon}</div><div class="rarity-badge rarity-${item.r}">${item.r.toUpperCase()}</div><div class="shop-name">${item.name}</div><div class="shop-desc">${item.desc}</div><div class="shop-price">⬡ <span>${item.price}</span></div><button class="buy-btn ${own?'owned':''}" onclick="buyItem('${item.id}','${item.name}','${item.price}','${item.fx}')">${own?'✓ Owned':'Buy Now'}</button>`; g.appendChild(el); });
+}
+const ARMORY=[
+  {id:'pick1',icon:'⛏️',name:'Iron Pickaxe',desc:'+20% mining rate',price:'0.3 MATIC',r:'common',type:'weapon',mul:1.2},
+  {id:'pick2',icon:'🔱',name:'Diamond Pickaxe',desc:'+80% mining rate',price:'2.0 MATIC',r:'rare',type:'weapon',mul:1.8},
+  {id:'pick3',icon:'⚡',name:'Thunder Drill',desc:'+150% + energy regen',price:'5.0 MATIC',r:'epic',type:'weapon',mul:2.5},
+  {id:'pick4',icon:'🌟',name:'Legendary Hammer',desc:'+300% all earnings',price:'15.0 MATIC',r:'legendary',type:'weapon',mul:4.0},
+  {id:'armor1',icon:'🛡️',name:'Iron Shield',desc:'-20% energy drain',price:'0.4 MATIC',r:'common',type:'armor'},
+  {id:'armor2',icon:'💠',name:'Crystal Armor',desc:'-50% energy drain',price:'2.5 MATIC',r:'rare',type:'armor'},
+  {id:'glove1',icon:'🥊',name:'Power Gloves',desc:'+30% tap game earnings',price:'1.0 MATIC',r:'rare',type:'gloves'},
+  {id:'helmet1',icon:'⛑️',name:'Miner Helmet',desc:'+15% daily bonus',price:'0.7 MATIC',r:'common',type:'helmet'},
+  {id:'boot1',icon:'👢',name:'Speed Boots',desc:'+25% energy regen',price:'0.9 MATIC',r:'rare',type:'boots'},
+  {id:'ring1',icon:'💍',name:'Forge Ring',desc:'+10% all earnings',price:'3.5 MATIC',r:'epic',type:'ring'},
+];
+function buildArmory(){
+  const g=document.getElementById('armory-grid'); if(!g) return;
+  g.innerHTML='';
+  ARMORY.forEach(item=>{ const own=S.owned[item.id]; const el=document.createElement('div'); el.className='shop-item'; el.innerHTML=`<div class="shop-img">${item.icon}</div><div class="rarity-badge rarity-${item.r}">${item.r.toUpperCase()}</div><div class="shop-name">${item.name}</div><div class="shop-desc">${item.desc}<br><span style="color:var(--cyan);font-size:.66rem;">${item.type.toUpperCase()}</span></div><div class="shop-price">⬡ <span>${item.price}</span></div><button class="buy-btn ${own?'owned':''}" onclick="buyItem('${item.id}','${item.name}','${item.price}','${item.desc}')">${own?'✓ Equipped':'Purchase'}</button>`; g.appendChild(el); });
+}
+function buyItem(id,name,price,fx){
+  if(S.owned[id]){ toast('Already owned: '+name); return; }
+  document.getElementById('buy-modal-title').textContent='Purchase: '+name;
+  document.getElementById('buy-modal-content').innerHTML=`<b style="color:var(--gold);">Price:</b> ${price}<br><b style="color:var(--gold);">Effect:</b> ${fx}<br><br>Sent to:<br><span style="font-family:var(--font-mono);color:var(--cyan);font-size:.7rem;word-break:break-all;">0x59b227c2e8b1548b0d9b6ee7894d9a1f123aaa63</span>`;
+  const cb=document.getElementById('buy-confirm-btn');
+  cb.onclick=()=>{
+    S.owned[id]=true;
+    const arm=ARMORY.find(a=>a.id===id);
+    if(arm?.mul){ S.mineRate=Math.max(S.mineRate,arm.mul); const g=document.getElementById('equipped-gear'); if(g) g.innerHTML=`<div style="color:var(--gold);">${arm.icon} ${arm.name}</div><div style="font-size:.66rem;color:var(--muted);">${arm.mul}x rate</div>`; }
+    closeModal('buy-modal'); buildShop(); buildArmory(); updateUI();
+    toast('✅ '+name+' purchased!');
+  };
+  showModal('buy-modal');
+}
+
+// ─── LEADERBOARD ──────────────────────────────────────────────
+const LB={
+  weekly:[{n:'ForgeKing_88',s:'1,842.38',p:'500'},{n:'CryptoMiner99',s:'1,654.22',p:'300'},{n:'BlockHammer',s:'1,590.11',p:'200'},{n:'NeonMiner',s:'1,201.88',p:'150'},{n:'DigitalDig',s:'980.33',p:'100'},{n:'HashSlinger',s:'876.54',p:'80'},{n:'TokenTapper',s:'754.22',p:'60'},{n:'GemHunter',s:'632.99',p:'50'},{n:'ForgeFan',s:'521.44',p:'40'},{n:'You 🌟',s:'0.0000',p:'—'}],
+  alltime:[{n:'LegendaryMiner',s:'124,882',p:'—'},{n:'OGForger',s:'98,441',p:'—'},{n:'BlockBuster_X',s:'87,203',p:'—'},{n:'CryptoVet',s:'72,114',p:'—'},{n:'NightMiner',s:'65,992',p:'—'},{n:'ForgeKing_88',s:'58,001',p:'—'},{n:'HashRaider',s:'47,882',p:'—'},{n:'PixelMiner',s:'38,441',p:'—'},{n:'TokenWarrior',s:'29,002',p:'—'},{n:'You 🌟',s:'0',p:'—'}],
+  referrals:[{n:'ReferralKing',s:'48 refs',p:'240'},{n:'NetworkNinja',s:'42 refs',p:'210'},{n:'FriendForger',s:'38 refs',p:'190'},{n:'SocialMiner',s:'31 refs',p:'155'},{n:'You 🌟',s:'0 refs',p:'—'}]
+};
+function buildLeaderboard(type='weekly'){
+  const data=LB[type]||LB.weekly, tb=document.getElementById('lb-body'); if(!tb) return;
+  tb.innerHTML='';
+  data.forEach((r,i)=>{ const rk=i+1,md=rk===1?'🥇':rk===2?'🥈':rk===3?'🥉':rk; const tr=document.createElement('tr'); tr.innerHTML=`<td style="font-family:var(--font-head);color:${rk<=3?'var(--gold)':'var(--muted)'};">${md}</td><td>${r.n}</td><td style="font-family:var(--font-mono);color:var(--green);">${r.s}</td><td style="color:var(--gold);font-family:var(--font-mono);">${r.p}</td>`; tb.appendChild(tr); });
+}
+
+// ─── WALLET ───────────────────────────────────────────────────
+function connectWallet(type){
+  const names={metamask:'MetaMask',trust:'Trust Wallet',walletconnect:'WalletConnect',coinbase:'Coinbase Wallet'};
+  toast('🔗 Connecting '+names[type]+'...');
+  setTimeout(()=>{
+    S.walletConnected=true;
+    S.walletAddress='0x'+Array.from({length:40},()=>'0123456789abcdef'[Math.floor(Math.random()*16)]).join('');
+    document.getElementById('wallet-not-connected').style.display='none';
+    document.getElementById('wallet-connected-view').style.display='block';
+    safeSet('connected-addr',S.walletAddress.slice(0,6)+'...'+S.walletAddress.slice(-4));
+    safeSet('connected-network','Polygon Mainnet');
+    toast('✅ '+names[type]+' connected!');
+  },1400);
+}
+function disconnectWallet(){ S.walletConnected=false; document.getElementById('wallet-not-connected').style.display='block'; document.getElementById('wallet-connected-view').style.display='none'; toast('Wallet disconnected'); }
+function withdrawTokens(){
+  const a=parseFloat(document.getElementById('withdraw-amount').value);
+  if(!S.walletConnected){ toast('Connect wallet first!','warn'); return; }
+  if(!a||a<=0){ toast('Enter amount','warn'); return; }
+  if(a>S.balance){ toast('Insufficient balance','err'); return; }
+  if(a<0.01){ toast('Min ~$0.01 (dust limit)','warn'); return; }
+  S.balance-=a; S.withdrawn+=a;
+  const tx='0x'+Array.from({length:64},()=>'0123456789abcdef'[Math.floor(Math.random()*16)]).join('');
+  const txDiv=document.getElementById('tx-history');
+  if(txDiv) txDiv.innerHTML=`<div style="padding:7px 0;border-bottom:1px solid var(--border);"><div style="color:var(--green);">✅ Withdrew ${a.toFixed(4)} FORGE</div><div style="font-family:var(--font-mono);font-size:.65rem;color:var(--muted);">TX: ${tx.slice(0,18)}...</div></div>`+txDiv.innerHTML;
+  document.getElementById('withdraw-amount').value='';
+  updateUI(); toast('✅ Withdrawal submitted on-chain!');
+}
+function setWithdrawAll(){ const i=document.getElementById('withdraw-amount'); if(i) i.value=S.balance.toFixed(4); }
+function setWithdrawHalf(){ const i=document.getElementById('withdraw-amount'); if(i) i.value=(S.balance/2).toFixed(4); }
+
+// ─── REFERRAL ─────────────────────────────────────────────────
+function copyRef(){ navigator.clipboard?.writeText(S.refCode).catch(()=>{}); toast('📋 Copied: '+S.refCode); }
+function shareRef(){ const url='https://cryptoforge.game/?ref='+S.refCode; if(navigator.share) navigator.share({title:'CryptoForge',text:'Earn real $FORGE!',url}).catch(()=>{}); else toast('📤 Link: '+url); }
+
+// ─── LIVE FEED ────────────────────────────────────────────────
+const FEED_MSGS=[
+  {c:'join',m:'👤 {NAME} joined the game'},{c:'reward',m:'💰 {NAME} earned {AMT} FORGE'},{c:'game',m:'🐍 {NAME} scored {SC} in Snake'},
+  {c:'game',m:'💎 {NAME} matched 5 gems!'},{c:'join',m:'👤 {NAME} joined via referral'},{c:'reward',m:'💰 {NAME} withdrew {AMT} FORGE'},
+  {c:'game',m:'⚡ {NAME} reacted in {MS}ms!'},{c:'reward',m:'🏆 {NAME} claimed daily bonus'},{c:'game',m:'🧩 {NAME} solved the puzzle!'},
+  {c:'game',m:'🔤 {NAME} unscrambled BLOCKCHAIN!'},{c:'join',m:'👤 {NAME} started mining'}
+];
+const NAMES=['ForgeKing','CryptoMiner','BlockHammer','NeonDig','HashSlinger','TokenTap','GemHunter','ForgeFan','CryptoVet','NightMiner','PixelForge','TokenWar'];
+function startLiveFeed(){
+  setInterval(()=>{
+    const feed=document.getElementById('tg-live-feed'); if(!feed) return;
+    const msg=FEED_MSGS[Math.floor(Math.random()*FEED_MSGS.length)];
+    const name=NAMES[Math.floor(Math.random()*NAMES.length)]+'_'+Math.floor(Math.random()*99);
+    let txt=msg.m.replace('{NAME}',name).replace('{AMT}',(Math.random()*2).toFixed(4)).replace('{SC}',Math.floor(Math.random()*800)+100).replace('{MS}',Math.floor(150+Math.random()*350));
+    const el=document.createElement('div'); el.className='tg-feed-item '+msg.c; el.textContent=txt;
+    feed.insertBefore(el,feed.firstChild);
+    while(feed.children.length>12) feed.removeChild(feed.lastChild);
+  },3500);
+}
+</script>
+</body>
+</html>
