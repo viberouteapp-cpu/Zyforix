@@ -1,17 +1,9 @@
-#!/usr/bin/env python3
-"""
-CryptoForge Telegram Bot
-Bot: @CryptoForgeGameBot
-Token: 8625222964:AAEA_sJuCjahLVAbbeVfYrEOOgSUO_eh7fQ
-
-Deploy on: Railway / Render / VPS
-"""
-
 import logging
 import random
 import json
 import os
 import time
+import db as database
 from datetime import datetime, timedelta, UTC
 from telegram import (
     Update, InlineKeyboardButton, InlineKeyboardMarkup,
@@ -24,8 +16,8 @@ from telegram.ext import (
 
 # ── CONFIG ─────────────────────────────────────────────────────
 BOT_TOKEN = "8625222964:AAEA_sJuCjahLVAbbeVfYrEOOgSUO_eh7fQ"
-WALLET_ADDRESS = "0x59b227c2e8b1548b0d9b6ee7894d9a1f123aaa63"
-WEBAPP_URL = "https://renounce-jaywalker-humbly.ngrok-free.dev/index.html"
+WALLET_ADDRESS = "0x9B6AD90D946ffC6522A86D03425d7399126aB8bC"
+WEBAPP_URL = "https://cryptoforge.onrender.com"
 REFERRAL_PERCENT = 0.05
 MAX_REFERRALS = 50
 MINING_DURATION = 3600  # 1 hour in seconds
