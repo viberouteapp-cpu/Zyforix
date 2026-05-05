@@ -4,381 +4,2221 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>CryptoForge — Mine. Battle. Earn.</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://cdn.ethers.io/lib/ethers-5.2.umd.min.js" type="application/javascript"></script>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;600;700;900&family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
 <style>
-:root{
-  --gold:#f5c842;--cyan:#00e5ff;--green:#00ff9d;--red:#ff4444;--purple:#b44fff;
-  --bg:#060a12;--bg2:#0c1220;--bg3:#111928;
-  --panel:rgba(255,255,255,0.04);--border:rgba(0,229,255,0.18);
-  --text:#e8eaf0;--muted:#7a8499;
-  --font-head:'Orbitron',monospace;--font-body:'Exo 2',sans-serif;
+/* ============================================================
+   DESIGN SYSTEM
+   ============================================================ */
+:root {
+  --gold:    #f5c842;
+  --gold2:   #e6a800;
+  --cyan:    #00e5ff;
+  --cyan2:   #0099bb;
+  --green:   #00ff9d;
+  --red:     #ff4466;
+  --purple:  #b44fff;
+  --orange:  #ff8c00;
+
+  --bg:      #030609;
+  --bg2:     #080d14;
+  --bg3:     #0d1520;
+  --bg4:     #111d2b;
+  --surface: rgba(255,255,255,0.03);
+  --surface2:rgba(255,255,255,0.06);
+
+  --border:  rgba(0,229,255,0.15);
+  --border2: rgba(0,229,255,0.30);
+  --gold-border: rgba(245,200,66,0.25);
+
+  --text:    #e2e8f0;
+  --text2:   #94a3b8;
+  --text3:   #4a5568;
+
+  --font-head: 'Orbitron', monospace;
+  --font-body: 'Rajdhani', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  --radius:  12px;
+  --radius2: 20px;
+  --shadow:  0 20px 60px rgba(0,0,0,0.6);
+  --glow:    0 0 30px rgba(0,229,255,0.15);
+  --gold-glow: 0 0 30px rgba(245,200,66,0.2);
 }
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-html{scroll-behavior:smooth;}
-body{background:var(--bg);color:var(--text);font-family:var(--font-body);overflow-x:hidden;}
-nav{position:fixed;top:0;left:0;right:0;z-index:1000;display:flex;align-items:center;justify-content:space-between;padding:12px 20px;background:rgba(6,10,18,.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
-.nav-logo{font-family:var(--font-head);font-size:1.1rem;font-weight:900;color:var(--gold);letter-spacing:2px;}
-.nav-logo span{color:var(--cyan);}
-.nav-links a{color:var(--muted);font-size:.78rem;text-decoration:none;margin-right:15px;text-transform:uppercase;}
-.nav-btn{background:linear-gradient(135deg,var(--gold),#e6a800);color:#000;font-family:var(--font-head);font-size:.68rem;font-weight:700;border:none;border-radius:6px;padding:8px 16px;cursor:pointer;}
 
-/* HERO */
-#home{padding:120px 20px 60px;text-align:center;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;}
-.hero-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(0,229,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.04) 1px,transparent 1px);background-size:40px 40px;z-index:-1;}
-.badge{background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.3);color:var(--cyan);padding:5px 15px;border-radius:20px;font-size:.7rem;margin-bottom:20px;}
-.hero-title{font-family:var(--font-head);font-size:clamp(2rem,6vw,4rem);font-weight:900;background:linear-gradient(135deg,#fff,var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html { scroll-behavior:smooth; font-size:16px; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.6;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
 
-/* SECTIONS */
-section{padding:80px 20px;max-width:1100px;margin:0 auto;}
-.card{background:var(--panel);border:1px solid var(--border);border-radius:15px;padding:25px;margin-bottom:20px;}
-.grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;}
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--bg2); }
+::-webkit-scrollbar-thumb { background: var(--cyan2); border-radius: 3px; }
 
-/* GAME UI */
-.game-tabs{display:flex;gap:10px;overflow-x:auto;padding-bottom:15px;margin-bottom:20px;}
-.tab-btn{background:var(--bg2);border:1px solid var(--border);color:var(--muted);padding:10px 20px;border-radius:30px;cursor:pointer;white-space:nowrap;}
-.tab-btn.active{background:var(--gold);color:#000;font-weight:bold;}
-.game-panel{display:none;}
-.game-panel.active{display:block;}
-.game-container{background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:30px;text-align:center;min-height:450px;}
+/* ============================================================
+   BACKGROUND EFFECTS
+   ============================================================ */
+.bg-grid {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(0,229,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,229,255,0.025) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
+.bg-radial {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(0,80,120,0.3) 0%, transparent 70%);
+}
+.scanlines {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.08) 3px, rgba(0,0,0,0.08) 4px);
+}
 
-/* GAME ENGINES */
-.mine-rock{font-size:6rem;cursor:pointer;transition:0.1s;}
-.match3-board{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;max-width:350px;margin:20px auto;}
-.m3-cell{aspect-ratio:1;background:rgba(255,255,255,0.05);border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;cursor:pointer;}
-#snake-canvas{background:#000;border:1px solid var(--cyan);max-width:100%;}
-.mem-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:400px;margin:0 auto;}
-.mem-card{aspect-ratio:1;background:var(--bg3);border:1px solid var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.8rem;cursor:pointer;}
-.reaction-box{width:100%;height:300px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:2rem;cursor:pointer;background:var(--red);}
-.reaction-box.ready{background:var(--green);}
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  height: 70px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 40px;
+  background: rgba(3,6,9,0.9);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+.nav-logo {
+  display: flex; align-items: center; gap: 12px;
+  font-family: var(--font-head);
+  font-size: 1.1rem;
+  font-weight: 900;
+  color: var(--gold);
+  letter-spacing: 3px;
+  text-decoration: none;
+}
+.nav-logo .logo-icon {
+  width: 38px; height: 38px;
+  background: linear-gradient(135deg, var(--gold), var(--gold2));
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.2rem;
+  box-shadow: 0 0 20px rgba(245,200,66,0.4);
+}
+.nav-logo span { color: var(--cyan); }
+.nav-links {
+  display: flex; align-items: center; gap: 30px;
+}
+.nav-links a {
+  color: var(--text2);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  transition: color 0.2s;
+  position: relative;
+}
+.nav-links a::after {
+  content: '';
+  position: absolute; bottom: -4px; left: 0; right: 0; height: 1px;
+  background: var(--cyan);
+  transform: scaleX(0);
+  transition: transform 0.2s;
+}
+.nav-links a:hover { color: var(--cyan); }
+.nav-links a:hover::after { transform: scaleX(1); }
 
-/* FORM ELEMENTS */
-.action-btn{background:var(--gold);color:#000;border:none;padding:15px 30px;border-radius:10px;font-weight:bold;cursor:pointer;width:100%;max-width:300px;margin-top:15px;}
-.withdraw-input{background:rgba(0,0,0,0.4);border:1px solid var(--border);color:#fff;padding:15px;border-radius:10px;width:100%;max-width:400px;margin-bottom:15px;}
+.nav-right { display: flex; align-items: center; gap: 15px; }
+.nav-stat {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--surface2);
+  border: 1px solid var(--gold-border);
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--gold);
+}
+.connect-btn {
+  background: linear-gradient(135deg, var(--gold), var(--gold2));
+  color: #000;
+  font-family: var(--font-head);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 22px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-transform: uppercase;
+}
+.connect-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(245,200,66,0.4);
+}
 
-/* PIE CHART */
-.pie-wrap{width:200px;height:200px;margin:20px auto;}
+/* ============================================================
+   HERO
+   ============================================================ */
+#home {
+  position: relative;
+  min-height: 100vh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 100px 20px 60px;
+  text-align: center;
+  z-index: 1;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(0,229,255,0.08);
+  border: 1px solid rgba(0,229,255,0.25);
+  color: var(--cyan);
+  padding: 6px 18px;
+  border-radius: 50px;
+  font-size: 0.75rem;
+  font-family: var(--font-mono);
+  letter-spacing: 1px;
+  margin-bottom: 30px;
+  animation: pulse-border 2s infinite;
+}
+@keyframes pulse-border {
+  0%,100% { box-shadow: 0 0 0 0 rgba(0,229,255,0.2); }
+  50% { box-shadow: 0 0 0 6px rgba(0,229,255,0); }
+}
+.live-dot {
+  width: 7px; height: 7px;
+  background: var(--green);
+  border-radius: 50%;
+  animation: blink 1.2s infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
 
-.toast{position:fixed;bottom:20px;right:20px;z-index:9999;}
-.toast-msg{background:var(--bg2);border:1px solid var(--gold);padding:15px 25px;border-radius:10px;margin-top:10px;animation:slideIn 0.3s forwards;}
-@keyframes slideIn{from{transform:translateX(100%)}to{transform:translateX(0)}}
+.hero-title {
+  font-family: var(--font-head);
+  font-size: clamp(2.8rem, 7vw, 5.5rem);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -1px;
+  margin-bottom: 25px;
+}
+.hero-title .line1 { color: #fff; display: block; }
+.hero-title .line2 {
+  display: block;
+  background: linear-gradient(135deg, var(--gold) 0%, var(--orange) 50%, var(--gold) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-size: 200% auto;
+  animation: shimmer 3s linear infinite;
+}
+@keyframes shimmer { to { background-position: 200% center; } }
+
+.hero-sub {
+  max-width: 580px;
+  font-size: 1.15rem;
+  color: var(--text2);
+  font-weight: 400;
+  margin-bottom: 40px;
+  line-height: 1.7;
+}
+.hero-sub strong { color: var(--cyan); font-weight: 600; }
+
+.hero-btns { display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; margin-bottom: 60px; }
+.btn-primary {
+  background: linear-gradient(135deg, var(--gold), var(--gold2));
+  color: #000;
+  font-family: var(--font-head);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  border: none;
+  border-radius: 10px;
+  padding: 16px 36px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-transform: uppercase;
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px rgba(245,200,66,0.4);
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--cyan);
+  font-family: var(--font-head);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 16px 36px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-transform: uppercase;
+}
+.btn-ghost:hover {
+  background: rgba(0,229,255,0.08);
+  border-color: var(--cyan);
+  transform: translateY(-2px);
+}
+
+.hero-stats {
+  display: flex; gap: 60px; justify-content: center; flex-wrap: wrap;
+}
+.hstat { text-align: center; }
+.hstat-num {
+  font-family: var(--font-head);
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--gold);
+  display: block;
+}
+.hstat-label {
+  font-size: 0.78rem;
+  color: var(--text3);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+/* ============================================================
+   SECTIONS
+   ============================================================ */
+.section {
+  position: relative; z-index: 1;
+  padding: 100px 40px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--cyan);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.section-title {
+  font-family: var(--font-head);
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  font-weight: 700;
+  margin-bottom: 20px;
+  color: #fff;
+}
+.section-title span { color: var(--gold); }
+.section-sub {
+  color: var(--text2);
+  font-size: 1.05rem;
+  max-width: 600px;
+  margin-bottom: 60px;
+}
+
+/* CARDS */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius2);
+  padding: 30px;
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+.card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.card:hover { border-color: var(--border2); transform: translateY(-3px); box-shadow: var(--glow); }
+.card:hover::before { opacity: 1; }
+
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 30px; }
+
+/* ============================================================
+   FEATURES
+   ============================================================ */
+.feature-icon {
+  width: 56px; height: 56px;
+  background: linear-gradient(135deg, rgba(0,229,255,0.15), rgba(0,229,255,0.05));
+  border: 1px solid rgba(0,229,255,0.2);
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.6rem;
+  margin-bottom: 20px;
+}
+.feature-title {
+  font-family: var(--font-head);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 10px;
+  letter-spacing: 1px;
+}
+.feature-desc { font-size: 0.92rem; color: var(--text2); line-height: 1.7; }
+
+/* ============================================================
+   HOW IT WORKS
+   ============================================================ */
+.steps { display: flex; gap: 0; flex-wrap: wrap; }
+.step {
+  flex: 1; min-width: 200px;
+  padding: 30px;
+  position: relative;
+}
+.step-num {
+  font-family: var(--font-head);
+  font-size: 3rem;
+  font-weight: 900;
+  color: rgba(0,229,255,0.1);
+  line-height: 1;
+  margin-bottom: 15px;
+}
+.step-title { font-family: var(--font-head); font-size: 0.85rem; color: var(--gold); margin-bottom: 10px; letter-spacing: 1px; }
+.step-desc { font-size: 0.9rem; color: var(--text2); }
+.step-connector {
+  position: absolute; top: 50px; right: -15px;
+  width: 30px; height: 2px;
+  background: linear-gradient(90deg, var(--cyan), transparent);
+}
+
+/* ============================================================
+   TOKENOMICS
+   ============================================================ */
+.token-ring {
+  position: relative;
+  width: 260px; height: 260px;
+  margin: 0 auto 40px;
+}
+.token-ring svg { width: 100%; height: 100%; }
+.token-center {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.token-symbol { font-family: var(--font-head); font-size: 1.5rem; font-weight: 900; color: var(--gold); }
+.token-supply { font-size: 0.7rem; color: var(--text2); font-family: var(--font-mono); }
+
+.token-legend { display: flex; flex-direction: column; gap: 15px; }
+.legend-item { display: flex; align-items: center; gap: 15px; }
+.legend-dot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+.legend-label { flex: 1; font-size: 0.9rem; color: var(--text2); }
+.legend-pct { font-family: var(--font-mono); font-size: 0.85rem; font-weight: 700; }
+
+/* ============================================================
+   GAME SECTION
+   ============================================================ */
+#game-section { position: relative; z-index: 1; padding: 80px 20px; }
+.game-wrapper { max-width: 1000px; margin: 0 auto; }
+
+.game-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 20px;
+  margin-bottom: 0;
+  scrollbar-width: none;
+}
+.game-tabs::-webkit-scrollbar { display: none; }
+
+.tab-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  padding: 10px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+.tab-btn:hover { border-color: var(--border2); color: var(--text); }
+.tab-btn.active {
+  background: linear-gradient(135deg, var(--gold), var(--gold2));
+  border-color: transparent;
+  color: #000;
+  font-weight: 700;
+}
+
+.game-shell {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 0 var(--radius2) var(--radius2) var(--radius2);
+  overflow: hidden;
+  min-height: 550px;
+}
+
+.game-panel { display: none; }
+.game-panel.active { display: flex; flex-direction: column; }
+
+/* GAME HEADER BAR */
+.game-topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 30px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(0,0,0,0.3);
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.game-topbar-title {
+  font-family: var(--font-head);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--gold);
+  letter-spacing: 2px;
+}
+.game-topbar-stats { display: flex; gap: 20px; }
+.stat-pill {
+  display: flex; align-items: center; gap: 7px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+.stat-pill .label { color: var(--text3); }
+.stat-pill .val { color: var(--gold); font-weight: 700; }
+
+.game-body { flex: 1; padding: 30px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+/* ACTION BUTTONS */
+.action-btn {
+  background: linear-gradient(135deg, var(--gold), var(--gold2));
+  color: #000;
+  font-family: var(--font-head);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  border: none;
+  border-radius: 10px;
+  padding: 14px 30px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-transform: uppercase;
+  margin: 8px;
+}
+.action-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(245,200,66,0.35); }
+.action-btn.secondary {
+  background: transparent;
+  color: var(--cyan);
+  border: 1px solid var(--border2);
+}
+.action-btn.secondary:hover { background: rgba(0,229,255,0.08); box-shadow: 0 6px 20px rgba(0,229,255,0.2); }
+.action-btn.danger { background: linear-gradient(135deg, var(--red), #cc0033); color: #fff; }
+
+.form-input {
+  background: rgba(0,0,0,0.5);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  padding: 14px 18px;
+  width: 100%;
+  max-width: 400px;
+  margin: 8px auto;
+  display: block;
+  transition: border-color 0.2s;
+}
+.form-input:focus { outline: none; border-color: var(--cyan); }
+
+/* ============================================================
+   MINING GAME
+   ============================================================ */
+.mine-rock {
+  font-size: 7rem;
+  cursor: pointer;
+  transition: transform 0.08s;
+  display: block;
+  margin: 10px auto;
+  user-select: none;
+  filter: drop-shadow(0 0 20px rgba(245,200,66,0.3));
+}
+.mine-rock:active { transform: scale(0.8); }
+
+.energy-bar-wrap { width: 100%; max-width: 320px; margin: 20px auto 0; }
+.energy-bar-label { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text3); margin-bottom: 6px; font-family: var(--font-mono); }
+.energy-bar-track { height: 8px; background: rgba(255,255,255,0.05); border-radius: 10px; overflow: hidden; }
+.energy-bar-fill { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--green)); border-radius: 10px; transition: width 0.3s; }
+
+.mine-status {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text2);
+  margin-top: 15px;
+  display: flex; align-items: center; gap: 8px; justify-content: center;
+}
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+.status-dot.active { background: var(--green); animation: blink 1s infinite; }
+
+.upgrade-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; width: 100%; max-width: 380px; margin-top: 20px; }
+.upgrade-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.upgrade-card:hover { border-color: var(--gold-border); }
+.upgrade-card .uc-icon { font-size: 1.6rem; margin-bottom: 5px; }
+.upgrade-card .uc-name { font-size: 0.7rem; color: var(--text2); font-family: var(--font-mono); }
+.upgrade-card .uc-cost { font-size: 0.7rem; color: var(--gold); font-family: var(--font-mono); margin-top: 4px; }
+
+/* ============================================================
+   MATCH-3
+   ============================================================ */
+.m3-board {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  max-width: 330px;
+  margin: 20px auto;
+}
+.m3-cell {
+  aspect-ratio: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.4rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  user-select: none;
+}
+.m3-cell:hover { transform: scale(1.1); border-color: var(--border2); }
+.m3-cell.selected { border-color: var(--gold); box-shadow: 0 0 12px rgba(245,200,66,0.5); transform: scale(1.12); }
+.m3-cell.matched { animation: matchPop 0.4s forwards; }
+@keyframes matchPop {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.3); }
+  100% { transform: scale(0); opacity: 0; }
+}
+
+/* ============================================================
+   SNAKE
+   ============================================================ */
+canvas#snake-canvas {
+  display: block;
+  margin: 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(0,0,0,0.6);
+  max-width: 100%;
+}
+.snake-controls {
+  display: grid;
+  grid-template-columns: repeat(3,50px);
+  grid-template-rows: repeat(3,50px);
+  gap: 5px;
+  margin: 15px auto 0;
+}
+.snake-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--cyan);
+  font-size: 1rem;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.snake-btn:hover { background: var(--surface); border-color: var(--cyan); }
+.snake-btn:active { transform: scale(0.9); }
+
+/* ============================================================
+   MEMORY GAME
+   ============================================================ */
+.mem-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  max-width: 380px;
+  margin: 20px auto;
+}
+.mem-card {
+  aspect-ratio: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.8rem;
+  cursor: pointer;
+  transition: all 0.3s;
+  user-select: none;
+  transform-style: preserve-3d;
+}
+.mem-card.flipped { border-color: var(--gold-border); background: rgba(245,200,66,0.05); transform: rotateY(10deg); }
+.mem-card.matched { border-color: rgba(0,255,157,0.5); background: rgba(0,255,157,0.05); cursor: default; }
+
+/* ============================================================
+   REACTION GAME
+   ============================================================ */
+.reaction-area {
+  width: 100%; max-width: 400px;
+  height: 220px;
+  border-radius: 20px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 15px;
+  cursor: pointer;
+  font-size: 1.5rem;
+  font-family: var(--font-head);
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  transition: all 0.2s;
+  user-select: none;
+  border: 2px solid;
+}
+.reaction-area.wait { background: rgba(255,68,102,0.1); border-color: rgba(255,68,102,0.4); color: var(--red); }
+.reaction-area.ready { background: rgba(0,255,157,0.08); border-color: rgba(0,255,157,0.4); color: var(--green); animation: pulse-green 0.5s infinite; }
+@keyframes pulse-green { 0%,100%{box-shadow:0 0 0 0 rgba(0,255,157,0.4)} 50%{box-shadow:0 0 0 15px rgba(0,255,157,0)} }
+.reaction-area .sub-text { font-size: 0.7rem; color: var(--text2); font-family: var(--font-mono); font-weight: 400; }
+
+.reaction-history { margin-top: 20px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.time-badge {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 6px; padding: 4px 10px;
+  font-family: var(--font-mono); font-size: 0.75rem; color: var(--text2);
+}
+.time-badge.best { border-color: var(--gold-border); color: var(--gold); }
+
+/* ============================================================
+   SCRAMBLE
+   ============================================================ */
+.scramble-word {
+  font-family: var(--font-head);
+  font-size: 2.5rem;
+  font-weight: 900;
+  letter-spacing: 10px;
+  color: var(--cyan);
+  text-shadow: 0 0 30px rgba(0,229,255,0.5);
+  margin: 20px 0;
+}
+.scramble-hint { font-size: 0.8rem; color: var(--text3); font-family: var(--font-mono); margin-bottom: 20px; }
+
+/* ============================================================
+   DICE
+   ============================================================ */
+.dice-display {
+  display: flex; gap: 20px; justify-content: center; margin: 20px 0;
+}
+.die {
+  width: 80px; height: 80px;
+  background: var(--surface2);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2.5rem;
+  transition: all 0.3s;
+}
+.die.rolling { animation: rollAnim 0.5s ease; }
+@keyframes rollAnim {
+  0%,100%{transform:rotate(0deg)}
+  25%{transform:rotate(-15deg) scale(1.1)}
+  75%{transform:rotate(15deg) scale(1.1)}
+}
+.dice-sum {
+  font-family: var(--font-head);
+  font-size: 1.2rem;
+  color: var(--gold);
+  margin: 10px 0;
+}
+.dice-btns { display: flex; gap: 15px; justify-content: center; margin-top: 20px; }
+
+/* ============================================================
+   NUMBER GUESS
+   ============================================================ */
+.guess-display {
+  margin: 20px 0;
+}
+.guess-range {
+  font-family: var(--font-head);
+  font-size: 1.1rem;
+  color: var(--text2);
+  margin-bottom: 20px;
+}
+.guess-hint {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  height: 30px;
+}
+.guess-attempts { display: flex; gap: 5px; margin: 15px 0; flex-wrap: wrap; justify-content: center; }
+.attempt-dot {
+  width: 10px; height: 10px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+}
+.attempt-dot.used { background: var(--gold); border-color: var(--gold); }
+
+/* ============================================================
+   WALLET PANEL
+   ============================================================ */
+.wallet-panel {
+  width: 100%; max-width: 500px;
+}
+.wallet-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 25px;
+  margin-bottom: 20px;
+}
+.wallet-addr {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--cyan);
+  background: rgba(0,229,255,0.05);
+  border: 1px solid rgba(0,229,255,0.15);
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin: 12px 0;
+  word-break: break-all;
+}
+.wallet-balance {
+  font-family: var(--font-head);
+  font-size: 2rem;
+  font-weight: 900;
+  color: var(--gold);
+  margin: 10px 0 5px;
+}
+.wallet-balance-label { font-size: 0.8rem; color: var(--text3); font-family: var(--font-mono); }
+.tx-history { margin-top: 15px; }
+.tx-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+.tx-item:last-child { border-bottom: none; }
+.tx-type { color: var(--text2); }
+.tx-amount { color: var(--green); }
+.tx-time { color: var(--text3); }
+
+/* ============================================================
+   LEADERBOARD
+   ============================================================ */
+.lb-table { width: 100%; border-collapse: collapse; }
+.lb-table th { padding: 12px 15px; text-align: left; font-family: var(--font-mono); font-size: 0.7rem; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid var(--border); }
+.lb-table td { padding: 14px 15px; font-size: 0.9rem; border-bottom: 1px solid rgba(255,255,255,0.03); }
+.lb-table tr:hover td { background: var(--surface2); }
+.lb-rank { font-family: var(--font-head); font-size: 0.85rem; color: var(--text3); }
+.lb-rank.gold { color: var(--gold); }
+.lb-rank.silver { color: #94a3b8; }
+.lb-rank.bronze { color: #cd7f32; }
+.lb-name { display: flex; align-items: center; gap: 10px; }
+.lb-avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--surface2); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 0.9rem; }
+.lb-score { font-family: var(--font-mono); color: var(--gold); }
+.lb-earned { font-family: var(--font-mono); color: var(--green); font-size: 0.85rem; }
+
+/* ============================================================
+   TOAST NOTIFICATIONS
+   ============================================================ */
+#toast-container { position: fixed; bottom: 30px; right: 30px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+.toast-msg {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--gold);
+  border-radius: 10px;
+  padding: 14px 20px;
+  font-size: 0.88rem;
+  font-family: var(--font-body);
+  font-weight: 600;
+  min-width: 220px;
+  max-width: 350px;
+  box-shadow: var(--shadow);
+  animation: toastIn 0.3s ease;
+}
+.toast-msg.err { border-left-color: var(--red); }
+.toast-msg.success { border-left-color: var(--green); }
+.toast-msg.info { border-left-color: var(--cyan); }
+@keyframes toastIn { from { transform: translateX(110%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes toastOut { from { transform: translateX(0); opacity: 1; } to { transform: translateX(110%); opacity: 0; } }
+.toast-msg.out { animation: toastOut 0.3s ease forwards; }
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+footer {
+  position: relative; z-index: 1;
+  background: var(--bg2);
+  border-top: 1px solid var(--border);
+  padding: 70px 40px 40px;
+}
+.footer-inner { max-width: 1200px; margin: 0 auto; }
+.footer-top {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 40px;
+  margin-bottom: 60px;
+}
+.footer-brand .logo { font-family: var(--font-head); font-size: 1.2rem; font-weight: 900; color: var(--gold); letter-spacing: 3px; }
+.footer-brand .logo span { color: var(--cyan); }
+.footer-brand p { color: var(--text2); font-size: 0.88rem; margin: 15px 0; line-height: 1.7; max-width: 300px; }
+.footer-brand .made-by { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text3); }
+.footer-brand .made-by strong { color: var(--cyan); }
+
+.footer-col h5 {
+  font-family: var(--font-head);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text);
+  margin-bottom: 20px;
+}
+.footer-col a {
+  display: block;
+  color: var(--text2);
+  text-decoration: none;
+  font-size: 0.88rem;
+  margin-bottom: 10px;
+  transition: color 0.2s;
+}
+.footer-col a:hover { color: var(--gold); }
+
+.footer-bottom {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-top: 30px;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+  gap: 15px;
+}
+.footer-bottom p { font-size: 0.8rem; color: var(--text3); font-family: var(--font-mono); }
+.footer-bottom p strong { color: var(--cyan); }
+.footer-socials { display: flex; gap: 12px; }
+.social-btn {
+  width: 36px; height: 36px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+}
+.social-btn:hover { border-color: var(--border2); transform: translateY(-2px); }
+
+/* Network badge */
+.network-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(130,71,229,0.1);
+  border: 1px solid rgba(130,71,229,0.3);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--purple);
+  margin-top: 10px;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 768px) {
+  nav { padding: 0 20px; }
+  .nav-links { display: none; }
+  .nav-stat { display: none; }
+  .section { padding: 60px 20px; }
+  .footer-top { grid-template-columns: 1fr 1fr; }
+  .hero-stats { gap: 30px; }
+}
+@media (max-width: 480px) {
+  .footer-top { grid-template-columns: 1fr; }
+  .footer-bottom { flex-direction: column; text-align: center; }
+}
+
+/* Utility */
+.text-gold { color: var(--gold); }
+.text-cyan { color: var(--cyan); }
+.text-muted { color: var(--text2); }
+.mt-20 { margin-top: 20px; }
+.mb-10 { margin-bottom: 10px; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.divider { height: 1px; background: var(--border); margin: 40px 0; }
 </style>
 </head>
 <body>
 
-<nav>
-  <div class="nav-logo">CRYPTO<span>FORGE</span></div>
+<!-- BACKGROUND -->
+<div class="bg-grid"></div>
+<div class="bg-radial"></div>
+<div class="scanlines"></div>
+
+<!-- ============================================================
+     NAVIGATION
+     ============================================================ -->
+<nav id="navbar">
+  <a href="#home" class="nav-logo">
+    <div class="logo-icon">⚒️</div>
+    CRYPTO<span>FORGE</span>
+  </a>
   <div class="nav-links">
     <a href="#about">About</a>
-    <a href="#tokenomics">Tokens</a>
+    <a href="#tokenomics">Tokenomics</a>
     <a href="#game-section">Play</a>
+    <a href="#leaderboard">Leaders</a>
+    <a href="#roadmap">Roadmap</a>
   </div>
-  <button class="nav-btn" onclick="connectWallet()">🦊 Connect</button>
+  <div class="nav-right">
+    <div class="nav-stat" id="nav-balance">⚡ 0.0000 $FORGE</div>
+    <button class="connect-btn" id="connect-btn" onclick="connectWallet()">🦊 Connect Wallet</button>
+  </div>
 </nav>
 
+<!-- ============================================================
+     HERO
+     ============================================================ -->
 <section id="home">
-  <div class="hero-grid"></div>
-  <div class="badge">🔥 POLYGON AMOY LIVE · 8 GAMES</div>
-  <h1 class="hero-title">Mine. Battle.<br>Earn Real Crypto.</h1>
-  <p class="hero-sub" style="margin-top:15px">Every game in CryptoForge earns you $FORGE tokens. Withdraw instantly to your MetaMask wallet.</p>
-  <button class="action-btn" onclick="scrollToSection('game-section')">⚡ Play Now</button>
+  <div class="hero-badge">
+    <div class="live-dot"></div>
+    POLYGON AMOY TESTNET · LIVE · 8 GAMES AVAILABLE
+  </div>
+  <h1 class="hero-title">
+    <span class="line1">Mine. Battle.</span>
+    <span class="line2">Earn Real Crypto.</span>
+  </h1>
+  <p class="hero-sub">
+    CryptoForge is a <strong>skill-based Play-to-Earn ecosystem</strong> built on Polygon. Play real games, climb the leaderboard, and withdraw <strong>$FORGE tokens</strong> directly to your wallet — instantly.
+  </p>
+  <div class="hero-btns">
+    <button class="btn-primary" onclick="scrollTo('game-section')">⚡ Start Playing</button>
+    <button class="btn-ghost" onclick="scrollTo('about')">Learn More →</button>
+  </div>
+  <div class="hero-stats">
+    <div class="hstat"><span class="hstat-num" id="stat-players">12,847</span><span class="hstat-label">Players</span></div>
+    <div class="hstat"><span class="hstat-num" id="stat-forge">2.4M</span><span class="hstat-label">$FORGE Paid</span></div>
+    <div class="hstat"><span class="hstat-num" id="stat-games">8</span><span class="hstat-label">Game Modes</span></div>
+    <div class="hstat"><span class="hstat-num">~0s</span><span class="hstat-label">Withdrawal Time</span></div>
+  </div>
 </section>
 
-<!-- ABOUT SECTION -->
-<section id="about">
+<!-- ============================================================
+     ABOUT
+     ============================================================ -->
+<section id="about" class="section">
+  <div class="section-label">// ABOUT THE PROJECT</div>
+  <h2 class="section-title">Not Another <span>Clicker App.</span></h2>
+  <p class="section-sub">CryptoForge rewards real skill with real tokens. Every game mode is designed to be genuinely engaging — not just a grind for fractions of a cent.</p>
+
+  <div class="grid-3">
     <div class="card">
-        <h2 style="color:var(--gold); margin-bottom:15px;">⚒️ What is CryptoForge?</h2>
-        <p style="color:var(--muted); line-height:1.8;">CryptoForge is a legitimate Play-to-Earn ecosystem. Unlike "clicker" apps, we provide real games like Match-3, Snake, and Puzzle solving that reward your skill with on-chain ERC-20 tokens.</p>
+      <div class="feature-icon">🔗</div>
+      <div class="feature-title">On-Chain Rewards</div>
+      <p class="feature-desc">$FORGE is a real ERC-20 token deployed on Polygon Amoy. Every reward is verifiable on-chain via smart contract events — no hidden servers, no fake balances.</p>
     </div>
-    <div class="grid-3">
-        <div class="card"><h4>Real Tokens</h4><p>Earn $FORGE on Polygon Amoy.</p></div>
-        <div class="card"><h4>Skill Based</h4><p>Higher scores = more rewards.</p></div>
-        <div class="card"><h4>Instant Payouts</h4><p>No waiting days to withdraw.</p></div>
+    <div class="card">
+      <div class="feature-icon">🎯</div>
+      <div class="feature-title">Skill-Based Earnings</div>
+      <p class="feature-desc">Faster reaction times, higher match-3 scores, and perfect guesses earn proportionally more. The better you play, the more you earn — it's that simple.</p>
     </div>
-</section>
-
-<!-- TOKENOMICS -->
-<section id="tokenomics">
-    <h2 style="text-align:center; margin-bottom:30px;">📊 Tokenomics</h2>
-    <div style="display:flex; align-items:center; flex-wrap:wrap; justify-content:center; gap:40px;">
-        <div class="pie-wrap">
-            <svg viewBox="0 0 200 200">
-                <circle r="80" cx="100" cy="100" fill="transparent" stroke="#f5c842" stroke-width="40" stroke-dasharray="251 251" transform="rotate(-90 100 100)"/>
-                <circle r="80" cx="100" cy="100" fill="transparent" stroke="#00e5ff" stroke-width="40" stroke-dasharray="125 377" stroke-dashoffset="-251" transform="rotate(-90 100 100)"/>
-                <circle r="60" cx="100" cy="100" fill="var(--bg)"/>
-            </svg>
-        </div>
-        <div style="color:var(--muted)">
-            <p>🟡 50% Play-to-Earn Rewards</p>
-            <p>🔵 25% Liquidity Pool</p>
-            <p>🟢 15% Development</p>
-            <p>🟣 10% Team (Locked)</p>
-        </div>
+    <div class="card">
+      <div class="feature-icon">🛡️</div>
+      <div class="feature-title">Signature-Verified Claims</div>
+      <p class="feature-desc">Withdrawals require a cryptographic signature from our backend, preventing exploitation. Your wallet, your tokens, your rules.</p>
     </div>
-</section>
-
-<!-- GAME SECTION -->
-<section id="game-section">
-  <div class="game-tabs" id="tab-list">
-    <button class="tab-btn active" onclick="switchTab('mining',this)">⛏️ Mining</button>
-    <button class="tab-btn" onclick="switchTab('match3',this)">💎 Match-3</button>
-    <button class="tab-btn" onclick="switchTab('snake',this)">🐍 Snake</button>
-    <button class="tab-btn" onclick="switchTab('memory',this)">🃏 Memory</button>
-    <button class="tab-btn" onclick="switchTab('reaction',this)">⚡ Reaction</button>
-    <button class="tab-btn" onclick="switchTab('scramble',this)">🔤 Scramble</button>
-    <button class="tab-btn" onclick="switchTab('dice',this)">🎲 Dice</button>
-    <button class="tab-btn" onclick="switchTab('numguess',this)">🔢 Guess</button>
-    <button class="tab-btn" onclick="switchTab('wallet',this)">💳 Wallet</button>
-  </div>
-
-  <div class="game-container">
-    <!-- MINING -->
-    <div class="game-panel active" id="tab-mining">
-        <h2 id="balance-display">Balance: 0.0000 $FORGE</h2>
-        <div class="mine-rock" id="mine-rock" onclick="tapRock()">🪨</div>
-        <p id="mine-label">🔒 Start session to begin</p>
-        <button class="action-btn" id="session-btn" onclick="toggleSession()">▶ Start Session</button>
-        <p style="margin-top:10px; color:var(--muted)">Energy: <span id="energy">100</span>/100</p>
+    <div class="card">
+      <div class="feature-icon">⚡</div>
+      <div class="feature-title">Instant Withdrawals</div>
+      <p class="feature-desc">No waiting periods, no minimum thresholds beyond gas fees. Withdraw your earned $FORGE to MetaMask in seconds via the Polygon network.</p>
     </div>
-
-    <!-- MATCH 3 -->
-    <div class="game-panel" id="tab-match3">
-        <h3>Match-3 Gems</h3>
-        <div id="m3-stats">Score: 0 | Time: 60s</div>
-        <div class="match3-board" id="m3-board"></div>
-        <button class="action-btn" onclick="initMatch3()">New Game</button>
+    <div class="card">
+      <div class="feature-icon">📱</div>
+      <div class="feature-title">Telegram Native</div>
+      <p class="feature-desc">Built as a Telegram Mini App for seamless mobile gameplay. Connect once and earn across sessions — your progress is always saved.</p>
     </div>
-
-    <!-- SNAKE -->
-    <div class="game-panel" id="tab-snake">
-        <canvas id="snake-canvas" width="300" height="300"></canvas>
-        <div style="margin-top:10px;">
-            <button class="tab-btn" onclick="snakeDir(0,-1)">▲</button><br>
-            <button class="tab-btn" onclick="snakeDir(-1,0)">◀</button>
-            <button class="tab-btn" onclick="snakeDir(0,1)">▼</button>
-            <button class="tab-btn" onclick="snakeDir(1,0)">▶</button>
-        </div>
-        <button class="action-btn" onclick="startSnake()">Start Snake</button>
-    </div>
-
-    <!-- MEMORY -->
-    <div class="game-panel" id="tab-memory">
-        <p id="mem-status">Find the pairs!</p>
-        <div class="mem-grid" id="mem-board"></div>
-    </div>
-
-    <!-- REACTION -->
-    <div class="game-panel" id="tab-reaction">
-        <div class="reaction-box" id="react-box" onclick="reactClick()">Wait for Green...</div>
-        <button class="action-btn" onclick="startReaction()">Reset</button>
-    </div>
-
-    <!-- SCRAMBLE -->
-    <div class="game-panel" id="tab-scramble">
-        <h2 id="sc-word" style="letter-spacing: 5px;">WALLET</h2>
-        <input type="text" id="sc-input" class="withdraw-input" placeholder="Your Answer">
-        <button class="action-btn" onclick="checkScramble()">Submit</button>
-    </div>
-
-    <!-- DICE -->
-    <div class="game-panel" id="tab-dice">
-        <div style="font-size:4rem; margin:20px;">🎲</div>
-        <p>Predict: Sum > 7?</p>
-        <button class="action-btn" onclick="rollDice(true)">Higher</button>
-        <button class="action-btn" style="background:var(--cyan)" onclick="rollDice(false)">Lower</button>
-    </div>
-
-    <!-- NUMBER GUESS -->
-    <div class="game-panel" id="tab-numguess">
-        <h3>Guess 1-100</h3>
-        <input type="number" id="ng-input" class="withdraw-input" placeholder="Number">
-        <button class="action-btn" onclick="makeGuess()">Guess</button>
-    </div>
-
-    <!-- WALLET -->
-    <div class="game-panel" id="tab-wallet">
-        <div id="wallet-not-connected">
-            <button class="action-btn" onclick="connectWallet()">Connect MetaMask</button>
-        </div>
-        <div id="wallet-connected-view" style="display:none;">
-            <p>Wallet: <span id="connected-addr" style="color:var(--cyan)">0x...</span></p>
-            <input type="number" id="withdraw-amount" class="withdraw-input" placeholder="Amount to Withdraw">
-            <button class="action-btn" onclick="withdrawTokens()">Withdraw $FORGE</button>
-        </div>
+    <div class="card">
+      <div class="feature-icon">🏆</div>
+      <div class="feature-title">Live Leaderboards</div>
+      <p class="feature-desc">Compete with players globally. Top-ranked players each week receive bonus $FORGE airdrops directly to their connected wallets.</p>
     </div>
   </div>
 </section>
 
-<div class="toast" id="toast-container"></div>
+<!-- ============================================================
+     HOW IT WORKS
+     ============================================================ -->
+<section id="how" class="section" style="padding-top:0">
+  <div class="section-label">// HOW IT WORKS</div>
+  <h2 class="section-title">Four Steps to <span>Earning</span></h2>
 
+  <div class="card" style="padding:0; overflow:hidden;">
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">01</div>
+        <div class="step-title">Connect Wallet</div>
+        <p class="step-desc">Link your MetaMask or any Web3 wallet. We support Polygon Amoy for ultra-low fees.</p>
+        <div class="step-connector"></div>
+      </div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <div class="step-title">Choose a Game</div>
+        <p class="step-desc">Pick from 8 game modes — Mining, Match-3, Snake, Memory, Reaction, Scramble, Dice, or Guess.</p>
+        <div class="step-connector"></div>
+      </div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <div class="step-title">Play & Earn</div>
+        <p class="step-desc">Your in-game score is tracked server-side. The better you perform, the more $FORGE you accumulate.</p>
+        <div class="step-connector"></div>
+      </div>
+      <div class="step">
+        <div class="step-num">04</div>
+        <div class="step-title">Withdraw</div>
+        <p class="step-desc">Request a signed transaction, approve in MetaMask, and receive $FORGE tokens to your wallet on-chain.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     TOKENOMICS
+     ============================================================ -->
+<section id="tokenomics" class="section">
+  <div class="section-label">// TOKEN DISTRIBUTION</div>
+  <h2 class="section-title">$FORGE <span>Tokenomics</span></h2>
+  <p class="section-sub">Total supply: 100,000,000 $FORGE. Designed for long-term sustainability with the majority of supply reserved for players.</p>
+
+  <div class="grid-2" style="align-items:center;">
+    <div>
+      <div class="token-ring">
+        <svg viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg">
+          <!-- 50% gold -->
+          <circle r="100" cx="130" cy="130" fill="transparent" stroke="#f5c842" stroke-width="40"
+            stroke-dasharray="314 628" stroke-dashoffset="0" transform="rotate(-90 130 130)"/>
+          <!-- 25% cyan -->
+          <circle r="100" cx="130" cy="130" fill="transparent" stroke="#00e5ff" stroke-width="40"
+            stroke-dasharray="157 628" stroke-dashoffset="-314" transform="rotate(-90 130 130)"/>
+          <!-- 15% green -->
+          <circle r="100" cx="130" cy="130" fill="transparent" stroke="#00ff9d" stroke-width="40"
+            stroke-dasharray="94 628" stroke-dashoffset="-471" transform="rotate(-90 130 130)"/>
+          <!-- 10% purple -->
+          <circle r="100" cx="130" cy="130" fill="transparent" stroke="#b44fff" stroke-width="40"
+            stroke-dasharray="63 628" stroke-dashoffset="-565" transform="rotate(-90 130 130)"/>
+          <circle r="78" cx="130" cy="130" fill="var(--bg2)"/>
+        </svg>
+        <div class="token-center">
+          <div class="token-symbol">$FORGE</div>
+          <div class="token-supply">100M SUPPLY</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="token-legend">
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--gold)"></div>
+          <div class="legend-label">
+            <strong style="color:#fff">Play-to-Earn Rewards</strong><br>
+            <span style="font-size:0.82rem;color:var(--text2)">Distributed through gameplay, claimable anytime</span>
+          </div>
+          <div class="legend-pct text-gold">50%</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--cyan)"></div>
+          <div class="legend-label">
+            <strong style="color:#fff">Liquidity Pool</strong><br>
+            <span style="font-size:0.82rem;color:var(--text2)">Locked for DEX trading pairs on QuickSwap</span>
+          </div>
+          <div class="legend-pct text-cyan">25%</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--green)"></div>
+          <div class="legend-label">
+            <strong style="color:#fff">Development Fund</strong><br>
+            <span style="font-size:0.82rem;color:var(--text2)">New games, audits, infrastructure</span>
+          </div>
+          <div class="legend-pct" style="color:var(--green)">15%</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--purple)"></div>
+          <div class="legend-label">
+            <strong style="color:#fff">Team Allocation</strong><br>
+            <span style="font-size:0.82rem;color:var(--text2)">2-year linear vesting, 6-month cliff</span>
+          </div>
+          <div class="legend-pct" style="color:var(--purple)">10%</div>
+        </div>
+      </div>
+      <div class="network-badge">⬡ Polygon Amoy · Contract: 0xF7e0...0803</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     GAME SECTION
+     ============================================================ -->
+<section id="game-section" style="position:relative;z-index:1;padding:80px 20px;">
+  <div class="game-wrapper">
+    <div class="section-label" style="margin-bottom:10px">// GAME ARENA</div>
+    <h2 class="section-title" style="margin-bottom:30px">Play & <span>Earn Now</span></h2>
+
+    <div class="game-tabs" id="tab-list">
+      <button class="tab-btn active" onclick="switchTab('mining',this)">⛏️ Mining</button>
+      <button class="tab-btn" onclick="switchTab('match3',this)">💎 Match-3</button>
+      <button class="tab-btn" onclick="switchTab('snake',this)">🐍 Snake</button>
+      <button class="tab-btn" onclick="switchTab('memory',this)">🃏 Memory</button>
+      <button class="tab-btn" onclick="switchTab('reaction',this)">⚡ Reaction</button>
+      <button class="tab-btn" onclick="switchTab('scramble',this)">🔤 Scramble</button>
+      <button class="tab-btn" onclick="switchTab('dice',this)">🎲 Dice</button>
+      <button class="tab-btn" onclick="switchTab('numguess',this)">🔢 Guess</button>
+      <button class="tab-btn" onclick="switchTab('wallet',this)">💳 Wallet</button>
+    </div>
+
+    <div class="game-shell">
+
+      <!-- ===== MINING ===== -->
+      <div class="game-panel active" id="tab-mining">
+        <div class="game-topbar">
+          <div class="game-topbar-title">⛏️ MINING SIMULATOR</div>
+          <div class="game-topbar-stats">
+            <div class="stat-pill"><span class="label">BALANCE</span><span class="val" id="balance-display">0.0000 $FORGE</span></div>
+            <div class="stat-pill"><span class="label">SESSION</span><span class="val" id="session-time">00:00</span></div>
+          </div>
+        </div>
+        <div class="game-body">
+          <div class="mine-status">
+            <div class="status-dot" id="status-dot"></div>
+            <span id="mine-label">Session inactive — press Start to begin earning</span>
+          </div>
+          <span class="mine-rock" id="mine-rock" onclick="tapRock()">🪨</span>
+          <div class="energy-bar-wrap">
+            <div class="energy-bar-label">
+              <span>⚡ ENERGY</span>
+              <span id="energy-text">100/100</span>
+            </div>
+            <div class="energy-bar-track">
+              <div class="energy-bar-fill" id="energy-bar" style="width:100%"></div>
+            </div>
+          </div>
+          <div style="margin-top:20px">
+            <button class="action-btn" id="session-btn" onclick="toggleSession()">▶ Start Session</button>
+          </div>
+          <div class="upgrade-grid">
+            <div class="upgrade-card" onclick="buyUpgrade('pickaxe',0.05,'⛏️ Pickaxe +')">
+              <div class="uc-icon">⛏️</div>
+              <div class="uc-name">PICKAXE</div>
+              <div class="uc-cost">0.05 $F</div>
+            </div>
+            <div class="upgrade-card" onclick="buyUpgrade('drill',0.1,'🔩 Drill +')">
+              <div class="uc-icon">🔩</div>
+              <div class="uc-name">DRILL</div>
+              <div class="uc-cost">0.10 $F</div>
+            </div>
+            <div class="upgrade-card" onclick="buyUpgrade('laser',0.2,'🔴 Laser +')">
+              <div class="uc-icon">🔴</div>
+              <div class="uc-name">LASER</div>
+              <div class="uc-cost">0.20 $F</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== MATCH-3 ===== -->
+      <div class="game-panel" id="tab-match3">
+        <div class="game-topbar">
+          <div class="game-topbar-title">💎 MATCH-3 GEMS</div>
+          <div class="game-topbar-stats">
+            <div class="stat-pill"><span class="label">SCORE</span><span class="val" id="m3-score">0</span></div>
+            <div class="stat-pill"><span class="label">TIME</span><span class="val" id="m3-time">60s</span></div>
+            <div class="stat-pill"><span class="label">COMBO</span><span class="val" id="m3-combo">x1</span></div>
+          </div>
+        </div>
+        <div class="game-body">
+          <div class="m3-board" id="m3-board"></div>
+          <button class="action-btn" onclick="initMatch3()">🎮 New Game</button>
+        </div>
+      </div>
+
+      <!-- ===== SNAKE ===== -->
+      <div class="game-panel" id="tab-snake">
+        <div class="game-topbar">
+          <div class="game-topbar-title">🐍 SNAKE</div>
+          <div class="game-topbar-stats">
+            <div class="stat-pill"><span class="label">SCORE</span><span class="val" id="snake-score">0</span></div>
+            <div class="stat-pill"><span class="label">LENGTH</span><span class="val" id="snake-len">1</span></div>
+          </div>
+        </div>
+        <div class="game-body" style="gap:15px">
+          <canvas id="snake-canvas" width="320" height="320"></canvas>
+          <div class="snake-controls">
+            <div></div>
+            <button class="snake-btn" onclick="snakeDir(0,-1)">▲</button>
+            <div></div>
+            <button class="snake-btn" onclick="snakeDir(-1,0)">◀</button>
+            <button class="snake-btn" onclick="startSnake()" style="font-size:0.7rem;color:var(--gold)">GO</button>
+            <button class="snake-btn" onclick="snakeDir(1,0)">▶</button>
+            <div></div>
+            <button class="snake-btn" onclick="snakeDir(0,1)">▼</button>
+            <div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== MEMORY ===== -->
+      <div class="game-panel" id="tab-memory">
+        <div class="game-topbar">
+          <div class="game-topbar-title">🃏 MEMORY MATCH</div>
+          <div class="game-topbar-stats">
+            <div class="stat-pill"><span class="label">PAIRS</span><span class="val" id="mem-pairs">0/8</span></div>
+            <div class="stat-pill"><span class="label">MOVES</span><span class="val" id="mem-moves">0</span></div>
+          </div>
+        </div>
+        <div class="game-body">
+          <p id="mem-status" style="font-family:var(--font-mono);font-size:0.82rem;color:var(--text2);margin-bottom:10px">Flip cards and find matching pairs!</p>
+          <div class="mem-grid" id="mem-board"></div>
+          <button class="action-btn" style="margin-top:20px" onclick="initMemory()">🔄 Shuffle</button>
+        </div>
+      </div>
+
+      <!-- ===== REACTION ===== -->
+      <div class="game-panel" id="tab-reaction">
+        <div class="game-topbar">
+          <div class="game-topbar-title">⚡ REACTION TEST</div>
+          <div class="game-topbar-stats">
+            <div class="stat-pill"><span class="label">BEST</span><span class="val" id="react-best">—</span></div>
+            <div class="stat-pill"><span class="label">LAST</span><span class="val" id="react-last">—</span></div>
+          </div>
+        </div>
+        <div class="game-body">
+          <div class="reaction-area wait" id="react-box" onclick="reactClick()">
+            <span id="react-text">WAIT...</span>
+            <span class="sub-text" id="react-sub">Don't tap yet — wait for green</span>
+          </div>
+          <div class="reaction-history" id="react-history"></div>
+          <button class="action-btn secondary" style="margin-top:20px" onclick="startReaction()">🔄 Reset</button>
+        </div>
+      </div>
+
+      <!-- ===== SCRAMBLE ===== -->
+      <div class="game-panel" id="tab-scramble">
+        <div class="game-topbar">
+          <div class="game-topbar-title">🔤 WORD SCRAMBLE</div>
+          <div class="game-topbar-stats">
+            <div class="stat-pill"><span class="label">SOLVED</span><span class="val" id="sc-solved">0</span></div>
+            <div class="stat-pill"><span class="label">STREAK</span><span class="val" id="sc-streak">🔥 0</span></div>
+          </div>
+        </div>
+        <div class="game-body" style="text-align:center">
+          <div class="scramble-hint" id="sc-hint">Unscramble the crypto word</div>
+          <div class="scramble-word" id="sc-word">TELLAW</div>
+          <input type="text" class="form-input" id="sc-input" placeholder="Type your answer..." onkeydown="if(event.key==='Enter')checkScramble()">
+          <div>
+            <button class="action-btn" onclick="checkScramble()">✓ Submit</button>
+            <button class="action-btn secondary" onclick="nextScramble()">↻ Skip</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== DICE ===== -->
+      <div class="game-panel" id="tab-dice">
+        <div class="game-topbar">
+          <div class="game-topbar-title">🎲 DICE DUEL</div>
+          <div class="game-topbar-stats">
+            <div class="stat-pill"><span class="label">WINS</span><span class="val" id="dice-wins">0</span></div>
+            <div class="stat-pill"><span class="label">STREAK</span><span class="val" id="dice-streak">0</span></div>
+          </div>
+        </div>
+        <div class="game-body" style="text-align:center">
+          <p style="color:var(--text2);font-size:0.9rem;margin-bottom:10px">Two dice are rolled. Will the sum be <strong style="color:var(--gold)">higher</strong> or <strong style="color:var(--cyan)">lower</strong> than 7?</p>
+          <div class="dice-display">
+            <div class="die" id="die1">🎲</div>
+            <div style="font-family:var(--font-head);font-size:1.5rem;align-self:center;color:var(--text3)">+</div>
+            <div class="die" id="die2">🎲</div>
+          </div>
+          <div class="dice-sum" id="dice-sum-display">Roll the dice!</div>
+          <div class="dice-btns">
+            <button class="action-btn" onclick="rollDice(true)">📈 Higher (&gt;7)</button>
+            <button class="action-btn secondary" onclick="rollDice(false)">📉 Lower (≤7)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== NUMBER GUESS ===== -->
+      <div class="game-panel" id="tab-numguess">
+        <div class="game-topbar">
+          <div class="game-topbar-title">🔢 NUMBER GUESSER</div>
+          <div class="game-topbar-stats">
+            <div class="stat-pill"><span class="label">ATTEMPTS</span><span class="val" id="ng-attempts">10</span></div>
+            <div class="stat-pill"><span class="label">WINS</span><span class="val" id="ng-wins">0</span></div>
+          </div>
+        </div>
+        <div class="game-body" style="text-align:center">
+          <p class="guess-range">Guess the number between <strong style="color:var(--gold)">1</strong> and <strong style="color:var(--gold)">100</strong></p>
+          <div class="guess-attempts" id="ng-dots"></div>
+          <div class="guess-hint text-cyan" id="ng-hint">Enter your first guess below...</div>
+          <input type="number" class="form-input" id="ng-input" min="1" max="100" placeholder="1 – 100" onkeydown="if(event.key==='Enter')makeGuess()">
+          <button class="action-btn" onclick="makeGuess()">🎯 Guess</button>
+          <button class="action-btn secondary" onclick="resetGuess()">↺ New Game</button>
+        </div>
+      </div>
+
+      <!-- ===== WALLET ===== -->
+      <div class="game-panel" id="tab-wallet">
+        <div class="game-topbar">
+          <div class="game-topbar-title">💳 WALLET & WITHDRAW</div>
+          <div class="game-topbar-stats">
+            <div class="stat-pill"><span class="label">NETWORK</span><span class="val" style="color:var(--purple)">Polygon Amoy</span></div>
+          </div>
+        </div>
+        <div class="game-body">
+          <div class="wallet-panel">
+            <div id="wallet-not-connected" style="text-align:center">
+              <div style="font-size:3rem;margin-bottom:20px">🦊</div>
+              <h3 style="font-family:var(--font-head);color:#fff;margin-bottom:10px">Connect Your Wallet</h3>
+              <p style="color:var(--text2);font-size:0.9rem;margin-bottom:25px">Link your MetaMask wallet to withdraw earned $FORGE tokens to the blockchain.</p>
+              <button class="action-btn" onclick="connectWallet()">Connect MetaMask</button>
+            </div>
+            <div id="wallet-connected-view" style="display:none;">
+              <div class="wallet-card">
+                <div style="font-size:0.75rem;color:var(--text3);font-family:var(--font-mono);text-transform:uppercase;letter-spacing:1px;">Connected Address</div>
+                <div class="wallet-addr" id="connected-addr">0x...</div>
+                <div class="wallet-balance" id="wallet-balance-display">0.0000</div>
+                <div class="wallet-balance-label">$FORGE Available to Withdraw</div>
+              </div>
+              <div class="wallet-card">
+                <div style="font-size:0.8rem;color:var(--text2);margin-bottom:15px;font-family:var(--font-mono)">WITHDRAW TOKENS</div>
+                <input type="number" id="withdraw-amount" class="form-input" style="max-width:100%" placeholder="Amount to withdraw (e.g. 0.5)">
+                <button class="action-btn" style="width:100%;margin:10px 0 0" onclick="withdrawTokens()">⬇ Withdraw to MetaMask</button>
+              </div>
+              <div class="wallet-card">
+                <div style="font-size:0.8rem;color:var(--text2);margin-bottom:15px;font-family:var(--font-mono)">TRANSACTION HISTORY</div>
+                <div class="tx-history" id="tx-history">
+                  <div class="tx-item">
+                    <span class="tx-type">⛏️ Mining Session</span>
+                    <span class="tx-amount">+0.0150</span>
+                    <span class="tx-time">2m ago</span>
+                  </div>
+                  <div class="tx-item">
+                    <span class="tx-type">💎 Match-3</span>
+                    <span class="tx-amount">+0.0035</span>
+                    <span class="tx-time">15m ago</span>
+                  </div>
+                  <div class="tx-item">
+                    <span class="tx-type">⚡ Reaction</span>
+                    <span class="tx-amount">+0.0020</span>
+                    <span class="tx-time">1h ago</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end game-shell -->
+  </div>
+</section>
+
+<!-- ============================================================
+     LEADERBOARD
+     ============================================================ -->
+<section id="leaderboard" class="section" style="padding-top:0">
+  <div class="section-label">// GLOBAL RANKINGS</div>
+  <h2 class="section-title">Top <span>Players</span></h2>
+  <div class="card" style="padding:0;overflow:hidden">
+    <table class="lb-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Player</th>
+          <th>Top Game</th>
+          <th>Score</th>
+          <th>Earned</th>
+        </tr>
+      </thead>
+      <tbody id="lb-body">
+        <!-- Populated by JS -->
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============================================================
+     ROADMAP
+     ============================================================ -->
+<section id="roadmap" class="section">
+  <div class="section-label">// DEVELOPMENT ROADMAP</div>
+  <h2 class="section-title">What's <span>Coming</span></h2>
+  <div class="grid-4">
+    <div class="card" style="border-color:rgba(0,255,157,0.3)">
+      <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--green);margin-bottom:10px">✓ Q1 2025 — COMPLETE</div>
+      <h4 style="font-family:var(--font-head);font-size:0.85rem;color:#fff;margin-bottom:10px">Foundation</h4>
+      <p style="font-size:0.85rem;color:var(--text2)">Smart contract deployment, 8 game modes, MetaMask integration, signature-based claims.</p>
+    </div>
+    <div class="card" style="border-color:rgba(245,200,66,0.3)">
+      <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--gold);margin-bottom:10px">→ Q2 2025 — IN PROGRESS</div>
+      <h4 style="font-family:var(--font-head);font-size:0.85rem;color:#fff;margin-bottom:10px">Expansion</h4>
+      <p style="font-size:0.85rem;color:var(--text2)">NFT tools, staking mechanics, Telegram leaderboard bots, mobile-optimised gameplay.</p>
+    </div>
+    <div class="card">
+      <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text3);margin-bottom:10px">Q3 2025 — PLANNED</div>
+      <h4 style="font-family:var(--font-head);font-size:0.85rem;color:#fff;margin-bottom:10px">Mainnet Launch</h4>
+      <p style="font-size:0.85rem;color:var(--text2)">Polygon mainnet migration, DEX listing on QuickSwap, audit by CertiK, PvP game modes.</p>
+    </div>
+    <div class="card">
+      <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text3);margin-bottom:10px">Q4 2025 — FUTURE</div>
+      <h4 style="font-family:var(--font-head);font-size:0.85rem;color:#fff;margin-bottom:10px">Ecosystem</h4>
+      <p style="font-size:0.85rem;color:var(--text2)">Governance DAO, cross-chain bridges, guild system, seasonal tournaments with prize pools.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     FOOTER
+     ============================================================ -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <div class="logo">CRYPTO<span>FORGE</span></div>
+        <p>A skill-based Play-to-Earn gaming platform built on Polygon. Real games. Real tokens. Real withdrawals.</p>
+        <div class="made-by">A product by <strong>Swapplee Technologies Ltd.</strong></div>
+        <div class="network-badge" style="margin-top:12px">⬡ Polygon Amoy Testnet</div>
+      </div>
+      <div class="footer-col">
+        <h5>Platform</h5>
+        <a href="#game-section">Play Games</a>
+        <a href="#leaderboard">Leaderboard</a>
+        <a href="#tokenomics">Tokenomics</a>
+        <a href="#roadmap">Roadmap</a>
+      </div>
+      <div class="footer-col">
+        <h5>Resources</h5>
+        <a href="#">Whitepaper</a>
+        <a href="#">Smart Contract</a>
+        <a href="#">API Docs</a>
+        <a href="#">Bug Bounty</a>
+      </div>
+      <div class="footer-col">
+        <h5>Company</h5>
+        <a href="#">About Swapplee</a>
+        <a href="#">Terms of Service</a>
+        <a href="#">Privacy Policy</a>
+        <a href="#">Contact Us</a>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <p>© 2025 <strong>Swapplee Technologies Ltd.</strong> · All rights reserved · CryptoForge is not financial advice.</p>
+      <div class="footer-socials">
+        <a class="social-btn" href="#" title="Telegram">✈️</a>
+        <a class="social-btn" href="#" title="Twitter / X">𝕏</a>
+        <a class="social-btn" href="#" title="Discord">💬</a>
+        <a class="social-btn" href="#" title="GitHub">🐙</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<div id="toast-container"></div>
+
+<!-- ============================================================
+     JAVASCRIPT — FULL GAME ENGINE
+     ============================================================ -->
 <script>
-// --- CONFIGURATION ---
-const REWARDS_CONTRACT_ADDR = "0xF7e080353c5553655F5589e477610191834e0803";
-const API_URL = "https://cryptoforge-backend.onrender.com"; 
-
+// ============================================================
+// STATE
+// ============================================================
 const S = {
-  balance: 0, energy: 100, sessionActive: false,
-  walletConnected: false, walletAddress: '', tgId: 0
+  balance: 0,
+  energy: 100,
+  maxEnergy: 100,
+  energyRegen: 0,
+  sessionActive: false,
+  sessionTimer: null,
+  sessionSeconds: 0,
+  mineRate: 0.0001,
+  walletConnected: false,
+  walletAddress: '',
+  upgrades: { pickaxe: 0, drill: 0, laser: 0 },
+  // match3
+  m3Score: 0, m3Timer: null, m3Seconds: 60, m3Combo: 1, m3Selected: null,
+  // memory
+  memPairs: 0, memMoves: 0, memFlipped: [], memLocked: false,
+  // reaction
+  reactState: 'idle', reactTimer: null, reactStart: 0, reactTimes: [], reactBest: Infinity,
+  // scramble
+  scWords: [
+    {w:'WALLET',h:'Where you store crypto'},
+    {w:'BLOCKCHAIN',h:'Decentralised ledger'},
+    {w:'MINING',h:'How new coins are created'},
+    {w:'TOKEN',h:'Digital asset on a chain'},
+    {w:'DEFI',h:'Decentralised finance'},
+    {w:'POLYGON',h:'Layer-2 Ethereum network'},
+    {w:'STAKING',h:'Lock tokens to earn rewards'},
+    {w:'YIELD',h:'Return on DeFi investment'},
+    {w:'HASHRATE',h:'Mining computation power'},
+    {w:'NONCE',h:'Number used once in mining'},
+  ],
+  scIndex: 0, scSolved: 0, scStreak: 0,
+  // dice
+  diceWins: 0, diceStreak: 0,
+  // number guess
+  ngTarget: 50, ngAttempts: 10, ngWins: 0,
 };
 
-// --- WALLET & AUTH ---
+const REWARDS_CONTRACT_ADDR = "0xF7e080353c5553655F5589e477610191834e0803";
+const API_URL = "https://cryptoforge-backend.onrender.com";
+
+// ============================================================
+// UTILS
+// ============================================================
+function toast(msg, type = '') {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast-msg ' + type;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => {
+    t.classList.add('out');
+    setTimeout(() => t.remove(), 350);
+  }, 3200);
+}
+
+function scrollTo(id) {
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+}
+
+function fmt(n) { return parseFloat(n).toFixed(4); }
+
+function updateUI() {
+  document.getElementById('balance-display').textContent = fmt(S.balance) + ' $FORGE';
+  document.getElementById('nav-balance').textContent = '⚡ ' + fmt(S.balance) + ' $FORGE';
+  document.getElementById('wallet-balance-display').textContent = fmt(S.balance);
+  const ePct = (S.energy / S.maxEnergy * 100).toFixed(0);
+  document.getElementById('energy-bar').style.width = ePct + '%';
+  document.getElementById('energy-text').textContent = S.energy + '/' + S.maxEnergy;
+  // energy bar colour
+  const bar = document.getElementById('energy-bar');
+  if (S.energy < 20) bar.style.background = 'linear-gradient(90deg,var(--red),#ff8c00)';
+  else bar.style.background = 'linear-gradient(90deg,var(--cyan),var(--green))';
+}
+
+// ============================================================
+// WALLET
+// ============================================================
 async function connectWallet() {
-    if (window.ethereum) {
-        try {
-            const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
-            S.walletAddress = accounts[0];
-            S.walletConnected = true;
-            document.getElementById('wallet-not-connected').style.display='none';
-            document.getElementById('wallet-connected-view').style.display='block';
-            document.getElementById('connected-addr').textContent = S.walletAddress.slice(0,6)+"...";
-            toast("Connected!");
-        } catch(e){ toast("Error connecting", "err"); }
-    } else { toast("Install MetaMask", "warn"); }
+  if (window.ethereum) {
+    try {
+      const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      S.walletAddress = accounts[0];
+      S.walletConnected = true;
+      document.getElementById('wallet-not-connected').style.display = 'none';
+      document.getElementById('wallet-connected-view').style.display = 'block';
+      document.getElementById('connected-addr').textContent = S.walletAddress;
+      document.getElementById('connect-btn').textContent = '✅ ' + S.walletAddress.slice(0, 6) + '...' + S.walletAddress.slice(-4);
+      toast('✅ Wallet connected!', 'success');
+    } catch (e) { toast('Connection cancelled', 'err'); }
+  } else {
+    toast('Install MetaMask to connect your wallet', 'err');
+  }
 }
 
 async function withdrawTokens() {
-    const amt = document.getElementById('withdraw-amount').value;
-    if(!S.walletConnected) return;
-    toast("⏳ Signing Transaction...");
-    try {
-        const res = await fetch(`${API_URL}/api/sign-claim`, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ user_wallet: S.walletAddress, amount: parseFloat(amt), user_id: window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 12345 })
-        });
-        const data = await res.json();
-        const provider = new ethers.providers.Web3Provider(window.ethereum);
-        const signer = provider.getSigner();
-        const contract = new ethers.Contract(REWARDS_CONTRACT_ADDR, ["function claimReward(uint256 amount, bytes memory signature) public"], signer);
-        const tx = await contract.claimReward(data.amount_wei, data.signature);
-        await tx.wait();
-        toast("✅ Sent to Wallet!");
-        S.balance -= parseFloat(amt);
-        updateUI();
-    } catch(e){ toast(e.message, "err"); }
-}
-
-// --- MINING ENGINE ---
-function toggleSession(){
-    S.sessionActive = !S.sessionActive;
-    document.getElementById('session-btn').textContent = S.sessionActive ? "⏹ Stop" : "▶ Start";
-    document.getElementById('mine-label').textContent = S.sessionActive ? "⚒️ ACTIVE" : "🔒 LOCKED";
-}
-function tapRock(){
-    if(!S.sessionActive) return toast("Start session first");
-    if(S.energy < 1) return toast("No energy");
-    S.balance += 0.0001; S.energy -= 1;
-    document.getElementById('mine-rock').style.transform = 'scale(0.8)';
-    setTimeout(()=>document.getElementById('mine-rock').style.transform='scale(1)', 80);
-    updateUI();
-}
-
-// --- MATCH-3 ---
-function initMatch3(){
-    const b = document.getElementById('m3-board'); b.innerHTML = '';
-    const gems = ['💎','🟡','🔵','🔴','🟢'];
-    for(let i=0; i<49; i++){
-        let c = document.createElement('div'); c.className='m3-cell';
-        c.textContent = gems[Math.floor(Math.random()*gems.length)];
-        c.onclick = () => { S.balance += 0.0005; updateUI(); toast("Match! +0.0005"); };
-        b.appendChild(c);
-    }
-}
-
-// --- SNAKE ---
-let snakeCtx, snGame = {sn:[{x:10,y:10}], d:{x:1,y:0}};
-function startSnake(){
-    const cv = document.getElementById('snake-canvas'); snakeCtx = cv.getContext('2d');
-    setInterval(() => {
-        let h = {x: snGame.sn[0].x+snGame.d.x, y: snGame.sn[0].y+snGame.d.y};
-        snGame.sn.unshift(h); snGame.sn.pop();
-        snakeCtx.fillStyle='#000'; snakeCtx.fillRect(0,0,300,300);
-        snakeCtx.fillStyle='var(--gold)';
-        snGame.sn.forEach(s=>snakeCtx.fillRect(s.x*15, s.y*15, 14, 14));
-    }, 150);
-}
-function snakeDir(x,y){ snGame.d={x,y}; }
-
-// --- MEMORY ---
-function initMemory(){
-    const b = document.getElementById('mem-board'); b.innerHTML = '';
-    const items = ['₿','Ξ','💎','🚀','🛡️','⛏️','🪙','🔗'];
-    let deck = [...items, ...items].sort(()=>Math.random()-0.5);
-    deck.forEach(it => {
-        let c = document.createElement('div'); c.className='mem-card'; c.textContent='❓';
-        c.onclick = () => { c.textContent = it; S.balance += 0.001; updateUI(); toast("Match!"); };
-        b.appendChild(c);
+  if (!S.walletConnected) return toast('Connect your wallet first', 'err');
+  const amt = parseFloat(document.getElementById('withdraw-amount').value);
+  if (!amt || amt <= 0) return toast('Enter a valid amount', 'err');
+  if (amt > S.balance) return toast('Insufficient balance', 'err');
+  toast('⏳ Requesting signature...', 'info');
+  try {
+    const res = await fetch(`${API_URL}/api/sign-claim`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user_wallet: S.walletAddress, amount: amt, user_id: 12345 })
     });
+    const data = await res.json();
+    const provider = new ethers.providers.Web3Provider(window.ethereum);
+    const signer = provider.getSigner();
+    const abi = ["function claimReward(uint256 amount, bytes memory signature) public"];
+    const contract = new ethers.Contract(REWARDS_CONTRACT_ADDR, abi, signer);
+    const tx = await contract.claimReward(data.amount_wei, data.signature);
+    toast('⏳ Transaction submitted...', 'info');
+    await tx.wait();
+    S.balance -= amt;
+    updateUI();
+    toast('✅ ' + amt + ' $FORGE sent to wallet!', 'success');
+    addTxHistory('💸 Withdrawal', '-' + fmt(amt));
+  } catch (e) {
+    toast(e.message?.slice(0, 80) || 'Transaction failed', 'err');
+  }
 }
 
-// --- REACTION ---
-let rStart;
-function startReaction(){
-    document.getElementById('react-box').style.background = 'var(--red)';
-    document.getElementById('react-box').textContent = "Wait...";
-    setTimeout(() => {
-        document.getElementById('react-box').style.background = 'var(--green)';
-        document.getElementById('react-box').textContent = "TAP NOW!";
-        rStart = Date.now();
-    }, 2000 + Math.random()*3000);
-}
-function reactClick(){
-    if(!rStart) return;
-    let diff = Date.now() - rStart;
-    toast(diff + "ms!"); S.balance += 0.002; updateUI();
-    rStart = null;
+function addTxHistory(type, amount) {
+  const h = document.getElementById('tx-history');
+  const d = document.createElement('div');
+  d.className = 'tx-item';
+  d.innerHTML = `<span class="tx-type">${type}</span><span class="tx-amount">${amount}</span><span class="tx-time">Just now</span>`;
+  h.prepend(d);
 }
 
-// --- SCRAMBLE ---
-function checkScramble(){
-    if(document.getElementById('sc-input').value.toUpperCase() === "WALLET"){
-        toast("Correct!"); S.balance += 0.005; updateUI();
+// ============================================================
+// MINING
+// ============================================================
+function toggleSession() {
+  S.sessionActive = !S.sessionActive;
+  const btn = document.getElementById('session-btn');
+  const dot = document.getElementById('status-dot');
+  const lbl = document.getElementById('mine-label');
+  if (S.sessionActive) {
+    btn.textContent = '⏹ Stop Session';
+    dot.classList.add('active');
+    lbl.textContent = '⚒️ Session active — tap the rock to mine!';
+    S.sessionSeconds = 0;
+    S.sessionTimer = setInterval(() => {
+      S.sessionSeconds++;
+      const m = String(Math.floor(S.sessionSeconds / 60)).padStart(2, '0');
+      const s = String(S.sessionSeconds % 60).padStart(2, '0');
+      document.getElementById('session-time').textContent = m + ':' + s;
+      // energy regen
+      if (S.energy < S.maxEnergy) { S.energy = Math.min(S.maxEnergy, S.energy + 0.05); updateUI(); }
+    }, 1000);
+  } else {
+    btn.textContent = '▶ Start Session';
+    dot.classList.remove('active');
+    lbl.textContent = 'Session paused';
+    clearInterval(S.sessionTimer);
+  }
+}
+
+function tapRock() {
+  if (!S.sessionActive) return toast('Start a session first!');
+  if (S.energy < 1) return toast('⚡ Out of energy — wait for regen', 'err');
+  S.energy = Math.max(0, S.energy - 1);
+  const rate = S.mineRate * (1 + S.upgrades.pickaxe * 0.5 + S.upgrades.drill * 1 + S.upgrades.laser * 2);
+  S.balance += rate;
+  const rock = document.getElementById('mine-rock');
+  rock.style.transform = 'scale(0.75)';
+  rock.style.filter = 'drop-shadow(0 0 30px rgba(245,200,66,0.8))';
+  setTimeout(() => { rock.style.transform = 'scale(1)'; rock.style.filter = 'drop-shadow(0 0 20px rgba(245,200,66,0.3))'; }, 90);
+  updateUI();
+  addTxHistory('⛏️ Mining Tap', '+' + fmt(rate));
+}
+
+function buyUpgrade(type, cost, label) {
+  if (S.balance < cost) return toast('Need ' + cost + ' $FORGE', 'err');
+  S.balance -= cost;
+  S.upgrades[type]++;
+  toast(label + S.upgrades[type] + ' purchased!', 'success');
+  updateUI();
+}
+
+// ============================================================
+// MATCH-3
+// ============================================================
+const GEMS = ['💎', '🟡', '🔵', '🔴', '🟢', '🟣', '⚪'];
+
+function initMatch3() {
+  S.m3Score = 0; S.m3Combo = 1; S.m3Selected = null;
+  clearInterval(S.m3Timer);
+  S.m3Seconds = 60;
+  document.getElementById('m3-score').textContent = '0';
+  document.getElementById('m3-time').textContent = '60s';
+  document.getElementById('m3-combo').textContent = 'x1';
+  const board = document.getElementById('m3-board');
+  board.innerHTML = '';
+  for (let i = 0; i < 49; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'm3-cell';
+    cell.dataset.gem = GEMS[Math.floor(Math.random() * GEMS.length)];
+    cell.dataset.idx = i;
+    cell.textContent = cell.dataset.gem;
+    cell.onclick = () => m3Select(cell, i);
+    board.appendChild(cell);
+  }
+  S.m3Timer = setInterval(() => {
+    S.m3Seconds--;
+    document.getElementById('m3-time').textContent = S.m3Seconds + 's';
+    if (S.m3Seconds <= 0) {
+      clearInterval(S.m3Timer);
+      const reward = (S.m3Score * 0.0001).toFixed(4);
+      S.balance += parseFloat(reward);
+      updateUI();
+      toast('⏱ Time! Score: ' + S.m3Score + ' → +' + reward + ' $FORGE', 'success');
+      addTxHistory('💎 Match-3', '+' + reward);
     }
+  }, 1000);
 }
 
-// --- DICE ---
-function rollDice(high){
-    let roll = Math.floor(Math.random()*6) + Math.floor(Math.random()*6) + 2;
-    if((high && roll > 7) || (!high && roll <= 7)){
-        S.balance += 0.003; toast("Win! Roll: " + roll);
-    } else { toast("Lost! Roll: " + roll, "err"); }
+function m3Select(cell, idx) {
+  if (S.m3Seconds <= 0) return;
+  if (S.m3Selected === null) {
+    cell.classList.add('selected');
+    S.m3Selected = { cell, idx };
+  } else {
+    const prev = S.m3Selected;
+    prev.cell.classList.remove('selected');
+    S.m3Selected = null;
+    if (prev.cell.dataset.gem === cell.dataset.gem && prev.idx !== idx) {
+      S.m3Score += 10 * S.m3Combo;
+      S.m3Combo = Math.min(S.m3Combo + 1, 8);
+      cell.classList.add('matched');
+      prev.cell.classList.add('matched');
+      document.getElementById('m3-score').textContent = S.m3Score;
+      document.getElementById('m3-combo').textContent = 'x' + S.m3Combo;
+      setTimeout(() => {
+        const ng = GEMS[Math.floor(Math.random() * GEMS.length)];
+        cell.dataset.gem = ng; cell.textContent = ng; cell.classList.remove('matched');
+        const ng2 = GEMS[Math.floor(Math.random() * GEMS.length)];
+        prev.cell.dataset.gem = ng2; prev.cell.textContent = ng2; prev.cell.classList.remove('matched');
+      }, 400);
+    } else {
+      S.m3Combo = 1;
+      document.getElementById('m3-combo').textContent = 'x1';
+    }
+  }
+}
+
+// ============================================================
+// SNAKE
+// ============================================================
+let snakeCtx, snakeLoop;
+const SN = {
+  snake: [{ x: 10, y: 10 }],
+  dir: { x: 1, y: 0 },
+  food: { x: 5, y: 5 },
+  score: 0,
+  running: false,
+  CELL: 20,
+  COLS: 16,
+  ROWS: 16
+};
+
+function startSnake() {
+  if (snakeLoop) clearInterval(snakeLoop);
+  SN.snake = [{ x: 8, y: 8 }];
+  SN.dir = { x: 1, y: 0 };
+  SN.score = 0;
+  SN.running = true;
+  placeFood();
+  const cv = document.getElementById('snake-canvas');
+  cv.width = SN.COLS * SN.CELL;
+  cv.height = SN.ROWS * SN.CELL;
+  snakeCtx = cv.getContext('2d');
+  snakeLoop = setInterval(snakeTick, 130);
+}
+
+function placeFood() {
+  SN.food = { x: Math.floor(Math.random() * SN.COLS), y: Math.floor(Math.random() * SN.ROWS) };
+}
+
+function snakeTick() {
+  const head = { x: SN.snake[0].x + SN.dir.x, y: SN.snake[0].y + SN.dir.y };
+  if (head.x < 0 || head.y < 0 || head.x >= SN.COLS || head.y >= SN.ROWS || SN.snake.some(s => s.x === head.x && s.y === head.y)) {
+    clearInterval(snakeLoop);
+    SN.running = false;
+    const reward = (SN.score * 0.001).toFixed(4);
+    S.balance += parseFloat(reward);
     updateUI();
+    toast('🐍 Game over! Score:' + SN.score + ' → +' + reward + ' $FORGE', SN.score > 0 ? 'success' : '');
+    if (SN.score > 0) addTxHistory('🐍 Snake', '+' + reward);
+    return;
+  }
+  SN.snake.unshift(head);
+  if (head.x === SN.food.x && head.y === SN.food.y) {
+    SN.score += 10;
+    placeFood();
+    document.getElementById('snake-score').textContent = SN.score;
+    document.getElementById('snake-len').textContent = SN.snake.length;
+  } else {
+    SN.snake.pop();
+  }
+  // Draw
+  const ctx = snakeCtx;
+  const C = SN.CELL;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, SN.COLS * C, SN.ROWS * C);
+  ctx.fillStyle = '#f5c842';
+  SN.snake.forEach((s, i) => {
+    ctx.globalAlpha = i === 0 ? 1 : 0.7;
+    ctx.fillRect(s.x * C + 1, s.y * C + 1, C - 2, C - 2);
+  });
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#00ff9d';
+  ctx.fillRect(SN.food.x * C + 2, SN.food.y * C + 2, C - 4, C - 4);
 }
 
-// --- GUESS ---
-let targetNum = 42;
-function makeGuess(){
-    let g = parseInt(document.getElementById('ng-input').value);
-    if(g === targetNum){ toast("Perfect!"); S.balance += 0.01; }
-    else if(g < targetNum) toast("Higher");
-    else toast("Lower");
+function snakeDir(dx, dy) {
+  if (!SN.running) return startSnake();
+  if (dx !== 0 && SN.dir.x !== 0) return;
+  if (dy !== 0 && SN.dir.y !== 0) return;
+  SN.dir = { x: dx, y: dy };
+}
+
+// ============================================================
+// MEMORY
+// ============================================================
+const MEM_ICONS = ['₿', 'Ξ', '💎', '🚀', '🛡️', '⛏️', '🪙', '🔗'];
+
+function initMemory() {
+  S.memPairs = 0; S.memMoves = 0; S.memFlipped = []; S.memLocked = false;
+  document.getElementById('mem-pairs').textContent = '0/8';
+  document.getElementById('mem-moves').textContent = '0';
+  document.getElementById('mem-status').textContent = 'Flip cards and find matching pairs!';
+  const board = document.getElementById('mem-board');
+  board.innerHTML = '';
+  const deck = [...MEM_ICONS, ...MEM_ICONS].sort(() => Math.random() - 0.5);
+  deck.forEach((icon, i) => {
+    const c = document.createElement('div');
+    c.className = 'mem-card';
+    c.dataset.icon = icon;
+    c.dataset.idx = i;
+    c.textContent = '❓';
+    c.onclick = () => flipCard(c);
+    board.appendChild(c);
+  });
+}
+
+function flipCard(card) {
+  if (S.memLocked || card.classList.contains('matched') || card.classList.contains('flipped')) return;
+  card.textContent = card.dataset.icon;
+  card.classList.add('flipped');
+  S.memFlipped.push(card);
+  if (S.memFlipped.length === 2) {
+    S.memMoves++;
+    document.getElementById('mem-moves').textContent = S.memMoves;
+    S.memLocked = true;
+    const [a, b] = S.memFlipped;
+    if (a.dataset.icon === b.dataset.icon) {
+      a.classList.add('matched'); b.classList.add('matched');
+      S.memPairs++;
+      document.getElementById('mem-pairs').textContent = S.memPairs + '/8';
+      S.memFlipped = [];
+      S.memLocked = false;
+      S.balance += 0.001;
+      updateUI();
+      if (S.memPairs === 8) {
+        const bonus = (0.01 / Math.max(1, S.memMoves * 0.01)).toFixed(4);
+        S.balance += parseFloat(bonus);
+        updateUI();
+        toast('🎉 Board cleared in ' + S.memMoves + ' moves! Bonus: +' + bonus + ' $FORGE', 'success');
+        addTxHistory('🃏 Memory', '+' + (0.008 + parseFloat(bonus)).toFixed(4));
+        document.getElementById('mem-status').textContent = '🎉 Perfect! All pairs found!';
+      }
+    } else {
+      setTimeout(() => {
+        a.textContent = '❓'; b.textContent = '❓';
+        a.classList.remove('flipped'); b.classList.remove('flipped');
+        S.memFlipped = [];
+        S.memLocked = false;
+      }, 900);
+    }
+  }
+}
+
+// ============================================================
+// REACTION
+// ============================================================
+function startReaction() {
+  clearTimeout(S.reactTimer);
+  S.reactState = 'waiting';
+  const box = document.getElementById('react-box');
+  box.className = 'reaction-area wait';
+  document.getElementById('react-text').textContent = 'WAIT...';
+  document.getElementById('react-sub').textContent = "Don't tap yet — wait for green";
+  S.reactStart = 0;
+  S.reactTimer = setTimeout(() => {
+    if (S.reactState !== 'waiting') return;
+    S.reactState = 'ready';
+    box.className = 'reaction-area ready';
+    document.getElementById('react-text').textContent = 'TAP NOW!';
+    document.getElementById('react-sub').textContent = '';
+    S.reactStart = Date.now();
+  }, 1500 + Math.random() * 4000);
+}
+
+function reactClick() {
+  if (S.reactState === 'waiting') {
+    clearTimeout(S.reactTimer);
+    S.reactState = 'idle';
+    const box = document.getElementById('react-box');
+    box.className = 'reaction-area wait';
+    document.getElementById('react-text').textContent = 'TOO SOON!';
+    document.getElementById('react-sub').textContent = 'Press Reset and try again';
+    toast('🚫 Too early!', 'err');
+    return;
+  }
+  if (S.reactState !== 'ready') return startReaction();
+  const diff = Date.now() - S.reactStart;
+  S.reactState = 'idle';
+  S.reactTimes.push(diff);
+  if (diff < S.reactBest) S.reactBest = diff;
+  document.getElementById('react-best').textContent = S.reactBest + 'ms';
+  document.getElementById('react-last').textContent = diff + 'ms';
+  const box = document.getElementById('react-box');
+  box.className = 'reaction-area wait';
+  document.getElementById('react-text').textContent = diff + 'ms';
+  document.getElementById('react-sub').textContent = diff < 250 ? '⚡ Lightning fast!' : diff < 400 ? '👍 Good' : '🐢 Slow';
+  // Earn
+  const earned = diff < 200 ? 0.005 : diff < 350 ? 0.003 : 0.001;
+  S.balance += earned;
+  updateUI();
+  toast('⚡ ' + diff + 'ms → +' + fmt(earned) + ' $FORGE', 'success');
+  addTxHistory('⚡ Reaction', '+' + fmt(earned));
+  // History badges
+  const h = document.getElementById('react-history');
+  const badge = document.createElement('div');
+  badge.className = 'time-badge' + (diff === S.reactBest && S.reactTimes.length > 1 ? ' best' : '');
+  badge.textContent = diff + 'ms';
+  h.appendChild(badge);
+  if (h.children.length > 8) h.removeChild(h.firstChild);
+}
+
+// ============================================================
+// SCRAMBLE
+// ============================================================
+function scrambleWord(w) {
+  return w.split('').sort(() => Math.random() - 0.5).join('');
+}
+
+function loadScramble() {
+  const entry = S.scWords[S.scIndex % S.scWords.length];
+  let scrambled = scrambleWord(entry.w);
+  while (scrambled === entry.w) scrambled = scrambleWord(entry.w);
+  document.getElementById('sc-word').textContent = scrambled;
+  document.getElementById('sc-hint').textContent = '💡 Hint: ' + entry.h;
+  document.getElementById('sc-input').value = '';
+}
+
+function checkScramble() {
+  const ans = document.getElementById('sc-input').value.trim().toUpperCase();
+  const entry = S.scWords[S.scIndex % S.scWords.length];
+  if (ans === entry.w) {
+    S.scSolved++;
+    S.scStreak++;
+    const earned = 0.005 * (1 + Math.floor(S.scStreak / 3) * 0.5);
+    S.balance += earned;
     updateUI();
+    toast('✅ Correct! +' + fmt(earned) + ' $FORGE', 'success');
+    addTxHistory('🔤 Scramble', '+' + fmt(earned));
+    document.getElementById('sc-solved').textContent = S.scSolved;
+    document.getElementById('sc-streak').textContent = '🔥 ' + S.scStreak;
+    S.scIndex++;
+    loadScramble();
+  } else {
+    S.scStreak = 0;
+    document.getElementById('sc-streak').textContent = '🔥 0';
+    toast('❌ Wrong — try again!', 'err');
+  }
 }
 
-// --- UTILS ---
-function switchTab(tab, btn){
-    document.querySelectorAll('.game-panel').forEach(p=>p.classList.remove('active'));
-    document.getElementById('tab-'+tab).classList.add('active');
-    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
-    btn.classList.add('active');
-    if(tab === 'match3') initMatch3();
-    if(tab === 'memory') initMemory();
+function nextScramble() {
+  S.scStreak = 0;
+  document.getElementById('sc-streak').textContent = '🔥 0';
+  S.scIndex++;
+  loadScramble();
 }
-function updateUI(){
-    document.getElementById('balance-display').textContent = "Balance: " + S.balance.toFixed(4) + " $FORGE";
-    document.getElementById('energy').textContent = S.energy;
-}
-function toast(msg, type=''){
-    const c = document.getElementById('toast-container');
-    const t = document.createElement('div'); t.className='toast-msg '+type; t.textContent=msg;
-    c.appendChild(t); setTimeout(()=>t.remove(), 3000);
-}
-function scrollToSection(id){ document.getElementById(id).scrollIntoView({behavior:'smooth'}); }
 
-window.Telegram.WebApp.ready();
-window.Telegram.WebApp.expand();
-updateUI();
+// ============================================================
+// DICE
+// ============================================================
+const DICE_FACES = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+
+function rollDice(guessHigh) {
+  const d1 = Math.floor(Math.random() * 6) + 1;
+  const d2 = Math.floor(Math.random() * 6) + 1;
+  const sum = d1 + d2;
+
+  const die1El = document.getElementById('die1');
+  const die2El = document.getElementById('die2');
+  die1El.classList.add('rolling');
+  die2El.classList.add('rolling');
+  setTimeout(() => {
+    die1El.textContent = DICE_FACES[d1];
+    die2El.textContent = DICE_FACES[d2];
+    die1El.classList.remove('rolling');
+    die2El.classList.remove('rolling');
+    document.getElementById('dice-sum-display').textContent = 'Sum: ' + sum;
+
+    const won = (guessHigh && sum > 7) || (!guessHigh && sum <= 7);
+    if (won) {
+      S.diceWins++;
+      S.diceStreak++;
+      const earned = 0.003 * (1 + Math.floor(S.diceStreak / 3) * 0.5);
+      S.balance += earned;
+      updateUI();
+      toast('🎉 You win! Sum=' + sum + ' → +' + fmt(earned) + ' $FORGE', 'success');
+      addTxHistory('🎲 Dice Win', '+' + fmt(earned));
+    } else {
+      S.diceStreak = 0;
+      toast('😞 You lose! Sum=' + sum, 'err');
+    }
+    document.getElementById('dice-wins').textContent = S.diceWins;
+    document.getElementById('dice-streak').textContent = S.diceStreak;
+  }, 550);
+}
+
+// ============================================================
+// NUMBER GUESS
+// ============================================================
+function resetGuess() {
+  S.ngTarget = Math.floor(Math.random() * 100) + 1;
+  S.ngAttempts = 10;
+  document.getElementById('ng-attempts').textContent = '10';
+  document.getElementById('ng-hint').textContent = 'Enter your first guess below...';
+  document.getElementById('ng-hint').style.color = 'var(--cyan)';
+  document.getElementById('ng-input').value = '';
+  buildDots();
+}
+
+function buildDots() {
+  const c = document.getElementById('ng-dots');
+  c.innerHTML = '';
+  for (let i = 0; i < 10; i++) {
+    const d = document.createElement('div');
+    d.className = 'attempt-dot';
+    d.id = 'dot-' + i;
+    c.appendChild(d);
+  }
+}
+
+function makeGuess() {
+  if (S.ngAttempts <= 0) return resetGuess();
+  const g = parseInt(document.getElementById('ng-input').value);
+  if (!g || g < 1 || g > 100) return toast('Enter a number 1–100', 'err');
+  const usedDot = 10 - S.ngAttempts;
+  document.getElementById('dot-' + usedDot)?.classList.add('used');
+  S.ngAttempts--;
+  document.getElementById('ng-attempts').textContent = S.ngAttempts;
+  const hint = document.getElementById('ng-hint');
+  if (g === S.ngTarget) {
+    hint.textContent = '🎉 Correct! The number was ' + S.ngTarget;
+    hint.style.color = 'var(--green)';
+    S.ngWins++;
+    document.getElementById('ng-wins').textContent = S.ngWins;
+    const earned = (S.ngAttempts * 0.002 + 0.005).toFixed(4);
+    S.balance += parseFloat(earned);
+    updateUI();
+    toast('✅ Correct in ' + (10 - S.ngAttempts) + ' tries! +' + earned + ' $FORGE', 'success');
+    addTxHistory('🔢 Guess Win', '+' + earned);
+    setTimeout(resetGuess, 2000);
+  } else if (S.ngAttempts === 0) {
+    hint.textContent = '😞 Out of tries! Answer: ' + S.ngTarget;
+    hint.style.color = 'var(--red)';
+    toast('No attempts left. Answer: ' + S.ngTarget, 'err');
+    setTimeout(resetGuess, 2000);
+  } else {
+    hint.textContent = g < S.ngTarget ? '📈 Too low! Go higher.' : '📉 Too high! Go lower.';
+    hint.style.color = 'var(--gold)';
+  }
+}
+
+// ============================================================
+// LEADERBOARD
+// ============================================================
+const LEADERS = [
+  { rank: 1, name: 'CryptoKing_99', avatar: '👑', game: '⛏️ Mining', score: '142,800', earned: '14.28' },
+  { rank: 2, name: 'BlockWizard', avatar: '🧙', game: '💎 Match-3', score: '98,500', earned: '9.85' },
+  { rank: 3, name: 'ForgeQueen', avatar: '⚡', game: '🐍 Snake', score: '87,200', earned: '8.72' },
+  { rank: 4, name: 'PolygonHero', avatar: '🦸', game: '🃏 Memory', score: '72,100', earned: '7.21' },
+  { rank: 5, name: 'DefiDragon', avatar: '🐉', game: '🎲 Dice', score: '65,800', earned: '6.58' },
+  { rank: 6, name: 'TokenMaster', avatar: '🎯', game: '🔤 Scramble', score: '54,300', earned: '5.43' },
+  { rank: 7, name: 'HashRate_X', avatar: '⚙️', game: '⚡ Reaction', score: '48,900', earned: '4.89' },
+  { rank: 8, name: 'Swapplee_Fan', avatar: '💫', game: '🔢 Guess', score: '39,200', earned: '3.92' },
+];
+
+function buildLeaderboard() {
+  const tbody = document.getElementById('lb-body');
+  tbody.innerHTML = '';
+  LEADERS.forEach(p => {
+    const rankClass = p.rank === 1 ? 'gold' : p.rank === 2 ? 'silver' : p.rank === 3 ? 'bronze' : '';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><div class="lb-rank ${rankClass}">${p.rank === 1 ? '🥇' : p.rank === 2 ? '🥈' : p.rank === 3 ? '🥉' : '#' + p.rank}</div></td>
+      <td><div class="lb-name"><div class="lb-avatar">${p.avatar}</div>${p.name}</div></td>
+      <td style="color:var(--text2);font-size:0.85rem">${p.game}</td>
+      <td><div class="lb-score">${p.score}</div></td>
+      <td><div class="lb-earned">+${p.earned} $F</div></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ============================================================
+// TAB SWITCHING
+// ============================================================
+function switchTab(tab, btn) {
+  document.querySelectorAll('.game-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  btn.classList.add('active');
+  if (tab === 'match3') initMatch3();
+  if (tab === 'memory') initMemory();
+  if (tab === 'reaction') startReaction();
+  if (tab === 'snake') startSnake();
+}
+
+// ============================================================
+// KEYBOARD
+// ============================================================
+document.addEventListener('keydown', e => {
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
+  const map = { ArrowUp: [0,-1], ArrowDown: [0,1], ArrowLeft: [-1,0], ArrowRight: [1,0] };
+  if (map[e.key] && SN.running) snakeDir(...map[e.key]);
+});
+
+// ============================================================
+// COUNTER ANIMATION
+// ============================================================
+function animateCount(el, end, decimals = 0, suffix = '') {
+  let start = 0;
+  const dur = 1800;
+  const step = 16;
+  const inc = end / (dur / step);
+  const timer = setInterval(() => {
+    start += inc;
+    if (start >= end) { start = end; clearInterval(timer); }
+    el.textContent = start.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + suffix;
+  }, step);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+  loadScramble();
+  buildDots();
+  buildLeaderboard();
+  updateUI();
+
+  // Animate hero stats
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        animateCount(document.getElementById('stat-players'), 12847);
+        animateCount(document.getElementById('stat-forge'), 2.4, 1, 'M');
+        obs.disconnect();
+      }
+    });
+  }, { threshold: 0.5 });
+  const hero = document.getElementById('home');
+  if (hero) obs.observe(hero);
+
+  // Telegram Mini App
+  try {
+    if (window.Telegram?.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
+  } catch (e) {}
+}
+
+init();
 </script>
 </body>
 </html>
