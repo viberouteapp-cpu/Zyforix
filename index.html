@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>CryptoForge — Mine. Battle. Earn.</title>
-<!-- TELEGRAM & WEB3 LIBRARIES -->
+<!-- LIBRARIES -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://cdn.ethers.io/lib/ethers-5.2.umd.min.js" type="application/javascript"></script>
 
@@ -109,7 +109,7 @@ section{padding:70px 20px;}
 .action-btn.danger{background:linear-gradient(135deg,var(--red),#cc0000);color:#fff;}
 .action-btn.tg-btn{background:linear-gradient(135deg,#1a73e8,#0d47a1);color:#fff;}
 
-/* MINING AREA */
+/* MINING */
 .mining-area{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px;min-height:360px;display:flex;flex-direction:column;gap:14px;}
 .mine-visual{background:rgba(0,0,0,.35);border-radius:12px;height:200px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;cursor:pointer;user-select:none;border:1px solid rgba(245,200,66,.1);}
 .mine-bg{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(245,200,66,.12) 0%,transparent 70%);}
@@ -128,33 +128,142 @@ section{padding:70px 20px;}
 .float-score{position:absolute;font-family:var(--font-head);font-size:.9rem;color:var(--gold);font-weight:700;pointer-events:none;animation:floatUp .8s forwards;z-index:10;}
 @keyframes floatUp{0%{opacity:1;transform:translateY(0) scale(1);}100%{opacity:0;transform:translateY(-55px) scale(.7);}}
 
-/* MINI-GAMES SPECIFIC */
+/* MATCH-3 */
 .match3-board{display:grid;gap:4px;background:rgba(0,0,0,.3);border-radius:12px;padding:10px;}
 .m3-cell{aspect-ratio:1;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:clamp(1.1rem,3vw,1.6rem);cursor:pointer;transition:.12s;border:2px solid transparent;background:rgba(255,255,255,.05);user-select:none;}
-#snake-canvas{border-radius:12px;display:block;max-width:100%;touch-action:none;}
-.memory-grid{display:grid;gap:8px;margin:0 auto;}
-.mem-card{aspect-ratio:1;border-radius:10px;background:linear-gradient(135deg,var(--bg3),var(--bg2));border:2px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:clamp(1.2rem,3vw,1.8rem);transition:.3s;}
-.reaction-area{border-radius:16px;min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;cursor:pointer;}
-.puzzle-grid{display:grid;gap:6px;margin:0 auto;}
-.puzzle-tile{aspect-ratio:1;border-radius:9px;display:flex;align-items:center;justify-content:center;font-family:var(--font-head);cursor:pointer;transition:.12s;font-weight:700;border:1px solid var(--border);background:var(--bg2);}
+.m3-cell:hover{transform:scale(1.08);}
+.m3-cell.selected{border-color:var(--cyan);box-shadow:0 0 12px rgba(0,229,255,.6);background:rgba(0,229,255,.08);}
+.m3-cell.matched{animation:matchAnim .35s forwards;}
+@keyframes matchAnim{0%{transform:scale(1);}40%{transform:scale(1.3);}100%{transform:scale(0);opacity:0;}}
+.m3-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;}
 
-/* SHOP / WALLET */
+/* SNAKE GAME */
+#snake-canvas{border-radius:12px;display:block;max-width:100%;touch-action:none;}
+.snake-controls{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,52px);gap:6px;margin:12px auto 0;width:fit-content;}
+.snake-btn{background:var(--panel);border:1px solid var(--border);border-radius:8px;color:var(--cyan);font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;user-select:none;transition:.15s;width:52px;height:52px;}
+.snake-btn:active{background:rgba(0,229,255,.15);transform:scale(.92);}
+
+/* MEMORY GAME */
+.memory-grid{display:grid;gap:8px;margin:0 auto;}
+.mem-card{aspect-ratio:1;border-radius:10px;background:linear-gradient(135deg,var(--bg3),var(--bg2));border:2px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:clamp(1.2rem,3vw,1.8rem);transition:.3s;user-select:none;perspective:600px;}
+.mem-card.flipped,.mem-card.matched{background:linear-gradient(135deg,rgba(0,229,255,.1),rgba(245,200,66,.08));border-color:var(--cyan);}
+.mem-card.matched{border-color:var(--green);background:linear-gradient(135deg,rgba(0,255,157,.1),rgba(0,255,157,.05));animation:matchPop .4s ease;}
+@keyframes matchPop{0%{transform:scale(1);}50%{transform:scale(1.15);}100%{transform:scale(1);}}
+.mem-card.hidden{font-size:0;}
+
+/* REACTION GAME */
+.reaction-area{border-radius:16px;min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;cursor:pointer;transition:.3s;position:relative;overflow:hidden;}
+.reaction-area.waiting{background:rgba(255,68,68,.1);border:2px solid rgba(255,68,68,.3);}
+.reaction-area.ready{background:rgba(0,255,157,.15);border:2px solid var(--green);animation:readyPulse .15s ease;}
+@keyframes readyPulse{0%{transform:scale(1);}50%{transform:scale(1.01);}100%{transform:scale(1);}}
+.reaction-area.tooEarly{background:rgba(255,68,68,.2);border:2px solid var(--red);}
+.reaction-emoji{font-size:3.5rem;}
+.reaction-text{font-family:var(--font-head);font-size:1.1rem;font-weight:700;}
+.reaction-time{font-family:var(--font-head);font-size:2.5rem;font-weight:900;color:var(--gold);}
+
+/* WORD SCRAMBLE */
+.scramble-word{font-family:var(--font-head);font-size:clamp(1.5rem,5vw,2.5rem);font-weight:900;color:var(--cyan);letter-spacing:8px;text-align:center;margin:20px 0;text-shadow:0 0 20px rgba(0,229,255,.5);}
+.scramble-input{background:rgba(0,0,0,.4);border:2px solid var(--border);border-radius:10px;padding:12px 18px;color:var(--text);font-family:var(--font-head);font-size:1rem;text-align:center;width:100%;letter-spacing:4px;transition:.2s;}
+.scramble-input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 12px rgba(0,229,255,.2);}
+.scramble-hint{font-size:.78rem;color:var(--muted);text-align:center;margin-top:6px;}
+.scramble-letters{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0;}
+.scramble-letter{background:linear-gradient(135deg,var(--bg2),var(--bg3));border:1px solid var(--border);border-radius:8px;width:42px;height:42px;display:flex;align-items:center;justify-content:center;font-family:var(--font-head);font-size:1rem;color:var(--gold);cursor:pointer;transition:.2s;user-select:none;}
+.scramble-letter:hover{border-color:var(--cyan);transform:translateY(-3px);}
+.scramble-letter.used{opacity:.25;pointer-events:none;}
+
+/* DICE GAME */
+.dice-area{display:flex;justify-content:center;gap:20px;margin:20px 0;flex-wrap:wrap;}
+.dice{width:80px;height:80px;background:linear-gradient(135deg,#1a2540,#0c1628);border:2px solid var(--border);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:2.2rem;transition:.3s;cursor:default;user-select:none;}
+.dice.rolling{animation:diceRoll .4s ease;}
+@keyframes diceRoll{0%{transform:rotate(0);}25%{transform:rotate(15deg) scale(1.1);}50%{transform:rotate(-10deg);}75%{transform:rotate(5deg);}100%{transform:rotate(0) scale(1);}}
+.dice-faces{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0;}
+.dice-choice{background:var(--panel);border:2px solid var(--border);border-radius:8px;padding:10px 14px;font-family:var(--font-head);font-size:.78rem;cursor:pointer;transition:.2s;user-select:none;}
+.dice-choice:hover,.dice-choice.selected{border-color:var(--gold);color:var(--gold);background:rgba(245,200,66,.1);}
+.dice-history{font-family:var(--font-mono);font-size:.72rem;color:var(--muted);margin-top:10px;max-height:100px;overflow-y:auto;}
+.dice-hist-row{padding:2px 0;display:flex;justify-content:space-between;}
+.dice-hist-row.win{color:var(--green);}
+.dice-hist-row.lose{color:var(--red);}
+
+/* NUMBER GUESS */
+.guess-bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;}
+.guess-hint{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-family:var(--font-mono);font-size:.78rem;flex:1;min-width:100px;text-align:center;}
+.guess-hint.hot{border-color:var(--red);color:var(--red);}
+.guess-hint.warm{border-color:var(--orange);color:var(--orange);}
+.guess-hint.cold{border-color:var(--cyan);color:var(--cyan);}
+.guess-input{background:rgba(0,0,0,.4);border:2px solid var(--border);border-radius:10px;padding:12px;color:var(--gold);font-family:var(--font-head);font-size:1.2rem;text-align:center;width:100%;}
+.guess-input:focus{outline:none;border-color:var(--gold);}
+.guess-history-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:80px;overflow-y:auto;}
+.guess-item{font-family:var(--font-mono);font-size:.72rem;padding:3px 8px;border-radius:4px;background:var(--panel);border:1px solid var(--border);}
+.guess-item.guess-high{border-color:var(--red);color:var(--red);}
+.guess-item.guess-low{border-color:var(--cyan);color:var(--cyan);}
+
+/* TAP GAME */
+.tap-area{border-radius:16px;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;position:relative;overflow:hidden;background:rgba(0,0,0,.3);cursor:pointer;}
+.tap-target{width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,var(--gold) 0%,#e09000 70%);display:flex;align-items:center;justify-content:center;font-size:2.4rem;box-shadow:0 0 30px rgba(245,200,66,.5),0 0 60px rgba(245,200,66,.2);transition:transform .07s;user-select:none;}
+.tap-target:active,.tap-target.tapped{transform:scale(.86);}
+.tap-counter{font-family:var(--font-head);font-size:2rem;font-weight:900;color:var(--gold);}
+
+/* PUZZLE */
+.puzzle-grid{display:grid;gap:6px;margin:0 auto;}
+.puzzle-tile{aspect-ratio:1;border-radius:9px;display:flex;align-items:center;justify-content:center;font-family:var(--font-head);font-size:clamp(.9rem,2.5vw,1.2rem);cursor:pointer;transition:.12s;font-weight:700;border:1px solid var(--border);background:var(--bg2);}
+.puzzle-tile:hover{border-color:var(--cyan);}
+.puzzle-tile.empty{background:transparent;border-style:dashed;cursor:default;opacity:.3;}
+.puzzle-tile.correct{border-color:var(--green);color:var(--green);}
+
+/* SHOP / ARMORY */
 .shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;}
-.shop-item{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px;text-align:center;transition:.3s;}
+.shop-item{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px;text-align:center;transition:.3s;position:relative;}
+.shop-item:hover{border-color:var(--gold);transform:translateY(-3px);box-shadow:0 8px 28px rgba(245,200,66,.15);}
+.shop-img{font-size:2.4rem;margin-bottom:8px;}
+.shop-name{font-family:var(--font-head);font-size:.78rem;color:var(--gold);margin-bottom:4px;}
+.shop-desc{font-size:.7rem;color:var(--muted);margin-bottom:10px;line-height:1.5;}
+.shop-price{font-family:var(--font-mono);color:var(--cyan);font-size:.82rem;margin-bottom:10px;}
+.shop-price span{color:var(--gold);}
+.buy-btn{width:100%;background:linear-gradient(135deg,var(--gold),#e09000);color:#000;font-family:var(--font-head);font-weight:700;font-size:.65rem;border:none;border-radius:6px;padding:8px;cursor:pointer;transition:.2s;letter-spacing:1px;}
+.buy-btn:hover{transform:translateY(-2px);box-shadow:0 4px 16px rgba(245,200,66,.4);}
+.buy-btn.owned{background:var(--green);color:#000;}
+.rarity-badge{display:inline-block;font-size:.6rem;font-family:var(--font-mono);padding:2px 7px;border-radius:10px;margin-bottom:6px;}
+.rarity-common{background:rgba(122,132,153,.2);color:var(--muted);}
+.rarity-rare{background:rgba(0,229,255,.15);color:var(--cyan);}
+.rarity-epic{background:rgba(180,79,255,.15);color:var(--purple);}
+.rarity-legendary{background:rgba(245,200,66,.15);color:var(--gold);}
+
+/* WALLET */
 .wallet-section{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:14px;}
 .wallet-options{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px;}
-.wallet-opt{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px;cursor:pointer;transition:.2s;display:flex;align-items:center;gap:10px;}
+.wallet-opt{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px;cursor:pointer;transition:.2s;display:flex;align-items:center;gap:10px;font-size:.8rem;}
+.wallet-opt:hover{border-color:var(--cyan);background:rgba(0,229,255,.06);}
+.wallet-opt-icon{font-size:1.3rem;flex-shrink:0;}
 .withdraw-form{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
-.withdraw-input{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);flex:1;}
+.withdraw-input{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-family:var(--font-mono);font-size:.82rem;flex:1;min-width:120px;}
+.withdraw-input:focus{outline:none;border-color:var(--cyan);}
 
-/* FOOTER & HELPERS */
+/* FOOTER */
 footer{background:var(--bg2);border-top:1px solid var(--border);padding:50px 20px 24px;}
+.footer-inner{max-width:1100px;margin:0 auto;}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:36px;margin-bottom:36px;}
+.footer-brand{font-family:var(--font-head);font-size:1rem;color:var(--gold);margin-bottom:9px;}
+.footer-desc{font-size:.76rem;color:var(--muted);line-height:1.7;}
+.footer-col h5{font-family:var(--font-head);font-size:.68rem;color:var(--cyan);letter-spacing:2px;margin-bottom:12px;}
+.footer-links{list-style:none;display:flex;flex-direction:column;gap:7px;}
+.footer-links a{font-size:.76rem;color:var(--muted);text-decoration:none;transition:.2s;}
+.footer-links a:hover{color:var(--cyan);}
+.footer-bottom{border-top:1px solid var(--border);padding-top:18px;}
+.footer-legal{font-size:.68rem;color:var(--muted);}
+.footer-disclaimer{font-size:.63rem;color:rgba(122,132,153,.55);margin-top:7px;line-height:1.6;}
+
+/* TOASTS & MODALS */
 .toast{position:fixed;bottom:20px;right:16px;z-index:9999;display:flex;flex-direction:column;gap:7px;max-width:300px;}
-.toast-msg{background:var(--bg2);border:1px solid var(--green);color:var(--green);font-size:.75rem;padding:10px 16px;border-radius:8px;animation:toastIn .3s ease;}
+.toast-msg{background:var(--bg2);border:1px solid var(--green);color:var(--green);font-family:var(--font-mono);font-size:.75rem;padding:10px 16px;border-radius:8px;animation:toastIn .3s ease,toastOut .3s ease 2.7s forwards;word-break:break-word;}
+.toast-msg.warn{border-color:var(--orange);color:var(--orange);}
+.toast-msg.err{border-color:var(--red);color:var(--red);}
 @keyframes toastIn{from{opacity:0;transform:translateX(40px);}to{opacity:1;transform:translateX(0);}}
+@keyframes toastOut{to{opacity:0;transform:translateX(40px);}}
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:2000;display:none;align-items:center;justify-content:center;padding:16px;}
 .modal-overlay.open{display:flex;}
-.modal{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:28px;max-width:440px;width:100%;}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:28px;max-width:440px;width:100%;max-height:90vh;overflow-y:auto;position:relative;}
+.modal-close{position:absolute;top:14px;right:14px;background:none;border:none;color:var(--muted);font-size:1.1rem;cursor:pointer;padding:4px;}
+.modal-title{font-family:var(--font-head);font-size:.95rem;color:var(--gold);margin-bottom:14px;}
 </style>
 </head>
 <body>
@@ -163,9 +272,9 @@ footer{background:var(--bg2);border-top:1px solid var(--border);padding:50px 20p
 <nav id="main-nav">
   <div class="nav-logo" onclick="scrollToSection('home')">CRYPTO<span>FORGE</span></div>
   <div class="nav-links" id="nav-links">
-    <a href="#about">About</a>
-    <a href="#tokenomics">Tokenomics</a>
-    <a href="#game-section">Play</a>
+    <a href="#" onclick="scrollToSection('about');return false;">About</a>
+    <a href="#" onclick="scrollToSection('game-section');return false;">Play</a>
+    <a href="#" onclick="scrollToSection('telegram');return false;">Telegram</a>
   </div>
   <div class="nav-right">
     <a class="nav-tg" href="https://t.me/CryptoForgeGameBot" target="_blank">🤖 Bot</a>
@@ -178,11 +287,7 @@ footer{background:var(--bg2);border-top:1px solid var(--border);padding:50px 20p
   <div class="hero-grid"></div>
   <div class="badge">🔥 LIVE ON POLYGON · AUDITED · EARN REAL $FORGE</div>
   <h1 class="hero-title">Mine. Battle.<br>Earn Real Crypto.</h1>
-  <p class="hero-sub">CryptoForge is a play-to-earn game where every mini-game earns real tokens. Withdraw on-chain to your wallet instantly.</p>
-  <div class="hero-btns">
-    <button class="btn-primary" onclick="scrollToSection('game-section')">⚡ Play Free Now</button>
-    <button class="btn-secondary" onclick="connectWallet()">🦊 Connect Wallet</button>
-  </div>
+  <p class="hero-sub">Every tap and match in CryptoForge earns real $FORGE tokens. 8 mini-games available on Web & Telegram.</p>
 </section>
 
 <!-- GAME SECTION -->
@@ -190,47 +295,91 @@ footer{background:var(--bg2);border-top:1px solid var(--border);padding:50px 20p
   <div class="section-inner">
     <div class="game-tabs" id="game-tabs">
       <button class="tab-btn active" onclick="switchTab('mining',this)">⛏️ Mining</button>
+      <button class="tab-btn" onclick="switchTab('match3',this)">💎 Match-3</button>
+      <button class="tab-btn" onclick="switchTab('snake',this)">🐍 Snake</button>
+      <button class="tab-btn" onclick="switchTab('memory',this)">🃏 Memory</button>
+      <button class="tab-btn" onclick="switchTab('reaction',this)">⚡ Reaction</button>
+      <button class="tab-btn" onclick="switchTab('scramble',this)">🔤 Scramble</button>
+      <button class="tab-btn" onclick="switchTab('dice',this)">🎲 Dice</button>
+      <button class="tab-btn" onclick="switchTab('numguess',this)">🔢 Number</button>
+      <button class="tab-btn" onclick="switchTab('puzzle',this)">🧩 Puzzle</button>
       <button class="tab-btn" onclick="switchTab('wallet',this)">💳 Wallet</button>
-      <button class="tab-btn" onclick="switchTab('shop',this)">🛒 Shop</button>
-      <button class="tab-btn" onclick="switchTab('leaderboard',this)">🏆 Ranks</button>
     </div>
 
     <!-- MINING PANEL -->
     <div class="game-panel active" id="tab-mining">
-      <div class="game-layout">
-        <div class="game-sidebar">
-          <div class="sidebar-card">
-            <div class="sidebar-title">Balance</div>
-            <div class="balance-val" id="balance">0.0000</div>
-            <div class="balance-sub">$FORGE</div>
-          </div>
-          <button class="action-btn" id="session-btn" onclick="toggleSession()">▶ Start Session</button>
+        <div class="game-layout">
+            <div class="game-sidebar">
+                <div class="sidebar-card">
+                    <div class="sidebar-title">Balance</div>
+                    <div class="balance-val" id="balance">0.0000</div>
+                    <div class="balance-sub">$FORGE</div>
+                </div>
+                <button class="action-btn" id="session-btn" onclick="toggleSession()">▶ Start Session</button>
+            </div>
+            <div class="mining-area">
+                <div class="mine-visual" onclick="tapRock(event)">
+                    <div class="mine-rock" id="mine-rock">🪨</div>
+                    <div class="mine-label" id="mine-label">🔒 Start session to mine</div>
+                    <div class="mine-sparks" id="sparks"></div>
+                </div>
+                <div class="mining-stats">
+                    <div class="mine-stat"><div class="mine-stat-val" id="total-mined">0.0000</div><div class="mine-stat-lab">Total</div></div>
+                    <div class="mine-stat"><div class="mine-stat-val" id="energy">100</div><div class="mine-stat-lab">Energy</div></div>
+                </div>
+            </div>
         </div>
+    </div>
+
+    <!-- MATCH-3 -->
+    <div class="game-panel" id="tab-match3">
         <div class="mining-area">
-          <div class="mine-visual" id="mine-visual" onclick="tapRock(event)">
-            <div class="mine-rock" id="mine-rock">🪨</div>
-            <div class="mine-label" id="mine-label">🔒 Start session to mine</div>
-          </div>
-          <div class="mining-stats">
-            <div class="mine-stat"><div class="mine-stat-val" id="total-mined">0.0000</div><div class="mine-stat-lab">Total</div></div>
-            <div class="mine-stat"><div class="mine-stat-val" id="energy">100</div><div class="mine-stat-lab">Energy</div></div>
-          </div>
+            <div class="m3-header">
+                <div id="m3-score">Score: 0</div>
+                <div id="m3-timer" style="color:var(--cyan)">60s</div>
+                <div id="m3-earned">Earned: 0</div>
+            </div>
+            <div class="match3-board" id="m3-board" style="grid-template-columns:repeat(7,1fr);"></div>
+            <button class="action-btn" onclick="initMatch3()">🔄 New Game</button>
         </div>
-      </div>
+    </div>
+
+    <!-- SNAKE -->
+    <div class="game-panel" id="tab-snake">
+        <div class="mining-area" style="align-items:center;">
+            <canvas id="snake-canvas" width="320" height="320"></canvas>
+            <div class="snake-controls">
+                <button class="snake-btn" onclick="snakeDir(0,-1)">▲</button>
+                <div style="display:flex; gap:10px;">
+                    <button class="snake-btn" onclick="snakeDir(-1,0)">◀</button>
+                    <button class="snake-btn" onclick="snakeDir(0,1)">▼</button>
+                    <button class="snake-btn" onclick="snakeDir(1,0)">▶</button>
+                </div>
+            </div>
+            <button class="action-btn" onclick="startSnake()">▶ Start Snake</button>
+        </div>
+    </div>
+
+    <!-- MEMORY -->
+    <div class="game-panel" id="tab-memory">
+        <div class="mining-area">
+            <div id="mem-status">Find the pairs!</div>
+            <div class="memory-grid" id="mem-board" style="grid-template-columns:repeat(4,1fr); max-width:340px;"></div>
+            <button class="action-btn" onclick="initMemory()">🔄 Reset</button>
+        </div>
     </div>
 
     <!-- WALLET PANEL -->
     <div class="game-panel" id="tab-wallet">
       <div class="wallet-section">
         <div id="wallet-not-connected">
-            <h3>Connect your MetaMask</h3>
-            <button class="action-btn" onclick="connectWallet()">Connect Wallet</button>
+            <button class="action-btn" onclick="connectWallet()">🦊 Connect MetaMask</button>
         </div>
         <div id="wallet-connected-view" style="display:none;">
-            <p>Connected: <span id="connected-addr" style="color:var(--cyan)">0x...</span></p>
+            <p>Wallet: <span id="connected-addr" style="color:var(--cyan)">0x...</span></p>
             <div class="withdraw-form">
                 <input type="number" class="withdraw-input" id="withdraw-amount" placeholder="Amount FORGE">
-                <button class="action-btn" onclick="withdrawTokens()">Withdraw to Polygon</button>
+                <button class="action-btn" onclick="withdrawTokens()">Withdraw to Polygon Amoy</button>
             </div>
         </div>
       </div>
@@ -242,140 +391,146 @@ footer{background:var(--bg2);border-top:1px solid var(--border);padding:50px 20p
 
 <!-- SCRIPTS -->
 <script>
-// --- CONFIGURATION ---
+// --- ⚙️ PRODUCTION CONFIGURATION ---
 const REWARDS_CONTRACT_ADDR = "0xF7e080353c5553655F5589e477610191834e0803";
-// REPLACE THIS WITH YOUR RENDER URL
-const API_URL = "https://your-api-link.onrender.com"; 
+const API_URL = "https://cryptoforge-backend.onrender.com"; // <--- CHANGE TO YOUR RENDER URL
 
 const S = {
-  balance: 0,
-  totalMined: 0,
-  energy: 100,
-  sessionActive: false,
-  walletConnected: false,
-  walletAddress: ''
+  balance:0, totalMined:0, energy:100, sessionActive:false,
+  walletConnected:false, walletAddress:'', tgId:0,
+  m3Score:0, m3Running:false,
+  memFlips:0, memMatches:new Set()
 };
 
-// --- WALLET LOGIC ---
+// --- 🔐 AUTH & WALLET ---
 async function connectWallet() {
     if (window.ethereum) {
         try {
             const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
             S.walletAddress = accounts[0];
             S.walletConnected = true;
-            
             document.getElementById('wallet-not-connected').style.display = 'none';
             document.getElementById('wallet-connected-view').style.display = 'block';
-            document.getElementById('connected-addr').textContent = S.walletAddress.slice(0,6) + "..." + S.walletAddress.slice(-4);
-            
+            document.getElementById('connected-addr').textContent = S.walletAddress.slice(0,6)+"...";
             toast("Wallet Connected!");
-        } catch (err) {
-            toast("Connection rejected", "err");
-        }
-    } else {
-        toast("MetaMask not found!", "warn");
-    }
+        } catch (e) { toast("Failed to connect", "err"); }
+    } else { toast("Install MetaMask!", "warn"); }
 }
 
 async function withdrawTokens() {
-    const amount = document.getElementById('withdraw-amount').value;
-    if (!S.walletConnected) { toast('Connect wallet first!', 'warn'); return; }
-    if (!amount || parseFloat(amount) <= 0) { toast('Enter a valid amount', 'warn'); return; }
-
-    toast("⏳ Requesting signature from server...");
-
+    const amt = document.getElementById('withdraw-amount').value;
+    if (!S.walletConnected) return toast("Connect Wallet!", "err");
+    toast("⏳ Signing...");
     try {
-        // 1. Get Signature from Render Backend
-        const response = await fetch(`${API_URL}/api/sign-claim`, {
+        const res = await fetch(`${API_URL}/api/sign-claim`, {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({
-                user_wallet: S.walletAddress,
-                amount: parseFloat(amount),
-                user_id: window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 12345 // Fallback for testing
-            })
+            body: JSON.stringify({ user_wallet: S.walletAddress, amount: parseFloat(amt), user_id: window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 12345 })
         });
-        
-        const data = await response.json();
-        if (data.detail) throw new Error(data.detail);
-
-        // 2. Talk to Blockchain
+        const data = await res.json();
         const provider = new ethers.providers.Web3Provider(window.ethereum);
         const signer = provider.getSigner();
-        
-        const rewardsAbi = [
-            "function claimReward(uint256 amount, bytes memory signature) public"
-        ];
-        
-        const rewardsContract = new ethers.Contract(REWARDS_CONTRACT_ADDR, rewardsAbi, signer);
-
-        toast("🦊 Please confirm in MetaMask...");
-        const tx = await rewardsContract.claimReward(data.amount_wei, data.signature);
-        
-        toast("⛓️ Transaction sent to Polygon...");
+        const contract = new ethers.Contract(REWARDS_CONTRACT_ADDR, ["function claimReward(uint256 amount, bytes memory signature) public"], signer);
+        const tx = await contract.claimReward(data.amount_wei, data.signature);
         await tx.wait();
-        
-        toast("✅ Success! Check your wallet.");
-        S.balance -= parseFloat(amount);
+        toast("✅ Sent!");
+        S.balance -= parseFloat(amt);
         updateUI();
-        
-    } catch (err) {
-        console.error(err);
-        toast("Error: " + (err.data?.message || err.message), "err");
-    }
+    } catch (e) { toast("Error: " + e.message, "err"); }
 }
 
-// --- GAME LOGIC ---
-function updateUI() {
+// --- ⛏️ MINING LOGIC ---
+function toggleSession() {
+    S.sessionActive = !S.sessionActive;
+    document.getElementById('session-btn').textContent = S.sessionActive ? "⏹ Stop" : "▶ Start";
+    document.getElementById('mine-label').style.display = S.sessionActive ? "none" : "block";
+}
+
+function tapRock(e) {
+    if(!S.sessionActive) return;
+    if(S.energy < 1) return toast("Out of energy!");
+    S.balance += 0.0001; S.totalMined += 0.0001; S.energy -= 1;
+    document.getElementById('mine-rock').style.transform = 'scale(0.8)';
+    setTimeout(()=>document.getElementById('mine-rock').style.transform='scale(1)',100);
+    updateUI();
+}
+
+// --- 💎 MATCH-3 LOGIC ---
+const GEM=['💎','🔵','🟡','🔴','🟢','🟣'];
+let m3Board=[];
+function initMatch3(){
+    const b=document.getElementById('m3-board'); b.innerHTML='';
+    m3Board=Array.from({length:49},()=>GEM[Math.floor(Math.random()*GEM.length)]);
+    m3Board.forEach((g,i)=>{
+        const c=document.createElement('div'); c.className='m3-cell'; c.textContent=g;
+        c.onclick=()=>{ S.balance+=0.0005; toast("+0.0005 FORGE"); updateUI(); };
+        b.appendChild(c);
+    });
+}
+
+// --- 🐍 SNAKE LOGIC ---
+let snakeCtx, snakeGame={running:false, snake:[], dir:{x:1,y:0}};
+function startSnake(){
+    const cv=document.getElementById('snake-canvas'); snakeCtx=cv.getContext('2d');
+    snakeGame.running=true;
+    snakeGame.snake=[{x:5,y:5},{x:4,y:5}];
+    setInterval(snakeTick, 150);
+}
+function snakeTick(){
+    if(!snakeGame.running) return;
+    const head = {x: snakeGame.snake[0].x + snakeGame.dir.x, y: snakeGame.snake[0].y + snakeGame.dir.y};
+    snakeGame.snake.unshift(head); snakeGame.snake.pop();
+    snakeCtx.fillStyle='#000'; snakeCtx.fillRect(0,0,320,320);
+    snakeCtx.fillStyle='var(--gold)';
+    snakeGame.snake.forEach(s=>snakeCtx.fillRect(s.x*20, s.y*20, 18, 18));
+}
+function snakeDir(x,y){ snakeGame.dir={x,y}; }
+
+// --- 🃏 MEMORY LOGIC ---
+const icons=['₿','Ξ','💎','🚀','🛡️','⛏️','🪙','🔗'];
+let memBoard=[], flipped=[];
+function initMemory(){
+    const b=document.getElementById('mem-board'); b.innerHTML='';
+    memBoard=[...icons,...icons].sort(()=>Math.random()-0.5);
+    memBoard.forEach((ic,i)=>{
+        const c=document.createElement('div'); c.className='mem-card'; c.textContent='❓';
+        c.onclick=()=>{ 
+            c.textContent=ic; 
+            flipped.push({ic,c});
+            if(flipped.length===2){
+                if(flipped[0].ic===flipped[1].ic){ S.balance+=0.001; updateUI(); toast("Match!"); }
+                else { const f=[...flipped]; setTimeout(()=>{ f[0].c.textContent='❓'; f[1].c.textContent='❓'; },500); }
+                flipped=[];
+            }
+        };
+        b.appendChild(c);
+    });
+}
+
+// --- 🛠 HELPERS ---
+function switchTab(tab, btn) {
+    document.querySelectorAll('.game-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-'+tab).classList.add('active');
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if(tab==='match3') initMatch3();
+    if(tab==='memory') initMemory();
+}
+
+function updateUI(){
     document.getElementById('balance').textContent = S.balance.toFixed(4);
     document.getElementById('total-mined').textContent = S.totalMined.toFixed(4);
     document.getElementById('energy').textContent = Math.floor(S.energy);
 }
 
-function toggleSession() {
-    S.sessionActive = !S.sessionActive;
-    document.getElementById('session-btn').textContent = S.sessionActive ? "⏹ End Session" : "▶ Start Session";
-    document.getElementById('mine-label').style.display = S.sessionActive ? "none" : "block";
-    toast(S.sessionActive ? "Mining Started!" : "Mining Stopped");
+function toast(msg, type='') {
+    const c=document.getElementById('toast-container');
+    const t=document.createElement('div'); t.className=`toast-msg ${type}`;
+    t.textContent=msg; c.appendChild(t); setTimeout(()=>t.remove(),3000);
 }
 
-function tapRock(e) {
-    if (!S.sessionActive) return;
-    if (S.energy < 1) { toast("No Energy!", "warn"); return; }
-    
-    S.balance += 0.0001;
-    S.totalMined += 0.0001;
-    S.energy -= 1;
-    
-    // Visual effects
-    const rock = document.getElementById('mine-rock');
-    rock.style.transform = 'scale(0.9)';
-    setTimeout(() => rock.style.transform = 'scale(1)', 100);
-    
-    updateUI();
-}
+function scrollToSection(id){ document.getElementById(id).scrollIntoView({behavior:'smooth'}); }
 
-function switchTab(tab, btn) {
-    document.querySelectorAll('.game-panel').forEach(p => p.classList.remove('active'));
-    document.getElementById('tab-' + tab).classList.add('active');
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-}
-
-function toast(msg, type = '') {
-    const c = document.getElementById('toast-container');
-    const t = document.createElement('div');
-    t.className = 'toast-msg ' + type;
-    t.textContent = msg;
-    c.appendChild(t);
-    setTimeout(() => t.remove(), 3000);
-}
-
-function scrollToSection(id) {
-    document.getElementById(id).scrollIntoView({behavior: 'smooth'});
-}
-
-// Init
 window.Telegram.WebApp.ready();
 updateUI();
 </script>
