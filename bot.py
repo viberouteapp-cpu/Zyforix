@@ -1,9 +1,8 @@
-import logging
-import random
 import os
 import time
+import random
 import threading
-import json
+import logging
 import requests
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from datetime import datetime, timedelta
@@ -21,17 +20,15 @@ from psycopg2.extras import RealDictCursor
 
 load_dotenv()
 
-# ── CONFIG ─────────────────────────────────────────────────────
-BOT_TOKEN = os.getenv("BOT_TOKEN")                     # set in .env
-DATABASE_URL = os.getenv("DATABASE_URL")               # PostgreSQL
-BACKEND_SIGN_URL = os.getenv("BACKEND_SIGN_URL")       # e.g. https://cryptoforge-backend.onrender.com/api/sign-claim
-FORGE_REWARDS_ADDR = "0xF7e080353c5553655F5589e477610191834e0803"
-
+# ======================== CONFIG =========================
+BOT_TOKEN = os.getenv("BOT_TOKEN")                     # Required
+DATABASE_URL = os.getenv("DATABASE_URL")               # Required (PostgreSQL)
+BACKEND_SIGN_URL = os.getenv("BACKEND_SIGN_URL")       # Your signer backend, e.g. https://cryptoforge-backend.onrender.com/api/sign-claim
 WEBAPP_URL = "https://cryptoforge.onrender.com"
 REFERRAL_PERCENT = 0.05
 MAX_REFERRALS = 50
 
-# Mining constants
+# Mining & game constants
 MINING_DURATION = 3600          # 1 hour session max length
 ENERGY_CAP = 100
 ENERGY_REGEN_RATE = 0.1         # per second
@@ -53,7 +50,7 @@ SHOP_ITEMS = {
 AIRDROP_COSTS = {"spin": 0.01, "wave": 0.005, "champion": 0, "tester": 0}
 AIRDROP_REWARDS = {"spin": (0.002, 0.1), "wave": 0.008, "tester": 0.02}
 
-# Logging
+# ======================== LOGGING =========================
 logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     level=logging.INFO
@@ -61,8 +58,7 @@ logging.basicConfig(
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
 
-
-# ── HEALTH CHECK SERVER (Render) ──────────────────────────────
+# ======================== HEALTH SERVER =========================
 class HealthHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
@@ -75,8 +71,7 @@ def run_health_server():
     server = HTTPServer(("0.0.0.0", port), HealthHandler)
     server.serve_forever()
 
-
-# ── DATABASE HELPERS (extended schema) ────────────────────────
+# ======================== DATABASE (no external db.py) =========================
 def get_db_connection():
     return psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
 
@@ -152,7 +147,6 @@ def get_user(user_id, username=None):
             cur.execute("SELECT * FROM users WHERE user_id = %s", (user_id,))
             user = cur.fetchone()
             if not user:
-                # create new user
                 ref_code = f"FORGE-{user_id}{random.randint(1000,9999)}"
                 cur.execute("""
                     INSERT INTO users (user_id, username, referral_code)
@@ -268,7 +262,7 @@ def apply_referral(new_user_id, ref_code):
                 return ref["user_id"]
     return None
 
-# ── KEYBOARDS ──────────────────────────────────────────────────
+# ======================== KEYBOARDS =========================
 def main_keyboard(user):
     return InlineKeyboardMarkup([
         [InlineKeyboardButton("⛏️ Mine FORGE", callback_data="mine"),
@@ -279,6 +273,7 @@ def main_keyboard(user):
          InlineKeyboardButton("👥 Referral", callback_data="referral")],
         [InlineKeyboardButton("🏆 Leaderboard", callback_data="leaderboard"),
          InlineKeyboardButton("🪂 Airdrop", callback_data="airdrop")],
+        [InlineKeyboardButton("💸 Withdraw", callback_data="withdraw")],
         [InlineKeyboardButton("🌐 Open Web Game", web_app=WebAppInfo(url=WEBAPP_URL))],
     ])
 
@@ -296,16 +291,13 @@ def games_keyboard():
 def back_keyboard():
     return InlineKeyboardMarkup([[InlineKeyboardButton("« Main Menu", callback_data="menu")]])
 
-
-# ── COMMANDS ──────────────────────────────────────────────────
+# ======================== COMMAND HANDLERS =========================
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     u = get_user(user.id, user.username)
-    ref_code = None
-    if context.args:
-        ref_code = context.args[0]
+    ref_code = context.args[0] if context.args else None
+    if ref_code:
         apply_referral(user.id, ref_code)
-
     text = f"""
 ⚒️ *Welcome to CryptoForge, {user.first_name}!*
 
@@ -369,14 +361,12 @@ async def tap_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not u["session_active"]:
         await update.message.reply_text("Start a mining session first: /mine")
         return
-    # update energy first
     update_energy(user_id)
     if not consume_energy(user_id, 1):
         await update.message.reply_text("⚡ Out of energy! Wait for regen or buy an energy refill in Shop.")
         return
     mult = get_mining_multiplier(user_id)
     reward = BASE_MINE_RATE * mult
-    # apply multiplier from shop if any
     shop = get_shop(user_id)
     if shop["multiplier_actions_left"] > 0:
         reward *= 1.5
@@ -385,7 +375,6 @@ async def tap_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 cur.execute("UPDATE user_shop SET multiplier_actions_left = multiplier_actions_left - 1 WHERE user_id = %s", (user_id,))
             conn.commit()
     update_balance(user_id, reward, "tap")
-    # XP gain (5 per tap) multiplied by XP boost
     xp_boost = 2 if shop["xp_boost_until"] and datetime.utcnow() < shop["xp_boost_until"] else 1
     new_level, new_xp = add_xp(user_id, 5 * xp_boost)
     await update.message.reply_text(f"⛏️ *Mined!* +{reward:.6f} FORGE | +{5*xp_boost} XP\nEnergy left: {u['energy']-1:.1f}", parse_mode="Markdown")
@@ -445,7 +434,6 @@ async def buy_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except ValueError:
         await update.message.reply_text("❌ Insufficient balance")
         return
-    # apply purchase
     if item == "autominer":
         with get_db_connection() as conn:
             with conn.cursor() as cur:
@@ -491,7 +479,6 @@ async def buy_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         elif roll < 0.65:
             reward = 0.005
             msg = "🎁 Small reward"
-            # also give a shield
             with get_db_connection() as conn:
                 with conn.cursor() as cur:
                     cur.execute("UPDATE user_shop SET shield = shield + 1 WHERE user_id = %s", (user_id,))
@@ -507,7 +494,6 @@ async def buy_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
             update_balance(user_id, reward, "mystery")
         await update.message.reply_text(f"{msg} {f'+{reward:.4f} FORGE' if reward>0 else ''}")
     else:
-        # should not happen
         await update.message.reply_text("Error processing purchase.")
 
 async def airdrop_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -527,7 +513,6 @@ async def do_airdrop(update: Update, context: ContextTypes.DEFAULT_TYPE, airdrop
         await update.message.reply_text("Invalid airdrop. Use spin, wave, tester, champion")
         return
     cost = AIRDROP_COSTS[airdrop_type]
-    # check cooldown
     with get_db_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT last_claim FROM airdrop_cooldowns WHERE user_id = %s AND airdrop_type = %s", (user_id, airdrop_type))
@@ -536,7 +521,6 @@ async def do_airdrop(update: Update, context: ContextTypes.DEFAULT_TYPE, airdrop
                 await update.message.reply_text("⏰ This airdrop already claimed today!")
                 return
     if airdrop_type == "tester":
-        # check if already claimed
         with get_db_connection() as conn:
             with conn.cursor() as cur:
                 cur.execute("SELECT 1 FROM airdrop_cooldowns WHERE user_id = %s AND airdrop_type = 'tester'", (user_id,))
@@ -561,9 +545,8 @@ async def do_airdrop(update: Update, context: ContextTypes.DEFAULT_TYPE, airdrop
         reward = 0.02
         update_balance(user_id, reward, "airdrop_tester")
         msg = "🧪 Tester badge claimed! +0.02 FORGE"
-    else:  # champion – just info
+    else:
         msg = "🏆 Champion drop: Top 10 at weekly snapshot share 50 FORGE. Your participation is logged."
-    # record cooldown
     with get_db_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("INSERT INTO airdrop_cooldowns (user_id, airdrop_type, last_claim) VALUES (%s, %s, %s) ON CONFLICT (user_id, airdrop_type) DO UPDATE SET last_claim = EXCLUDED.last_claim",
@@ -626,13 +609,11 @@ async def withdraw_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not BACKEND_SIGN_URL:
         await update.message.reply_text("Withdrawal service not configured.")
         return
-    # deduct balance first (atomic)
     try:
         deduct_balance(user_id, amount)
     except ValueError:
         await update.message.reply_text("Balance changed, please try again")
         return
-    # ask backend for signature
     try:
         payload = {
             "user_wallet": u.get("wallet_address") or "",
@@ -644,8 +625,6 @@ async def withdraw_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if resp.status_code != 200:
             raise Exception(f"Backend error {resp.status_code}")
         data = resp.json()
-        # In a real bot you'd forward the signature to the user's MetaMask.
-        # Since Telegram can't sign, we send them a link to the web app with pre‑filled tx.
         web_withdraw_url = f"{WEBAPP_URL}?withdraw={amount}&sig={data['signature']}&amount_wei={data['amount_wei']}"
         await update.message.reply_text(
             f"✅ Withdrawal of {amount:.6f} FORGE initiated. "
@@ -654,11 +633,10 @@ async def withdraw_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
     except Exception as e:
         logger.error(f"Withdraw signature error: {e}")
-        # refund balance
         update_balance(user_id, amount, "withdraw_refund")
         await update.message.reply_text("❌ Withdrawal service temporarily unavailable. Balance restored.")
 
-# ── MINI GAMES (Telegram versions) ────────────────────────────
+# ======================== TELEGRAM MINI-GAMES =========================
 async def game_tap(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
     taps = random.randint(50,200)
@@ -758,7 +736,7 @@ async def unscramble_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         text = f"❌ Wrong! It was {word}"
     await update.message.reply_text(text, reply_markup=back_keyboard())
 
-# ── CALLBACK HANDLER ──────────────────────────────────────────
+# ======================== CALLBACK HANDLER =========================
 async def callback_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
@@ -800,7 +778,7 @@ async def callback_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         elif data == "game_scramble":
             await game_scramble(update, context)
 
-# ── MAIN ──────────────────────────────────────────────────────
+# ======================== MAIN =========================
 def main():
     threading.Thread(target=run_health_server, daemon=True).start()
     init_db()
@@ -819,8 +797,8 @@ def main():
     app.add_handler(CommandHandler("guess", guess_cmd))
     app.add_handler(CommandHandler("unscramble", unscramble_cmd))
     app.add_handler(CallbackQueryHandler(callback_handler))
-    # handlers for direct messages from inline buttons
     app.add_handler(MessageHandler(filters.Regex("^/tap$"), tap_cmd))
+    logger.info("🤖 CryptoForge Bot is running...")
     app.run_polling(drop_pending_updates=True)
 
 if __name__ == "__main__":
