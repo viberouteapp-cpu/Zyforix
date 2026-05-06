@@ -24,6 +24,14 @@ load_dotenv()
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 DATABASE_URL = os.getenv("DATABASE_URL")
 BACKEND_SIGN_URL = os.getenv("BACKEND_SIGN_URL")
+
+# --- Startup validation: fail fast with a clear message ---
+_missing = [k for k, v in {"BOT_TOKEN": BOT_TOKEN, "DATABASE_URL": DATABASE_URL}.items() if not v]
+if _missing:
+    raise EnvironmentError(
+        f"Missing required environment variable(s): {', '.join(_missing)}\n"
+        "Set them in Render → your service → Environment tab."
+    )
 WEBAPP_URL = "https://cryptoforge.onrender.com"
 REFERRAL_PERCENT = 0.05
 MAX_REFERRALS = 50
