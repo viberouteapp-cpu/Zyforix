@@ -1,5 +1,5 @@
 # Inside server.py
-from database import get_db
+from db import get_db
 
 @app.post("/api/sign-claim")
 async def sign_claim(request: ClaimRequest):
