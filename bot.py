@@ -32,7 +32,7 @@ if _missing:
         f"Missing required environment variable(s): {', '.join(_missing)}\n"
         "Set them in Render → your service → Environment tab."
     )
-WEBAPP_URL = "https://cryptoforge.onrender.com"
+WEBAPP_URL = "https://Zyforix.onrender.com"
 REFERRAL_PERCENT = 0.05
 MAX_REFERRALS = 50
 
@@ -336,7 +336,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if ref_code:
         apply_referral(user.id, ref_code)
     text = f"""
-⚒️ *Welcome to CryptoForge, {user.first_name}!*
+⚒️ *Welcome to Zyforix, {user.first_name}!*
 
 Mine. Battle. Earn Real Crypto.
 
@@ -356,7 +356,7 @@ async def balance_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
     u = get_user(user_id)
     text = f"""
-💰 *Your CryptoForge Balance*
+💰 *Your Zyforix Balance*
 
 ├ 💎 Balance: `{u['balance']:.6f} FORGE`
 ├ ⛏️ Total Mined: `{u['total_mined']:.6f} FORGE`
@@ -870,7 +870,7 @@ def main():
     app.add_handler(CommandHandler("guess", guess_cmd))
     app.add_handler(CommandHandler("unscramble", unscramble_cmd))
     app.add_handler(CallbackQueryHandler(callback_handler))
-    logger.info("🤖 CryptoForge Bot is running...")
+    logger.info("🤖 Zyforix Bot is running...")
     app.run_polling(drop_pending_updates=True)
 
 if __name__ == "__main__":
