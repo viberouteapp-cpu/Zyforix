@@ -32,7 +32,7 @@ if _missing:
         f"Missing required environment variable(s): {', '.join(_missing)}\n"
         "Set them in Render → your service → Environment tab."
     )
-WEBAPP_URL = "https://Zyforix.onrender.com"
+WEBAPP_URL = "https://cryptoforge.onrender.com"
 REFERRAL_PERCENT = 0.05
 MAX_REFERRALS = 50
 
