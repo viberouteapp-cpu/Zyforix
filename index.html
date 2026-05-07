@@ -1251,7 +1251,7 @@ const S={
 // ============================================================
 // CONSTANTS — single declarations (FIX #1: removed duplicate API_URL)
 // ============================================================
-const API_URL = 'https://zyforix-backend.onrender.com';
+const API_URL = 'https://zyforix-bot.onrender.com';
 const FORGE_REWARDS_ADDR = '0xF7e080353c5553655F5589e477610191834e0803';
 const FORGE_ABI = ['function claimReward(uint256 amount, bytes memory signature) public'];
 const AMOY_CHAIN_ID = '0x13882';
@@ -1291,7 +1291,17 @@ async function loadUserFromDB() {
     S.shop.autominer = data.shop?.autominer || 0;
     S.shop.shield    = data.shop?.shield   || 0;
     S.multLeft       = data.shop?.multiplier_actions_left || 0;
-    if (data.shop?.xp_boost_active) S.xpBoostUntil = Date.now() + 60000;
+    // xp_boost_until is an ISO string from backend
+if (data.shop?.xp_boost_until) {
+    const expiry = new Date(data.shop.xp_boost_until);
+    if (expiry > new Date()) {
+        S.xpBoostUntil = expiry.getTime();
+    } else {
+        S.xpBoostUntil = 0;
+    }
+} else {
+    S.xpBoostUntil = 0;
+}
     if (data.wallet_address) {
       TG_WALLET = data.wallet_address;
       S.walletAddress   = data.wallet_address;
@@ -1395,7 +1405,19 @@ function fmt(n,d=4){return parseFloat(n).toFixed(d);}
 
 // ── earn() — local state + async DB persist ───────────────────
 function earn(amount, label, xp=10) {
-  if(S.multLeft>0){amount*=1.5;S.multLeft--;updateShopUI();}
+  if(S.multLeft > 0){
+    amount *= 1.5;
+    S.multLeft--;
+    updateShopUI();
+    // Tell backend to decrement multiplier counter
+    if(TG_USER_ID){
+        fetch(`${API_URL}/api/use-multiplier`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ user_id: TG_USER_ID })
+        }).catch(e => console.warn('Multiplier sync failed', e));
+    }
+}
   const xpM=Date.now()<S.xpBoostUntil?2:1;
   S.balance+=amount;S.xp+=xp*xpM;
   checkLevelUp();updateUI();
