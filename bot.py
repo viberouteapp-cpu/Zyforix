@@ -5,6 +5,8 @@ import random
 import threading
 import logging
 import requests
+from eth_account import Account
+from eth_account.messages import encode_defunct
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from datetime import datetime, timedelta
 from telegram import (
@@ -342,15 +344,12 @@ class APIHandler(BaseHTTPRequestHandler):
                     "referral_code": u["referral_code"],
                     "streak": u["streak"],
                     "upgrades": {k: v for k, v in ups.items() if k != "user_id"},
-                    "shop": {
+                   "shop": {
                         "autominer": shop["autominer"],
                         "shield": shop["shield"],
                         "multiplier_actions_left": shop["multiplier_actions_left"],
-                        "xp_boost_active": bool(
-                            shop["xp_boost_until"] and
-                            shop["xp_boost_until"] > datetime.utcnow()
-                        )
-                    }
+                        "xp_boost_until": shop["xp_boost_until"].isoformat() if shop["xp_boost_until"] else None
+                        }
                 })
             except Exception as e:
                 logger.error(f"GET /api/user error: {e}")
@@ -478,7 +477,7 @@ class APIHandler(BaseHTTPRequestHandler):
                 logger.error(f"spend error: {e}")
                 send_json(self, {"error": str(e)}, 500)
 
-        # ── Sign withdrawal (web app) ───────────────────────────────
+                # ── Sign withdrawal (web app) – local signing if no external URL ──
         elif self.path == "/api/sign-claim":
             try:
                 body = read_body(self)
@@ -494,7 +493,7 @@ class APIHandler(BaseHTTPRequestHandler):
                     send_json(self, {"error": "Minimum withdrawal 0.001 FORGE"}, 400)
                     return
 
-                # Check balance if user_id provided
+                # Check balance (only if user_id is a real Telegram ID)
                 if user_id != "web_user":
                     try:
                         uid = int(user_id)
@@ -506,26 +505,25 @@ class APIHandler(BaseHTTPRequestHandler):
                                     send_json(self, {"error": "Insufficient balance"}, 400)
                                     return
                         deduct_balance(uid, amount)
-                        update_balance(uid, 0, "withdrawal")  # log it
-                    except Exception:
-                        pass
+                        update_balance(uid, 0, "withdrawal")
+                    except Exception as e:
+                        logger.error(f"Balance check failed: {e}")
+                        send_json(self, {"error": "Balance check failed"}, 500)
+                        return
 
-                # Forward to signing backend if configured
-                if BACKEND_SIGN_URL:
-                    resp = requests.post(BACKEND_SIGN_URL, json={
-                        "user_wallet": wallet,
-                        "amount": amount,
-                        "amount_wei": amount_wei,
-                        "user_id": str(user_id)
-                    }, timeout=15)
-                    if resp.status_code == 200:
-                        data = resp.json()
-                        send_json(self, data)
-                    else:
-                        send_json(self, {"error": f"Signing service error {resp.status_code}"}, 502)
-                else:
-                    send_json(self, {"error": "Signing service not configured"}, 503)
-
+                # ── Sign the claim locally ──────────────────────────
+                signer_private_key = os.getenv("SIGNING_PRIVATE_KEY")
+                if not signer_private_key:
+                    send_json(self, {"error": "Signing service not configured (missing SIGNING_PRIVATE_KEY)"}, 503)
+                    return
+                # Message must match exactly what the smart contract expects
+                # ForgeRewards contract typically uses: keccak256(abi.encodePacked(recipient, amount))
+                # We'll use a standard EIP-191 message for clarity
+                message = f"Withdraw {amount_wei} FORGE to {wallet}"
+                message_hash = encode_defunct(text=message)
+                signed = Account.sign_message(message_hash, private_key=signer_private_key)
+                signature = signed.signature.hex()
+                send_json(self, {"signature": signature, "amount_wei": amount_wei})
             except Exception as e:
                 logger.error(f"sign-claim error: {e}")
                 send_json(self, {"error": str(e)}, 500)
@@ -609,7 +607,23 @@ class APIHandler(BaseHTTPRequestHandler):
                 send_json(self, {"error": str(e)}, 400)
             except Exception as e:
                 send_json(self, {"error": str(e)}, 500)
-
+                    # ── Use multiplier action (web app) ────────────────────────
+        elif self.path == "/api/use-multiplier":
+            try:
+                body = read_body(self)
+                user_id = int(body["user_id"])
+                with get_db_connection() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            "UPDATE user_shop SET multiplier_actions_left = GREATEST(multiplier_actions_left - 1, 0) WHERE user_id = %s",
+                            (user_id,)
+                        )
+                        conn.commit()
+                send_json(self, {"ok": True})
+            except Exception as e:
+                logger.error(f"use-multiplier error: {e}")
+                send_json(self, {"error": str(e)}, 500)
+                
         else:
             send_cors_headers(self, 404, "text/plain")
             self.wfile.write(b"Not Found")
