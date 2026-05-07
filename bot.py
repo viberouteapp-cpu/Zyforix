@@ -1,4 +1,5 @@
 import os
+import json
 import time
 import random
 import threading
@@ -24,18 +25,15 @@ load_dotenv()
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 DATABASE_URL = os.getenv("DATABASE_URL")
 BACKEND_SIGN_URL = os.getenv("BACKEND_SIGN_URL")
+SIGNING_KEY = os.getenv("SIGNING_KEY", "")  # secret for signing withdraw requests
 
-# --- Startup validation: fail fast with a clear message ---
 _missing = [k for k, v in {"BOT_TOKEN": BOT_TOKEN, "DATABASE_URL": DATABASE_URL}.items() if not v]
 if _missing:
-    raise EnvironmentError(
-        f"Missing required environment variable(s): {', '.join(_missing)}\n"
-        "Set them in Render → your service → Environment tab."
-    )
+    raise EnvironmentError(f"Missing required environment variable(s): {', '.join(_missing)}")
+
 WEBAPP_URL = "https://cryptoforge.onrender.com"
 REFERRAL_PERCENT = 0.05
 MAX_REFERRALS = 50
-
 MINING_DURATION = 3600
 ENERGY_CAP = 100
 ENERGY_REGEN_RATE = 0.1
@@ -65,22 +63,12 @@ logging.basicConfig(
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
 
-# ======================== HEALTH SERVER =========================
-class HealthHandler(BaseHTTPRequestHandler):
-    def do_GET(self):
-        self.send_response(200)
-        self.end_headers()
-        self.wfile.write(b"OK")
-    def log_message(self, *args): pass
-
-def run_health_server():
-    port = int(os.getenv("PORT", 8080))
-    server = HTTPServer(("0.0.0.0", port), HealthHandler)
-    server.serve_forever()
-
 # ======================== DATABASE =========================
 def get_db_connection():
-    return psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
+    url = DATABASE_URL
+    if "sslmode" not in url:
+        url += "?sslmode=require"
+    return psycopg2.connect(url, cursor_factory=RealDictCursor)
 
 def init_db():
     with get_db_connection() as conn:
@@ -187,7 +175,10 @@ def update_balance(user_id, delta, reason):
                 "UPDATE users SET balance = balance + %s, total_mined = total_mined + GREATEST(%s,0) WHERE user_id = %s RETURNING balance",
                 (delta, delta, user_id)
             )
-            new_bal = cur.fetchone()["balance"]
+            result = cur.fetchone()
+            if result is None:
+                raise ValueError(f"User {user_id} not found")
+            new_bal = result["balance"]
             if reason:
                 cur.execute(
                     "INSERT INTO game_stats (user_id, game, earned) VALUES (%s, %s, %s)",
@@ -200,12 +191,14 @@ def deduct_balance(user_id, amount):
     with get_db_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT balance FROM users WHERE user_id = %s FOR UPDATE", (user_id,))
-            bal = cur.fetchone()["balance"]
-            if bal < amount:
+            row = cur.fetchone()
+            if not row:
+                raise ValueError("User not found")
+            if row["balance"] < amount:
                 raise ValueError("Insufficient balance")
             cur.execute("UPDATE users SET balance = balance - %s WHERE user_id = %s", (amount, user_id))
             conn.commit()
-            return bal - amount
+            return row["balance"] - amount
 
 def add_xp(user_id, xp_gain):
     with get_db_connection() as conn:
@@ -286,10 +279,352 @@ def apply_referral(new_user_id, ref_code):
                 return ref["user_id"]
     return None
 
-# ======================== HELPER: safe reply =========================
-# FIX: callbacks don't have update.message — use this helper everywhere
+# ======================== CORS HELPER =========================
+def send_cors_headers(handler, status=200, content_type="application/json"):
+    handler.send_response(status)
+    handler.send_header("Content-Type", content_type)
+    handler.send_header("Access-Control-Allow-Origin", "*")
+    handler.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+    handler.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+    handler.end_headers()
+
+def send_json(handler, data, status=200):
+    send_cors_headers(handler, status)
+    handler.wfile.write(json.dumps(data).encode())
+
+def read_body(handler):
+    length = int(handler.headers.get("Content-Length", 0))
+    if length == 0:
+        return {}
+    return json.loads(handler.rfile.read(length))
+
+# ======================== HTTP SERVER =========================
+class APIHandler(BaseHTTPRequestHandler):
+
+    def do_OPTIONS(self):
+        # Handle CORS preflight
+        send_cors_headers(self)
+
+    def do_GET(self):
+        if self.path == "/" or self.path == "/health":
+            send_cors_headers(self, 200, "text/plain")
+            self.wfile.write(b"OK")
+
+        elif self.path.startswith("/api/user/"):
+            # GET /api/user/<wallet_or_user_id>
+            try:
+                identifier = self.path.split("/api/user/")[1].split("?")[0]
+                with get_db_connection() as conn:
+                    with conn.cursor() as cur:
+                        # Try wallet address first, then user_id
+                        if identifier.startswith("0x"):
+                            cur.execute("SELECT * FROM users WHERE LOWER(wallet_address) = LOWER(%s)", (identifier,))
+                        else:
+                            cur.execute("SELECT * FROM users WHERE user_id = %s", (int(identifier),))
+                        user = cur.fetchone()
+                if not user:
+                    send_json(self, {"error": "User not found"}, 404)
+                    return
+                u = dict(user)
+                # Fetch upgrades and shop
+                ups = get_upgrades(u["user_id"])
+                shop = get_shop(u["user_id"])
+                send_json(self, {
+                    "user_id": u["user_id"],
+                    "username": u["username"],
+                    "wallet_address": u["wallet_address"],
+                    "balance": u["balance"],
+                    "total_mined": u["total_mined"],
+                    "xp": u["xp"],
+                    "level": u["level"],
+                    "energy": u["energy"],
+                    "session_active": u["session_active"],
+                    "referral_code": u["referral_code"],
+                    "streak": u["streak"],
+                    "upgrades": {k: v for k, v in ups.items() if k != "user_id"},
+                    "shop": {
+                        "autominer": shop["autominer"],
+                        "shield": shop["shield"],
+                        "multiplier_actions_left": shop["multiplier_actions_left"],
+                        "xp_boost_active": bool(
+                            shop["xp_boost_until"] and
+                            shop["xp_boost_until"] > datetime.utcnow()
+                        )
+                    }
+                })
+            except Exception as e:
+                logger.error(f"GET /api/user error: {e}")
+                send_json(self, {"error": str(e)}, 500)
+
+        elif self.path.startswith("/api/leaderboard"):
+            try:
+                with get_db_connection() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            "SELECT user_id, username, total_mined, level FROM users ORDER BY total_mined DESC LIMIT 10"
+                        )
+                        rows = cur.fetchall()
+                send_json(self, [dict(r) for r in rows])
+            except Exception as e:
+                send_json(self, {"error": str(e)}, 500)
+
+        else:
+            send_cors_headers(self, 404, "text/plain")
+            self.wfile.write(b"Not Found")
+
+    def do_POST(self):
+
+        # ── Set wallet address ──────────────────────────────────────
+        if self.path == "/api/set-wallet":
+            try:
+                body = read_body(self)
+                user_id = int(body["user_id"])
+                wallet = body["wallet"].strip()
+                with get_db_connection() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            "UPDATE users SET wallet_address = %s WHERE user_id = %s",
+                            (wallet, user_id)
+                        )
+                        conn.commit()
+                send_json(self, {"ok": True})
+            except Exception as e:
+                logger.error(f"set-wallet error: {e}")
+                send_json(self, {"error": str(e)}, 500)
+
+        # ── Earn tokens from web game ───────────────────────────────
+        elif self.path == "/api/earn":
+            try:
+                body = read_body(self)
+                user_id = int(body["user_id"])
+                amount = float(body["amount"])
+                game = str(body.get("game", "web_game"))
+                xp = int(body.get("xp", 10))
+
+                if amount <= 0 or amount > 10:  # sanity cap per call
+                    send_json(self, {"error": "Invalid amount"}, 400)
+                    return
+
+                new_bal = update_balance(user_id, amount, game)
+                new_level, new_xp = add_xp(user_id, xp)
+
+                # Referral reward: give referrer 5% of earnings
+                with get_db_connection() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute("SELECT referred_by FROM users WHERE user_id = %s", (user_id,))
+                        row = cur.fetchone()
+                        if row and row["referred_by"]:
+                            ref_reward = amount * REFERRAL_PERCENT
+                            try:
+                                update_balance(row["referred_by"], ref_reward, "referral")
+                            except Exception:
+                                pass
+
+                send_json(self, {"ok": True, "balance": new_bal, "level": new_level, "xp": new_xp})
+            except Exception as e:
+                logger.error(f"earn error: {e}")
+                send_json(self, {"error": str(e)}, 500)
+
+        # ── Spend tokens (shop/upgrades from web) ──────────────────
+        elif self.path == "/api/spend":
+            try:
+                body = read_body(self)
+                user_id = int(body["user_id"])
+                amount = float(body["amount"])
+                reason = str(body.get("reason", "purchase"))
+                item = body.get("item", "")
+
+                new_bal = deduct_balance(user_id, amount)
+
+                # Apply shop effects
+                if item == "autominer":
+                    with get_db_connection() as conn:
+                        with conn.cursor() as cur:
+                            cur.execute("UPDATE user_shop SET autominer = autominer + 1 WHERE user_id = %s", (user_id,))
+                            conn.commit()
+                elif item == "shield":
+                    with get_db_connection() as conn:
+                        with conn.cursor() as cur:
+                            cur.execute("UPDATE user_shop SET shield = shield + 1 WHERE user_id = %s", (user_id,))
+                            conn.commit()
+                elif item == "energy":
+                    with get_db_connection() as conn:
+                        with conn.cursor() as cur:
+                            cur.execute("UPDATE users SET energy = %s WHERE user_id = %s", (ENERGY_CAP, user_id))
+                            conn.commit()
+                elif item == "xpboost":
+                    until = datetime.utcnow() + timedelta(minutes=30)
+                    with get_db_connection() as conn:
+                        with conn.cursor() as cur:
+                            cur.execute("UPDATE user_shop SET xp_boost_until = %s WHERE user_id = %s", (until, user_id))
+                            conn.commit()
+                elif item == "multiplier":
+                    with get_db_connection() as conn:
+                        with conn.cursor() as cur:
+                            cur.execute("UPDATE user_shop SET multiplier_actions_left = multiplier_actions_left + 50 WHERE user_id = %s", (user_id,))
+                            conn.commit()
+                elif item.startswith("upgrade_"):
+                    upgrade_type = item.replace("upgrade_", "")
+                    if upgrade_type in ["pickaxe", "drill", "laser"]:
+                        with get_db_connection() as conn:
+                            with conn.cursor() as cur:
+                                cur.execute(f"UPDATE user_upgrades SET {upgrade_type} = {upgrade_type} + 1 WHERE user_id = %s", (user_id,))
+                                conn.commit()
+
+                send_json(self, {"ok": True, "balance": new_bal})
+            except ValueError as e:
+                send_json(self, {"error": str(e)}, 400)
+            except Exception as e:
+                logger.error(f"spend error: {e}")
+                send_json(self, {"error": str(e)}, 500)
+
+        # ── Sign withdrawal (web app) ───────────────────────────────
+        elif self.path == "/api/sign-claim":
+            try:
+                body = read_body(self)
+                wallet = body.get("user_wallet", "").strip()
+                amount = float(body["amount"])
+                amount_wei = str(body.get("amount_wei", int(amount * 10**18)))
+                user_id = body.get("user_id", "web_user")
+
+                if not wallet or not wallet.startswith("0x"):
+                    send_json(self, {"error": "Invalid wallet address"}, 400)
+                    return
+                if amount < 0.001:
+                    send_json(self, {"error": "Minimum withdrawal 0.001 FORGE"}, 400)
+                    return
+
+                # Check balance if user_id provided
+                if user_id != "web_user":
+                    try:
+                        uid = int(user_id)
+                        with get_db_connection() as conn:
+                            with conn.cursor() as cur:
+                                cur.execute("SELECT balance FROM users WHERE user_id = %s", (uid,))
+                                row = cur.fetchone()
+                                if not row or row["balance"] < amount:
+                                    send_json(self, {"error": "Insufficient balance"}, 400)
+                                    return
+                        deduct_balance(uid, amount)
+                        update_balance(uid, 0, "withdrawal")  # log it
+                    except Exception:
+                        pass
+
+                # Forward to signing backend if configured
+                if BACKEND_SIGN_URL:
+                    resp = requests.post(BACKEND_SIGN_URL, json={
+                        "user_wallet": wallet,
+                        "amount": amount,
+                        "amount_wei": amount_wei,
+                        "user_id": str(user_id)
+                    }, timeout=15)
+                    if resp.status_code == 200:
+                        data = resp.json()
+                        send_json(self, data)
+                    else:
+                        send_json(self, {"error": f"Signing service error {resp.status_code}"}, 502)
+                else:
+                    send_json(self, {"error": "Signing service not configured"}, 503)
+
+            except Exception as e:
+                logger.error(f"sign-claim error: {e}")
+                send_json(self, {"error": str(e)}, 500)
+
+        # ── Daily claim from web ────────────────────────────────────
+        elif self.path == "/api/daily":
+            try:
+                body = read_body(self)
+                user_id = int(body["user_id"])
+                u = get_user(user_id)
+                now = datetime.utcnow()
+                last = u["last_claim"]
+                if last and (now - last).total_seconds() < 86400:
+                    remaining = 86400 - (now - last).total_seconds()
+                    send_json(self, {"error": "Already claimed", "next_in": int(remaining)}, 400)
+                    return
+                streak = u["streak"] + 1 if last and (now - last).total_seconds() < 172800 else 1
+                rewards = [0.001, 0.002, 0.003, 0.005, 0.008, 0.013, 0.021]
+                reward = rewards[min(streak - 1, 6)]
+                update_balance(user_id, reward, "daily")
+                with get_db_connection() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            "UPDATE users SET last_claim = %s, streak = %s WHERE user_id = %s",
+                            (now, streak, user_id)
+                        )
+                        conn.commit()
+                send_json(self, {"ok": True, "reward": reward, "streak": streak})
+            except Exception as e:
+                send_json(self, {"error": str(e)}, 500)
+
+        # ── Airdrop claim from web ──────────────────────────────────
+        elif self.path == "/api/airdrop":
+            try:
+                body = read_body(self)
+                user_id = int(body["user_id"])
+                airdrop_type = body["type"]
+
+                if airdrop_type not in AIRDROP_COSTS:
+                    send_json(self, {"error": "Invalid airdrop type"}, 400)
+                    return
+
+                with get_db_connection() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            "SELECT last_claim FROM airdrop_cooldowns WHERE user_id = %s AND airdrop_type = %s",
+                            (user_id, airdrop_type)
+                        )
+                        row = cur.fetchone()
+                        if row and (datetime.utcnow() - row["last_claim"]).total_seconds() < 86400:
+                            send_json(self, {"error": "Already claimed today"}, 400)
+                            return
+
+                cost = AIRDROP_COSTS[airdrop_type]
+                if cost > 0:
+                    deduct_balance(user_id, cost)
+
+                reward = 0
+                if airdrop_type == "spin":
+                    reward = random.uniform(0.002, 0.1)
+                elif airdrop_type == "wave":
+                    reward = 0.008
+                elif airdrop_type == "tester":
+                    reward = 0.02
+
+                if reward > 0:
+                    update_balance(user_id, reward, f"airdrop_{airdrop_type}")
+
+                with get_db_connection() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            """INSERT INTO airdrop_cooldowns (user_id, airdrop_type, last_claim)
+                               VALUES (%s, %s, %s)
+                               ON CONFLICT (user_id, airdrop_type) DO UPDATE SET last_claim = EXCLUDED.last_claim""",
+                            (user_id, airdrop_type, datetime.utcnow())
+                        )
+                        conn.commit()
+
+                send_json(self, {"ok": True, "reward": reward})
+            except ValueError as e:
+                send_json(self, {"error": str(e)}, 400)
+            except Exception as e:
+                send_json(self, {"error": str(e)}, 500)
+
+        else:
+            send_cors_headers(self, 404, "text/plain")
+            self.wfile.write(b"Not Found")
+
+    def log_message(self, *args):
+        pass  # silence HTTP logs
+
+def run_health_server():
+    port = int(os.getenv("PORT", 8080))
+    server = HTTPServer(("0.0.0.0", port), APIHandler)
+    logger.info(f"API server running on port {port}")
+    server.serve_forever()
+
+# ======================== TELEGRAM HELPER =========================
 async def safe_reply(update: Update, text: str, parse_mode=None, reply_markup=None):
-    """Send a message whether the update came from a command or a callback button."""
     if update.callback_query:
         await update.callback_query.edit_message_text(
             text, parse_mode=parse_mode, reply_markup=reply_markup
@@ -364,14 +699,13 @@ async def balance_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
 └ Level {u['level']} │ XP {u['xp']}/{u['level']*100}
 
 _Min withdrawal: 0.001 FORGE_
-_Connect wallet at {WEBAPP_URL}_
+_Connect wallet via the Web Game button_
 """
     kb = InlineKeyboardMarkup([
         [InlineKeyboardButton("⛏️ Mine", callback_data="mine"),
          InlineKeyboardButton("💸 Withdraw", callback_data="withdraw")],
         [InlineKeyboardButton("« Menu", callback_data="menu")],
     ])
-    # FIX: use safe_reply so this works from both /balance command and callback button
     await safe_reply(update, text, parse_mode="Markdown", reply_markup=kb)
 
 async def mine_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -379,19 +713,18 @@ async def mine_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     u = get_user(user_id)
     if u["session_active"]:
         end_mining_session(user_id)
-        text = "⏹️ Mining session stopped. Start a new one with /mine or tap Mine again."
+        text = "⏹️ Mining session stopped. Start a new one anytime."
     else:
         start_mining_session(user_id)
         text = f"""
 ⛏️ *Mining Session Started!*
 
-Your forge is now running. Use `/tap` to mine (costs 1 energy).
+Use `/tap` to mine (costs 1 energy).
 Energy regenerates over time.
 
 ⚡ Current tap value: `{BASE_MINE_RATE * get_mining_multiplier(user_id):.6f} FORGE`
-💡 Upgrades increase earnings!
+💡 Buy upgrades in the Shop to earn more!
 """
-    # FIX: use safe_reply
     await safe_reply(update, text, parse_mode="Markdown", reply_markup=back_keyboard())
 
 async def tap_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -415,7 +748,7 @@ async def tap_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     "UPDATE user_shop SET multiplier_actions_left = multiplier_actions_left - 1 WHERE user_id = %s",
                     (user_id,)
                 )
-                conn.commit()  # FIX: commit inside the with block
+                conn.commit()
     update_balance(user_id, reward, "tap")
     xp_boost = 2 if shop["xp_boost_until"] and datetime.utcnow() < shop["xp_boost_until"] else 1
     new_level, new_xp = add_xp(user_id, 5 * xp_boost)
@@ -445,7 +778,7 @@ async def daily_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 "UPDATE users SET last_claim = %s, streak = %s WHERE user_id = %s",
                 (now, streak, user_id)
             )
-            conn.commit()  # FIX: commit inside the with block
+            conn.commit()
     text = f"🎁 Daily bonus: +{reward:.4f} FORGE! Streak: {streak} 🔥"
     await safe_reply(update, text, parse_mode="Markdown", reply_markup=back_keyboard())
 
@@ -458,14 +791,13 @@ Balance: `{u['balance']:.6f} FORGE`
 
 Use `/buy <item>`
 Items:
-• autominer – 0.05 FORGE (auto-mines 1h)
-• shield – 0.03 FORGE (protects streak)
-• energy – 0.01 FORGE (full refill)
-• xpboost – 0.04 FORGE (2x XP 30min)
-• multiplier – 0.08 FORGE (1.5x earnings 50 actions)
-• mystery – 0.02 FORGE (random prize)
+• `autominer` – 0.05 FORGE (auto-mines 1h)
+• `shield` – 0.03 FORGE (protects streak)
+• `energy` – 0.01 FORGE (full refill)
+• `xpboost` – 0.04 FORGE (2x XP 30min)
+• `multiplier` – 0.08 FORGE (1.5x earnings 50 actions)
+• `mystery` – 0.02 FORGE (random prize)
 """
-    # FIX: use safe_reply
     await safe_reply(update, text, parse_mode="Markdown", reply_markup=back_keyboard())
 
 async def buy_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -488,7 +820,7 @@ async def buy_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         with conn.cursor() as cur:
             if item == "autominer":
                 cur.execute("UPDATE user_shop SET autominer = autominer + 1 WHERE user_id = %s", (user_id,))
-                msg = "🤖 Auto-miner added! It will run while session is active."
+                msg = "🤖 Auto-miner added!"
             elif item == "shield":
                 cur.execute("UPDATE user_shop SET shield = shield + 1 WHERE user_id = %s", (user_id,))
                 msg = "🛡️ Streak Shield added!"
@@ -508,17 +840,13 @@ async def buy_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
             elif item == "mystery":
                 roll = random.random()
                 if roll < 0.04:
-                    reward = 0.1
-                    msg = "🎰 JACKPOT!"
+                    reward = 0.1; msg = "🎰 JACKPOT!"
                 elif roll < 0.14:
-                    reward = 0.05
-                    msg = "💰 Big Win!"
+                    reward = 0.05; msg = "💰 Big Win!"
                 elif roll < 0.38:
-                    reward = 0.02
-                    msg = "✨ Nice!"
+                    reward = 0.02; msg = "✨ Nice!"
                 elif roll < 0.65:
-                    reward = 0.005
-                    msg = "🎁 Small reward"
+                    reward = 0.005; msg = "🎁 Small reward"
                     cur.execute("UPDATE user_shop SET shield = shield + 1 WHERE user_id = %s", (user_id,))
                 else:
                     reward = 0
@@ -529,17 +857,15 @@ async def buy_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     msg += f" +{reward:.4f} FORGE"
             else:
                 msg = "Error processing purchase."
-            conn.commit()  # FIX: single commit inside the with block
+            conn.commit()
 
     await update.message.reply_text(msg)
 
 async def airdrop_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    # FIX: handle subcommand routing from both /airdrop <type> and callback
     airdrop_type = context.args[0].lower() if context.args else None
     if airdrop_type and airdrop_type in AIRDROP_COSTS:
         await do_airdrop(update, context, airdrop_type)
         return
-
     text = """
 🪂 *Active Airdrops*
 
@@ -556,7 +882,6 @@ async def do_airdrop(update: Update, context: ContextTypes.DEFAULT_TYPE, airdrop
         await safe_reply(update, "Invalid airdrop. Use spin, wave, tester, champion")
         return
     cost = AIRDROP_COSTS[airdrop_type]
-
     with get_db_connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -567,7 +892,6 @@ async def do_airdrop(update: Update, context: ContextTypes.DEFAULT_TYPE, airdrop
             if row and (datetime.utcnow() - row["last_claim"]).total_seconds() < 86400:
                 await safe_reply(update, "⏰ This airdrop already claimed today!")
                 return
-
     if airdrop_type == "tester":
         with get_db_connection() as conn:
             with conn.cursor() as cur:
@@ -578,14 +902,12 @@ async def do_airdrop(update: Update, context: ContextTypes.DEFAULT_TYPE, airdrop
                 if cur.fetchone():
                     await safe_reply(update, "Tester badge already claimed.")
                     return
-
     if cost > 0:
         try:
             deduct_balance(user_id, cost)
         except ValueError:
             await safe_reply(update, "Insufficient balance for this airdrop.")
             return
-
     if airdrop_type == "spin":
         reward = random.uniform(0.002, 0.1)
         update_balance(user_id, reward, "airdrop_spin")
@@ -599,8 +921,7 @@ async def do_airdrop(update: Update, context: ContextTypes.DEFAULT_TYPE, airdrop
         update_balance(user_id, reward, "airdrop_tester")
         msg = "🧪 Tester badge claimed! +0.02 FORGE"
     else:
-        msg = "🏆 Champion drop: Top 10 at weekly snapshot share 50 FORGE. Your participation is logged."
-
+        msg = "🏆 Champion drop: Top 10 at weekly snapshot share 50 FORGE."
     with get_db_connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -610,7 +931,6 @@ async def do_airdrop(update: Update, context: ContextTypes.DEFAULT_TYPE, airdrop
                 (user_id, airdrop_type, datetime.utcnow())
             )
             conn.commit()
-
     await safe_reply(update, msg)
 
 async def referral_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -629,18 +949,16 @@ Your code: `{code}`
 Link: {link}
 
 Referred friends: {count}
-You earn 5% of everything they mine.
+You earn 5% of everything they mine (both bot & web game).
 
 Share your link and start earning!
 """
     kb = InlineKeyboardMarkup([[InlineKeyboardButton("📋 Share Link", switch_inline_query=link)]])
-    # FIX: use safe_reply
     await safe_reply(update, text, parse_mode="Markdown", reply_markup=kb)
 
 async def leaderboard_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     with get_db_connection() as conn:
         with conn.cursor() as cur:
-            # FIX: also SELECT user_id so fallback name works
             cur.execute("SELECT user_id, username, total_mined FROM users ORDER BY total_mined DESC LIMIT 10")
             rows = cur.fetchall()
     medals = ["🥇", "🥈", "🥉"] + ["🏅"] * 7
@@ -648,14 +966,13 @@ async def leaderboard_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     for i, r in enumerate(rows):
         name = r["username"] or f"User_{r['user_id']}"
         lines.append(f"{medals[i]} `{name[:15]}` – `{r['total_mined']:.4f} FORGE`")
-    # FIX: use safe_reply
     await safe_reply(update, "\n".join(lines), parse_mode="Markdown", reply_markup=back_keyboard())
 
 async def withdraw_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
     u = get_user(user_id)
     if not context.args:
-        text = f"Usage: `/withdraw <amount>`\nBalance: {u['balance']:.6f} FORGE\nMin 0.001"
+        text = f"Usage: `/withdraw <amount>`\nBalance: {u['balance']:.6f} FORGE\nMin 0.001\nWallet: {u.get('wallet_address') or 'Not connected — use the Web Game to connect'}"
         await safe_reply(update, text, parse_mode="Markdown")
         return
     try:
@@ -669,6 +986,9 @@ async def withdraw_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if amount > u["balance"]:
         await safe_reply(update, "Insufficient balance")
         return
+    if not u.get("wallet_address"):
+        await safe_reply(update, "❌ No wallet connected. Open the Web Game and connect your wallet first.")
+        return
     if not BACKEND_SIGN_URL:
         await safe_reply(update, "Withdrawal service not configured.")
         return
@@ -679,7 +999,7 @@ async def withdraw_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     try:
         payload = {
-            "user_wallet": u.get("wallet_address") or "",
+            "user_wallet": u["wallet_address"],
             "amount": amount,
             "amount_wei": str(int(amount * 10 ** 18)),
             "user_id": str(user_id)
@@ -693,14 +1013,15 @@ async def withdraw_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
             update,
             f"✅ Withdrawal of {amount:.6f} FORGE initiated.\n"
             f"Click below to complete on-chain:\n{web_withdraw_url}\n\n"
-            f"Make sure your wallet is connected to Polygon Amoy."
+            f"Wallet: `{u['wallet_address']}`\nNetwork: Polygon Amoy",
+            parse_mode="Markdown"
         )
     except Exception as e:
         logger.error(f"Withdraw signature error: {e}")
         update_balance(user_id, amount, "withdraw_refund")
         await safe_reply(update, "❌ Withdrawal service temporarily unavailable. Balance restored.")
 
-# ======================== TELEGRAM MINI-GAMES =========================
+# ======================== MINI-GAMES =========================
 async def game_tap(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
     taps = random.randint(50, 200)
@@ -737,7 +1058,7 @@ async def guess_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     target = context.user_data.get("ng_target")
     tries = context.user_data.get("ng_tries", 0)
     if not target:
-        await update.message.reply_text("Start game: /games or tap Number Hunt")
+        await update.message.reply_text("Start game: tap Number Hunt in /games")
         return
     if not context.args:
         await update.message.reply_text("Usage: /guess 42")
@@ -788,7 +1109,7 @@ async def game_scramble(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def unscramble_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     word = context.user_data.get("sc_word")
     if not word:
-        await update.message.reply_text("Start a scramble game first.")
+        await update.message.reply_text("Start a scramble game first in /games")
         return
     if not context.args:
         await update.message.reply_text("Usage: /unscramble BITCOIN")
