@@ -2370,5 +2370,206 @@ function init(){
 }
 init();
 </script>
+<!-- 
+  ZYFORIX BUG FIXES - paste this block just before </body> in your HTML
+  Fixes:
+    1. Nav links (About, Tokenomics, Play, Leaders, Roadmap) now scroll correctly
+    2. MetaMask connect now works
+    3. Coinbase Wallet connect now works  
+    4. WalletConnect handles the correct global variable name
+-->
+<script>
+// ─── FIX 1: Nav scroll ────────────────────────────────────────────────────────
+// The original scrollTo() clashes with window.scrollTo().
+// We override it here so the existing onclick calls work without HTML changes.
+window.scrollTo = (function(nativeScrollTo) {
+  return function(idOrX, y) {
+    // If called with a string, it's our custom section scroll
+    if (typeof idOrX === 'string') {
+      const el = document.getElementById(idOrX);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+    }
+    // Otherwise fall through to native scroll (x, y)
+    nativeScrollTo.call(window, idOrX, y);
+  };
+})(window.scrollTo);
+
+// ─── FIX 2 & 3: MetaMask + Coinbase connect ──────────────────────────────────
+// Original code called connectWallet('metamask') and connectWallet('coinbase')
+// but those functions were never defined.
+window.connectWallet = async function(type) {
+  let provider = null;
+
+  if (type === 'metamask') {
+    if (window.ethereum && window.ethereum.isMetaMask) {
+      provider = window.ethereum;
+    } else if (window.ethereum && window.ethereum.providers) {
+      provider = window.ethereum.providers.find(p => p.isMetaMask) || null;
+    }
+    if (!provider) {
+      toast('MetaMask not detected. Installing MetaMask now...', 'err');
+      setTimeout(() => window.open('https://metamask.io/download/', '_blank'), 600);
+      return;
+    }
+  } else if (type === 'coinbase') {
+    if (window.ethereum && window.ethereum.isCoinbaseWallet) {
+      provider = window.ethereum;
+    } else if (window.ethereum && window.ethereum.providers) {
+      provider = window.ethereum.providers.find(p => p.isCoinbaseWallet) || null;
+    }
+    if (!provider && window.ethereum) {
+      // Generic fallback – works when only one wallet is installed
+      provider = window.ethereum;
+    }
+    if (!provider) {
+      toast('Coinbase Wallet not detected.', 'err');
+      setTimeout(() => window.open('https://www.coinbase.com/wallet/downloads', '_blank'), 600);
+      return;
+    }
+  } else {
+    toast('Unknown wallet type: ' + type, 'err');
+    return;
+  }
+
+  try {
+    toast('⏳ Connecting ' + type + '...', 'info');
+    const accounts = await provider.request({ method: 'eth_requestAccounts' });
+    if (!accounts || !accounts.length) throw new Error('No accounts returned');
+
+    // Add / switch to Polygon Amoy
+    try {
+      await provider.request({
+        method: 'wallet_switchEthereumChain',
+        params: [{ chainId: '0x13882' }]
+      });
+    } catch (swErr) {
+      if (swErr.code === 4902 || swErr.code === -32603) {
+        await provider.request({
+          method: 'wallet_addEthereumChain',
+          params: [{
+            chainId: '0x13882',
+            chainName: 'Polygon Amoy Testnet',
+            nativeCurrency: { name: 'POL', symbol: 'POL', decimals: 18 },
+            rpcUrls: ['https://rpc-amoy.polygon.technology/'],
+            blockExplorerUrls: ['https://amoy.polygonscan.com/']
+          }]
+        });
+      }
+    }
+
+    S.walletAddress   = accounts[0];
+    S.walletConnected = true;
+    window._activeProvider = provider;
+
+    showConnectedWallet(accounts[0]);
+    await syncWalletToDB(accounts[0]);
+
+    const label = type.charAt(0).toUpperCase() + type.slice(1);
+    toast('✅ ' + label + ' connected to Polygon Amoy!', 'success');
+    addTx('🔗 ' + label + ' Connected', '—');
+
+    provider.on('accountsChanged', function(accs) {
+      if (!accs.length) {
+        S.walletConnected = false;
+        S.walletAddress   = '';
+        const btn = document.getElementById('connect-btn');
+        if (btn) { btn.textContent = '🔗 Connect Wallet'; btn.classList.remove('connected'); }
+        const nc = document.getElementById('wallet-not-connected');
+        const cv = document.getElementById('wallet-connected-view');
+        if (nc) nc.style.display = 'block';
+        if (cv) cv.style.display = 'none';
+        toast('Wallet disconnected', 'err');
+      }
+    });
+
+  } catch (err) {
+    const msg = (err.message || 'Connection failed').slice(0, 120);
+    toast('❌ ' + msg, 'err');
+    console.error('[connectWallet]', err);
+  }
+};
+
+// ─── FIX 4: WalletConnect – correct global variable ──────────────────────────
+// The UMD bundle exposes EthereumProvider, not WalletConnectEthereumProvider.
+window.connectWalletConnect = async function() {
+  // Probe every plausible global the UMD bundle might export
+  const WCProvider = (
+    window.WalletConnectEthereumProvider ||
+    window.EthereumProvider             ||
+    (window['@walletconnect/ethereum-provider'] &&
+     window['@walletconnect/ethereum-provider'].EthereumProvider) ||
+    null
+  );
+
+  if (!WCProvider) {
+    toast('⏳ WalletConnect loading... tap again in 3 seconds', 'info');
+    const s = document.createElement('script');
+    s.src = 'https://unpkg.com/@walletconnect/ethereum-provider@2.11.2/dist/index.umd.js';
+    s.onload  = () => toast('✅ WalletConnect ready — tap the button again', 'success');
+    s.onerror = () => toast('❌ WalletConnect failed to load. Use MetaMask instead.', 'err');
+    document.head.appendChild(s);
+    return;
+  }
+
+  try {
+    const projectId = '48cab64c0ce3e427fea4ed6643c95496';
+    toast('⏳ Opening WalletConnect QR...', 'info');
+    const provider = await WCProvider.init({
+      projectId,
+      metadata: {
+        name: 'Zyforix',
+        description: 'Play-to-Earn on Polygon Amoy',
+        url: window.location.origin,
+        icons: ['https://avatars.githubusercontent.com/u/37784886']
+      },
+      chains: [80002],
+      optionalChains: [137],
+      showQrModal: true,
+      qrModalOptions: { themeMode: 'dark' }
+    });
+
+    await provider.connect();
+
+    const accounts = provider.accounts;
+    if (!accounts || !accounts.length) throw new Error('No accounts returned');
+
+    try {
+      await provider.request({
+        method: 'wallet_switchEthereumChain',
+        params: [{ chainId: '0x13882' }]
+      });
+    } catch(e) { /* chain may already be set */ }
+
+    S.walletAddress   = accounts[0];
+    S.walletConnected = true;
+    window._activeProvider = provider;
+
+    showConnectedWallet(accounts[0]);
+    await syncWalletToDB(accounts[0]);
+    toast('✅ WalletConnect — Polygon Amoy connected!', 'success');
+    addTx('🔗 WalletConnect Connected', '—');
+
+    provider.on('accountsChanged', function(accs) {
+      if (!accs.length) {
+        S.walletConnected = false;
+        const btn = document.getElementById('connect-btn');
+        if (btn) { btn.textContent = '🔗 Connect Wallet'; btn.classList.remove('connected'); }
+        const nc = document.getElementById('wallet-not-connected');
+        const cv = document.getElementById('wallet-connected-view');
+        if (nc) nc.style.display = 'block';
+        if (cv) cv.style.display = 'none';
+      }
+    });
+
+  } catch (err) {
+    console.error('[connectWalletConnect]', err);
+    toast('❌ WalletConnect: ' + (err.message || 'failed').slice(0, 100), 'err');
+  }
+};
+</script>
+<!-- END ZYFORIX FIXES -->
 </body>
 </html>
