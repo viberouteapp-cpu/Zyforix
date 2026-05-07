@@ -428,11 +428,11 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
 <nav>
   <a href="#home" class="nav-logo"><div class="logo-icon">⚒️</div>ZYFORIX</a>
   <div class="nav-links">
-    <a onclick="scrollTo('about')">About</a>
-    <a onclick="scrollTo('tokenomics')">Tokenomics</a>
-    <a onclick="scrollTo('game-section')">Play</a>
-    <a onclick="scrollTo('leaderboard')">Leaders</a>
-    <a onclick="scrollTo('roadmap')">Roadmap</a>
+    <a href="javascript:void(0)" onclick="scrollTo('about')">About</a>
+    <a href="javascript:void(0)" onclick="scrollTo('tokenomics')">Tokenomics</a>
+    <a href="javascript:void(0)" onclick="scrollTo('game-section')">Play</a>
+    <a href="javascript:void(0)" onclick="scrollTo('leaderboard')">Leaders</a>
+    <a href="javascript:void(0)" onclick="scrollTo('roadmap')">Roadmap</a>
     <a href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener" style="color:var(--cyan)">✈️ Telegram</a>
   </div>
   <div class="nav-right">
@@ -1250,7 +1250,7 @@ const S={
 // ============================================================
 // CONSTANTS — single declarations (FIX #1: removed duplicate API_URL)
 // ============================================================
-const API_URL = 'https://zyforix-bot.onrender.com';
+const API_URL = 'https://zyforix-backend.onrender.com';
 const FORGE_REWARDS_ADDR = '0xF7e080353c5553655F5589e477610191834e0803';
 const FORGE_ABI = ['function claimReward(uint256 amount, bytes memory signature) public'];
 const AMOY_CHAIN_ID = '0x13882';
