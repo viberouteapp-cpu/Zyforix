@@ -2571,5 +2571,248 @@ window.connectWalletConnect = async function() {
 };
 </script>
 <!-- END ZYFORIX FIXES -->
+<!-- 
+  ZYFORIX PATCH 2 - paste just before </body>
+  Fixes: ethers.js missing, leaderboard 0 balance, TG<->Web wallet sync
+-->
+
+<!-- FIX 1: Load ethers.js (required for withdrawals) -->
+<script src="https://cdn.ethers.io/lib/ethers-5.7.2.umd.min.js" 
+        crossorigin="anonymous"
+        onerror="console.error('ethers CDN 1 failed, trying fallback');
+                 var s=document.createElement('script');
+                 s.src='https://unpkg.com/ethers@5.7.2/dist/ethers.umd.min.js';
+                 document.head.appendChild(s);">
+</script>
+
+<script>
+// ─── FIX 2: Leaderboard - show real balance not total_mined=0 ─────────────────
+// Override buildLeaderboard to use 'balance' field as fallback if total_mined is 0
+window.buildLeaderboard = async function() {
+  const tbody = document.getElementById('lb-body');
+  if (!tbody) return;
+  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text2);font-family:var(--font-mono);font-size:.8rem;padding:20px">Loading leaderboard...</td></tr>';
+  try {
+    const res = await fetch(API_URL + '/api/leaderboard');
+    if (!res.ok) throw new Error('Network error ' + res.status);
+    const players = await res.json();
+    if (!players || !players.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text2);padding:20px">No players yet – be the first!</td></tr>';
+      return;
+    }
+    tbody.innerHTML = '';
+    players.slice(0, 10).forEach(function(p, idx) {
+      const rank = idx + 1;
+      const rankClass = rank === 1 ? 'gold' : rank === 2 ? 'silver' : rank === 3 ? 'bronze' : '';
+      const medal = rank <= 3 ? ['🥇','🥈','🥉'][rank-1] : '#' + rank;
+      const avatar = (p.username || 'U').charAt(0).toUpperCase();
+      // FIX: use balance OR total_mined, whichever is larger
+      const rawEarned = Math.max(
+        parseFloat(p.balance       || 0),
+        parseFloat(p.total_mined   || 0),
+        parseFloat(p.total_earned  || 0)
+      );
+      const earned = rawEarned.toFixed(4);
+      // Score = earned * 1000 rounded
+      const score = Math.floor(rawEarned * 1000);
+      const name = p.username || p.first_name || ('User_' + String(p.user_id).slice(-4));
+      const tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td><div class="lb-rank ' + rankClass + '">' + medal + '</div></td>' +
+        '<td><div class="lb-name"><div class="lb-avatar">' + avatar + '</div>' + name + '</div></td>' +
+        '<td style="color:var(--text2);font-size:.82rem">⛏️ Mining</td>' +
+        '<td><div class="lb-score">' + score + '</div></td>' +
+        '<td><div class="lb-earned">+' + earned + ' $F</div></td>';
+      tbody.appendChild(tr);
+    });
+  } catch(err) {
+    console.error('Leaderboard fetch failed:', err);
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--red);padding:20px">⚠️ Could not load leaderboard</td></tr>';
+  }
+};
+
+// Reload leaderboard immediately with fixed version
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', function() { buildLeaderboard(); });
+} else {
+  buildLeaderboard();
+}
+
+// ─── FIX 3: TG <-> Web wallet sync ───────────────────────────────────────────
+// On page load, if we have a TG user, fetch their full state including
+// wallet_address and show the connected UI immediately so users don't
+// need to reconnect on every visit.
+(async function syncTGWalletOnLoad() {
+  // Wait for TG_USER_ID to be set (it's set by detectTelegramUser IIFE)
+  let attempts = 0;
+  const wait = () => new Promise(r => setTimeout(r, 400));
+  
+  while (!window.TG_USER_ID && attempts < 10) {
+    await wait();
+    attempts++;
+    // Also try reading from Telegram WebApp directly
+    try {
+      if (window.Telegram && window.Telegram.WebApp) {
+        const u = window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
+        if (u && u.id) window.TG_USER_ID = u.id;
+      }
+    } catch(e) {}
+  }
+
+  if (!window.TG_USER_ID) {
+    console.log('[Sync] No TG user ID found, skipping wallet sync');
+    return;
+  }
+
+  console.log('[Sync] TG user:', window.TG_USER_ID, '— fetching state...');
+
+  try {
+    const res = await fetch(API_URL + '/api/user/' + window.TG_USER_ID);
+    if (!res.ok) {
+      console.warn('[Sync] User fetch returned', res.status);
+      return;
+    }
+    const data = await res.json();
+    console.log('[Sync] User data:', data);
+
+    // Sync balance and progression
+    if (typeof data.balance !== 'undefined') S.balance = parseFloat(data.balance) || 0;
+    if (typeof data.xp      !== 'undefined') S.xp      = parseFloat(data.xp)      || 0;
+    if (typeof data.level   !== 'undefined') S.level   = parseInt(data.level)      || 1;
+    if (typeof data.energy  !== 'undefined') S.energy  = parseFloat(data.energy)   || 100;
+
+    // Sync upgrades
+    if (data.upgrades) {
+      S.upgrades.pickaxe = data.upgrades.pickaxe || 0;
+      S.upgrades.drill   = data.upgrades.drill   || 0;
+      S.upgrades.laser   = data.upgrades.laser   || 0;
+    }
+
+    // Sync shop items
+    if (data.shop) {
+      S.shop.autominer = data.shop.autominer  || 0;
+      S.shop.shield    = data.shop.shield     || 0;
+      S.multLeft       = data.shop.multiplier_actions_left || 0;
+      if (data.shop.xp_boost_until) {
+        const exp = new Date(data.shop.xp_boost_until);
+        S.xpBoostUntil = exp > new Date() ? exp.getTime() : 0;
+      }
+    }
+
+    updateUI();
+    updateMineUpgradeUI();
+    updateShopUI();
+
+    // ── KEY: if wallet already saved, restore connected state ──────────────
+    const savedWallet = data.wallet_address || null;
+    if (savedWallet && savedWallet.startsWith('0x') && savedWallet.length === 42) {
+      console.log('[Sync] Restoring saved wallet:', savedWallet);
+      S.walletAddress   = savedWallet;
+      S.walletConnected = true;
+      window.TG_WALLET  = savedWallet;
+      showConnectedWallet(savedWallet);
+
+      // Update wallet balance display with current balance
+      const wb = document.getElementById('wallet-balance-display');
+      if (wb) wb.textContent = S.balance.toFixed(4);
+
+      toast('🔗 Wallet restored: ' + savedWallet.slice(0,6) + '...' + savedWallet.slice(-4), 'info');
+    } else {
+      console.log('[Sync] No saved wallet for this user');
+    }
+
+    // Refresh leaderboard with up-to-date data
+    buildLeaderboard();
+
+  } catch(err) {
+    console.warn('[Sync] State sync failed:', err);
+  }
+})();
+
+// ─── FIX 4: withdrawTokens - ensure ethers is loaded before calling ──────────
+// Override withdrawTokens to wait for ethers.js if it hasn't loaded yet
+const _origWithdraw = window.withdrawTokens;
+window.withdrawTokens = async function() {
+  // Wait up to 5s for ethers to load
+  let waited = 0;
+  while (typeof window.ethers === 'undefined' && waited < 5000) {
+    await new Promise(r => setTimeout(r, 200));
+    waited += 200;
+  }
+  if (typeof window.ethers === 'undefined') {
+    toast('❌ ethers.js failed to load. Check your internet connection.', 'err');
+    return;
+  }
+  // Call original withdraw
+  if (typeof _origWithdraw === 'function') {
+    return _origWithdraw();
+  }
+  // If original wasn't defined, run inline
+  await _withdrawTokensImpl();
+};
+
+async function _withdrawTokensImpl() {
+  if (!S.walletConnected) return toast('Connect your wallet first', 'err');
+  const amtInput = document.getElementById('withdraw-amount');
+  const amt = parseFloat(amtInput && amtInput.value);
+  if (!amt || amt <= 0)      return toast('Enter a valid amount', 'err');
+  if (amt > S.balance)       return toast('Insufficient balance', 'err');
+  if (amt < 0.001)           return toast('Minimum withdrawal is 0.001 $FORGE', 'err');
+
+  toast('⏳ Requesting backend signature...', 'info');
+  try {
+    const amtWei = BigInt(Math.round(amt * 1e18)).toString();
+    const userId = window.TG_USER_ID ? String(window.TG_USER_ID) : 'web_user';
+
+    const res = await fetch(API_URL + '/api/sign-claim', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        user_wallet: S.walletAddress,
+        amount:      amt,
+        amount_wei:  amtWei,
+        user_id:     userId
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || err.message || 'Server error ' + res.status);
+    }
+    const data = await res.json();
+
+    // Use active provider (MetaMask, Coinbase, WalletConnect, etc.)
+    const providerToUse = window._activeProvider || window.ethereum;
+    if (!providerToUse) throw new Error('No wallet provider found. Please connect your wallet first.');
+
+    const provider = new ethers.providers.Web3Provider(providerToUse);
+    const signer   = provider.getSigner();
+    const FORGE_ABI_LOCAL = ['function claimReward(uint256 amount, bytes memory signature) public'];
+    const contract = new ethers.Contract(
+      '0xF7e080353c5553655F5589e477610191834e0803',
+      FORGE_ABI_LOCAL,
+      signer
+    );
+
+    toast('⏳ Approve the transaction in your wallet...', 'info');
+    const tx = await contract.claimReward(data.amount_wei || amtWei, data.signature);
+    toast('⏳ Transaction submitted — confirming on-chain...', 'info');
+    await tx.wait();
+
+    S.balance -= amt;
+    updateUI();
+    addTx('💸 Withdrawal', '-' + amt.toFixed(4));
+
+    const wb = document.getElementById('wallet-balance-display');
+    if (wb) wb.textContent = S.balance.toFixed(4);
+
+    toast('✅ ' + amt.toFixed(4) + ' $FORGE sent! TX: ' + tx.hash.slice(0, 14) + '...', 'success');
+  } catch(err) {
+    const msg = err.reason || (err.data && err.data.message) || err.message || 'Transaction failed';
+    toast('❌ ' + msg.slice(0, 120), 'err');
+    console.error('[withdraw]', err);
+  }
+}
+</script>
 </body>
 </html>
