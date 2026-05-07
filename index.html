@@ -2814,5 +2814,241 @@ async function _withdrawTokensImpl() {
   }
 }
 </script>
+  <!--
+  ZYFORIX PATCH 3 — paste just before </body>, after patch 1 & 2
+  Fixes: all game earnings now persist to Supabase for web users
+  Uses: wallet address OR localStorage UUID as stable user identifier
+-->
+<script>
+// ─── STEP 1: Establish a stable web user ID ───────────────────────────────────
+// Priority: wallet address > existing localStorage UUID > new UUID
+(function initWebUserId() {
+  if (window.TG_USER_ID) return; // Telegram users already handled
+
+  // Try to load previously saved UUID
+  let stored = null;
+  try { stored = localStorage.getItem('zyforix_web_uuid'); } catch(e) {}
+
+  if (!stored) {
+    // Generate a new UUID and persist it
+    stored = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+      const r = Math.random() * 16 | 0;
+      return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+    });
+    try { localStorage.setItem('zyforix_web_uuid', stored); } catch(e) {}
+  }
+
+  window.WEB_UUID = stored;
+  console.log('[WebUser] UUID:', window.WEB_UUID);
+})();
+
+// Returns the best available identifier for API calls.
+// If wallet is connected, wallet address is canonical.
+// Otherwise falls back to UUID.
+function getWebId() {
+  if (window.TG_USER_ID) return null; // TG routes handle this separately
+  if (S.walletConnected && S.walletAddress) return S.walletAddress;
+  return window.WEB_UUID || null;
+}
+
+// ─── STEP 2: Override earnDB to work for web users ────────────────────────────
+window.earnDB = async function(amount, game, xp) {
+  if (amount <= 0) return;
+
+  // Telegram user — use existing route
+  if (window.TG_USER_ID) {
+    try {
+      const res = await fetch(API_URL + '/api/earn', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: window.TG_USER_ID, amount, game, xp })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        S.balance = data.balance;
+        S.level   = data.level;
+        S.xp      = data.xp;
+        updateUI();
+      }
+    } catch(e) { console.warn('earnDB (TG) failed:', e); }
+    return;
+  }
+
+  // Web user — use new /api/web-earn route
+  const webId = getWebId();
+  if (!webId) {
+    console.warn('[earnDB] No web ID available yet, skipping persist');
+    return;
+  }
+
+  try {
+    const res = await fetch(API_URL + '/api/web-earn', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        wallet_address: S.walletConnected ? S.walletAddress : null,
+        web_uuid:       window.WEB_UUID || null,
+        amount,
+        game,
+        xp
+      })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      S.balance = data.balance;
+      S.level   = data.level;
+      S.xp      = data.xp;
+      updateUI();
+    }
+  } catch(e) {
+    console.warn('[earnDB] web-earn failed:', e);
+  }
+};
+
+// ─── STEP 3: Override spendDB to work for web users ──────────────────────────
+window.spendDB = async function(amount, reason, item) {
+  if (window.TG_USER_ID) {
+    const res = await fetch(API_URL + '/api/spend', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user_id: window.TG_USER_ID, amount, reason, item })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Spend failed');
+    S.balance = data.balance;
+    updateUI();
+    return data.balance;
+  }
+
+  const webId = getWebId();
+  if (!webId) throw new Error('Not identified — connect wallet or reload');
+
+  const res = await fetch(API_URL + '/api/web-spend', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      wallet_address: S.walletConnected ? S.walletAddress : null,
+      web_uuid:       window.WEB_UUID || null,
+      amount,
+      reason
+    })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Spend failed');
+  S.balance = data.balance;
+  updateUI();
+  return data.balance;
+};
+
+// ─── STEP 4: Override syncWalletToDB for web users ───────────────────────────
+window.syncWalletToDB = async function(walletAddress) {
+  if (window.TG_USER_ID) {
+    // Original TG path
+    try {
+      await fetch(API_URL + '/api/set-wallet', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: window.TG_USER_ID, wallet: walletAddress })
+      });
+      window.TG_WALLET = walletAddress;
+    } catch(e) { console.warn('syncWalletToDB (TG) failed:', e); }
+    return;
+  }
+
+  // Web path: link UUID → wallet on backend
+  try {
+    await fetch(API_URL + '/api/web-set-wallet', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        web_uuid:       window.WEB_UUID || null,
+        wallet_address: walletAddress
+      })
+    });
+    // Now upgrade identifier to wallet address
+    window.WEB_UUID = walletAddress;
+    try { localStorage.setItem('zyforix_web_uuid', walletAddress); } catch(e) {}
+    toast('✅ Wallet saved — progress persisted!', 'success');
+  } catch(e) {
+    console.warn('syncWalletToDB (web) failed:', e);
+  }
+};
+
+// ─── STEP 5: Load saved state on page load ────────────────────────────────────
+(async function loadWebUserState() {
+  if (window.TG_USER_ID) return; // TG sync handled by patch 2
+
+  const webId = window.WEB_UUID;
+  if (!webId) return;
+
+  // Try wallet first if stored
+  let storedWallet = null;
+  try { storedWallet = localStorage.getItem('zyforix_web_uuid'); } catch(e) {}
+  // If UUID looks like a wallet address (0x + 40 hex), treat as wallet
+  const isWallet = storedWallet && /^0x[0-9a-fA-F]{40}$/.test(storedWallet);
+
+  const queryKey   = isWallet ? 'wallet_address' : 'web_uuid';
+  const queryValue = storedWallet || webId;
+
+  console.log('[LoadState] Fetching for', queryKey, '=', queryValue);
+
+  try {
+    const res = await fetch(
+      API_URL + '/api/web-user?' + queryKey + '=' + encodeURIComponent(queryValue)
+    );
+    if (!res.ok) {
+      console.log('[LoadState] No saved state yet (new user)');
+      return;
+    }
+    const data = await res.json();
+    console.log('[LoadState] Restored:', data);
+
+    if (data.balance !== undefined) S.balance = parseFloat(data.balance) || 0;
+    if (data.xp      !== undefined) S.xp      = parseInt(data.xp)        || 0;
+    if (data.level   !== undefined) S.level   = parseInt(data.level)      || 1;
+    if (data.energy  !== undefined) S.energy  = parseFloat(data.energy)   || 100;
+
+    if (data.upgrades) {
+      S.upgrades.pickaxe = data.upgrades.pickaxe || 0;
+      S.upgrades.drill   = data.upgrades.drill   || 0;
+      S.upgrades.laser   = data.upgrades.laser   || 0;
+    }
+    if (data.shop) {
+      S.shop.autominer = data.shop.autominer || 0;
+      S.shop.shield    = data.shop.shield    || 0;
+      S.multLeft       = data.shop.multiplier_actions_left || 0;
+      if (data.shop.xp_boost_until) {
+        const exp = new Date(data.shop.xp_boost_until);
+        S.xpBoostUntil = exp > new Date() ? exp.getTime() : 0;
+      }
+    }
+
+    updateUI();
+    updateMineUpgradeUI();
+    updateShopUI();
+
+    // Restore wallet connected state if previously saved
+    if (data.wallet_address && /^0x[0-9a-fA-F]{40}$/.test(data.wallet_address)) {
+      S.walletAddress   = data.wallet_address;
+      S.walletConnected = true;
+      // Update WEB_UUID to wallet so future calls use wallet as key
+      window.WEB_UUID = data.wallet_address;
+      try { localStorage.setItem('zyforix_web_uuid', data.wallet_address); } catch(e) {}
+      showConnectedWallet(data.wallet_address);
+      const wb = document.getElementById('wallet-balance-display');
+      if (wb) wb.textContent = S.balance.toFixed(4);
+      toast('🔗 Session restored: ' + data.wallet_address.slice(0,6) + '...' + data.wallet_address.slice(-4), 'info');
+    } else {
+      toast('💾 Progress restored: ' + S.balance.toFixed(4) + ' $FORGE', 'info');
+    }
+
+    // Refresh leaderboard
+    if (typeof buildLeaderboard === 'function') buildLeaderboard();
+
+  } catch(e) {
+    console.warn('[LoadState] Failed:', e);
+  }
+})();
+</script>
 </body>
 </html>
