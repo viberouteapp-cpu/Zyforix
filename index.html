@@ -6,8 +6,7 @@
 <title>Zyforix — Mine. Battle. Earn. | Swapplee Technologies</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;600;700;900&family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
-<script src="https://cdn.ethers.io/lib/ethers-5.2.umd.min.js" type="application/javascript"></script>
-<!-- Telegram WebApp SDK -->
+<script src="https://cdn.jsdelivr.net/npm/@walletconnect/modal@2.6.2/dist/index.min.js"></script><!-- Telegram WebApp SDK -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{
@@ -1480,74 +1479,58 @@ function renderTxHistory(){
 }
 
 // ============================================================
-// WALLET — single definition (FIX #2: removed duplicate)
+// WALLETCONNECT v2 (supports 300+ wallets)
 // ============================================================
-async function connectWallet(walletType = 'metamask') {
-  let provider = window.ethereum;
-  if (walletType === 'coinbase') {
-    // FIX #8: use isCoinbaseWallet flag as well as the extension object
-    if (window.ethereum?.isCoinbaseWallet) {
-      provider = window.ethereum;
-    } else if (window.coinbaseWalletExtension) {
-      provider = window.coinbaseWalletExtension;
-    } else {
-      toast('Coinbase Wallet not detected — opening download page...', 'info');
-      window.open('https://www.coinbase.com/wallet/downloads', '_blank');
-      return;
-    }
-  }
-  if (!provider) {
-    toast('No wallet detected — opening MetaMask download...', 'info');
-    window.open('https://metamask.io/download/', '_blank');
-    return;
-  }
+let walletConnectProvider = null;
+let walletConnectSigner = null;
+
+async function connectWalletConnect() {
   try {
-    const accounts = await provider.request({ method: 'eth_requestAccounts' });
+    // Project ID is free from WalletConnect Cloud – you can register your own
+    // For demo/test you can use a public one, but better to set your own env variable
+    const projectId = '48cab64c0ce3e427fea4ed6643c95496';  // ← replace with your own from cloud.walletconnect.com
+    const metadata = {
+      name: 'Zyforix',
+      description: 'Play‑to‑Earn on Polygon Amoy',
+      url: window.location.origin,
+      icons: ['https://avatars.githubusercontent.com/u/37784886']
+    };
+    const { EthereumProvider } = await import('https://unpkg.com/@walletconnect/ethereum-provider@2.11.2/dist/index.min.js');
+    const provider = await EthereumProvider.init({
+      projectId,
+      metadata,
+      chains: [80002],        // Polygon Amoy chain ID
+      optionalChains: [137],
+      showQrModal: true,
+      qrModalOptions: { themeMode: 'dark' }
+    });
+    await provider.connect();
+    const accounts = provider.accounts;
+    if (!accounts.length) throw new Error('No accounts');
     S.walletAddress = accounts[0];
     S.walletConnected = true;
     _activeProvider = provider;
+    // Switch network – WalletConnect will handle it if supported
     try {
-      await provider.request({
-        method: 'wallet_switchEthereumChain',
-        params: [{ chainId: AMOY_CHAIN_ID }]
-      });
-    } catch (sw) {
-      if (sw.code === 4902) {
-        await provider.request({
-          method: 'wallet_addEthereumChain',
-          params: [{
-            chainId: AMOY_CHAIN_ID,
-            chainName: 'Polygon Amoy',
-            nativeCurrency: { name: 'POL', symbol: 'POL', decimals: 18 },
-            rpcUrls: ['https://rpc-amoy.polygon.technology/'],
-            blockExplorerUrls: ['https://amoy.polygonscan.com']
-          }]
-        });
-      }
-    }
+      await provider.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x13882' }] });
+    } catch (e) { /* ignore */ }
     showConnectedWallet(S.walletAddress);
     await syncWalletToDB(S.walletAddress);
-    const walletNames = { metamask: 'MetaMask', coinbase: 'Coinbase Wallet' };
-    toast('✅ ' + (walletNames[walletType] || 'Wallet') + ' connected to Polygon Amoy!', 'success');
-    addTx('🔗 Wallet Connected', '—');
-    provider.on('accountsChanged', accs => {
-      if (accs.length === 0) {
+    toast('✅ WalletConnect connected to Polygon Amoy!', 'success');
+    addTx('🔗 WalletConnect Connected', '—');
+    provider.on('accountsChanged', (accs) => {
+      if (!accs.length) {
         S.walletConnected = false;
-        const btn = document.getElementById('connect-btn');
-        if (btn) { btn.textContent = '🦊 Connect Wallet'; btn.classList.remove('connected'); }
+        document.getElementById('connect-btn').textContent = '🔗 Connect Wallet';
+        document.getElementById('connect-btn').classList.remove('connected');
         document.getElementById('wallet-not-connected').style.display = 'block';
         document.getElementById('wallet-connected-view').style.display = 'none';
       }
     });
-  } catch (e) {
-    toast(e.message?.slice(0,80) || 'Connection cancelled', 'err');
+  } catch (err) {
+    console.error(err);
+    toast('❌ WalletConnect failed: ' + (err.message || 'Unknown error'), 'err');
   }
-}
-
-async function connectWalletConnect() {
-  toast('WalletConnect: Use MetaMask Mobile → Scan QR, or tap below to open in MetaMask app', 'info');
-  const deepLink = 'https://metamask.app.link/dapp/' + location.host;
-  setTimeout(() => window.open(deepLink, '_blank'), 800);
 }
 
 // ============================================================
@@ -2284,21 +2267,41 @@ function makeGuess(){
 }
 
 // ============================================================
-// LEADERBOARD (static placeholder — TODO: replace with API call)
+// LEADERBOARD — fetch live data from backend
 // ============================================================
-const LEADERS=[
-  {rank:1,name:'CryptoKing_99',avatar:'👑',game:'⛏️ Mining',score:'142,800',earned:'14.28'},
-  {rank:2,name:'BlockWizard',avatar:'🧙',game:'🎯 Shooter',score:'98,500',earned:'9.85'},
-  {rank:3,name:'ForgeQueen',avatar:'⚡',game:'🟦 Tetris',score:'87,200',earned:'8.72'},
-  {rank:4,name:'PolygonHero',avatar:'🦸',game:'🏓 Pong',score:'72,100',earned:'7.21'},
-  {rank:5,name:'DefiDragon',avatar:'🐉',game:'💣 Minesweeper',score:'65,800',earned:'6.58'},
-  {rank:6,name:'TokenMaster',avatar:'🎯',game:'🔤 Scramble',score:'54,300',earned:'5.43'},
-  {rank:7,name:'HashRate_X',avatar:'⚙️',game:'⚡ Reaction',score:'48,900',earned:'4.89'},
-  {rank:8,name:'Swapplee_Dev',avatar:'💫',game:'🐍 Snake',score:'39,200',earned:'3.92'},
-];
-function buildLeaderboard(){
-  const tbody=document.getElementById('lb-body');if(!tbody)return;tbody.innerHTML='';
-  LEADERS.forEach(p=>{const rc=p.rank===1?'gold':p.rank===2?'silver':p.rank===3?'bronze':'';const tr=document.createElement('tr');tr.innerHTML=`<td><div class="lb-rank ${rc}">${p.rank<=3?['🥇','🥈','🥉'][p.rank-1]:'#'+p.rank}</div></td><td><div class="lb-name"><div class="lb-avatar">${p.avatar}</div>${p.name}</div></td><td style="color:var(--text2);font-size:.82rem">${p.game}</td><td><div class="lb-score">${p.score}</div></td><td><div class="lb-earned">+${p.earned} $F</div></td>`;tbody.appendChild(tr);});
+async function buildLeaderboard() {
+  const tbody = document.getElementById('lb-body');
+  if (!tbody) return;
+  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center">Loading leaderboard...</td></tr>';
+  try {
+    const res = await fetch(`${API_URL}/api/leaderboard`);
+    if (!res.ok) throw new Error('Network error');
+    const players = await res.json();
+    if (!players.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center">No players yet – be the first!</td></tr>';
+      return;
+    }
+    tbody.innerHTML = '';
+    players.slice(0, 10).forEach((p, idx) => {
+      const rank = idx + 1;
+      const rankClass = rank === 1 ? 'gold' : rank === 2 ? 'silver' : rank === 3 ? 'bronze' : '';
+      const medal = rank <= 3 ? ['🥇', '🥈', '🥉'][rank - 1] : `#${rank}`;
+      const avatar = p.username ? p.username.charAt(0).toUpperCase() : '👤';
+      const earned = parseFloat(p.total_mined || 0).toFixed(2);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><div class="lb-rank ${rankClass}">${medal}</div></td>
+        <td><div class="lb-name"><div class="lb-avatar">${avatar}</div>${p.username || `User_${p.user_id}`}</div></td>
+        <td style="color:var(--text2);font-size:.82rem">⛏️ Mining</td>
+        <td><div class="lb-score">${Math.floor(p.total_mined * 1000)}</div></td>
+        <td><div class="lb-earned">+${earned} $F</div></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  } catch (err) {
+    console.error('Leaderboard fetch failed:', err);
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center">⚠️ Could not load leaderboard</td></tr>';
+  }
 }
 
 // ============================================================
