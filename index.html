@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;600;700;900&family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@walletconnect/modal@2.6.2/dist/index.min.js"></script><!-- Telegram WebApp SDK -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://unpkg.com/@walletconnect/ethereum-provider@2.11.2/dist/index.umd.js"></script>
 <style>
 :root{
   --gold:#f5c842;--gold2:#e6a800;--cyan:#00e5ff;--cyan2:#0099bb;
@@ -428,17 +429,17 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
 <nav>
   <a href="#home" class="nav-logo"><div class="logo-icon">⚒️</div>ZYFORIX</a>
   <div class="nav-links">
-    <a href="javascript:void(0)" onclick="scrollTo('about')">About</a>
-    <a href="javascript:void(0)" onclick="scrollTo('tokenomics')">Tokenomics</a>
-    <a href="javascript:void(0)" onclick="scrollTo('game-section')">Play</a>
-    <a href="javascript:void(0)" onclick="scrollTo('leaderboard')">Leaders</a>
-    <a href="javascript:void(0)" onclick="scrollTo('roadmap')">Roadmap</a>
+    <a onclick="scrollTo('about'); return false;">About</a>
+    <a onclick="scrollTo('tokenomics'); return false;">Tokenomics</a>
+    <a onclick="scrollTo('game-section'); return false;">Play</a>
+    <a onclick="scrollTo('leaderboard'); return false;">Leaders</a>
+    <a onclick="scrollTo('roadmap'); return false;">Roadmap</a>
     <a href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener" style="color:var(--cyan)">✈️ Telegram</a>
   </div>
   <div class="nav-right">
     <div class="nav-stat" id="nav-balance">⚡ 0.0000 $FORGE</div>
     <div class="level-badge" id="nav-level">LVL 1</div>
-    <button class="connect-btn" id="connect-btn" onclick="connectWallet('metamask')">🦊 Connect Wallet</button>
+    <button class="connect-btn" id="connect-btn" onclick="switchToWalletTab()">🔗 Connect Wallet</button>
   </div>
 </nav>
 
@@ -1484,22 +1485,29 @@ function renderTxHistory(){
 let walletConnectProvider = null;
 let walletConnectSigner = null;
 
+function switchToWalletTab() {
+  const btns = document.querySelectorAll('.tab-btn');
+  for (let btn of btns) {
+    if (btn.textContent.includes('Wallet')) {
+      btn.click();
+      break;
+    }
+  }
+}
+
 async function connectWalletConnect() {
   try {
-    // Project ID is free from WalletConnect Cloud – you can register your own
-    // For demo/test you can use a public one, but better to set your own env variable
-    const projectId = '48cab64c0ce3e427fea4ed6643c95496';  // ← replace with your own from cloud.walletconnect.com
+    const projectId = '48cab64c0ce3e427fea4ed6643c95496'; // replace with your actual ID
     const metadata = {
       name: 'Zyforix',
       description: 'Play‑to‑Earn on Polygon Amoy',
       url: window.location.origin,
       icons: ['https://avatars.githubusercontent.com/u/37784886']
     };
-    const { EthereumProvider } = await import('https://unpkg.com/@walletconnect/ethereum-provider@2.11.2/dist/index.min.js');
-    const provider = await EthereumProvider.init({
+    const provider = await WalletConnectEthereumProvider.init({
       projectId,
       metadata,
-      chains: [80002],        // Polygon Amoy chain ID
+      chains: [80002],
       optionalChains: [137],
       showQrModal: true,
       qrModalOptions: { themeMode: 'dark' }
@@ -1510,7 +1518,6 @@ async function connectWalletConnect() {
     S.walletAddress = accounts[0];
     S.walletConnected = true;
     _activeProvider = provider;
-    // Switch network – WalletConnect will handle it if supported
     try {
       await provider.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x13882' }] });
     } catch (e) { /* ignore */ }
