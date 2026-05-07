@@ -2,6 +2,7 @@ import os
 import json
 import time
 import random
+import hashlib
 import threading
 import logging
 import requests
@@ -9,6 +10,7 @@ from eth_account import Account
 from eth_account.messages import encode_defunct
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from datetime import datetime, timedelta
+from urllib.parse import urlparse, parse_qs
 from telegram import (
     Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 )
@@ -27,7 +29,7 @@ load_dotenv()
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 DATABASE_URL = os.getenv("DATABASE_URL")
 BACKEND_SIGN_URL = os.getenv("BACKEND_SIGN_URL")
-SIGNING_KEY = os.getenv("SIGNING_KEY", "")  # secret for signing withdraw requests
+SIGNING_KEY = os.getenv("SIGNING_KEY", "")
 
 _missing = [k for k, v in {"BOT_TOKEN": BOT_TOKEN, "DATABASE_URL": DATABASE_URL}.items() if not v]
 if _missing:
@@ -281,6 +283,171 @@ def apply_referral(new_user_id, ref_code):
                 return ref["user_id"]
     return None
 
+# ======================== WEB USER HELPERS =========================
+# Web users (no Telegram) are identified by wallet address OR a localStorage UUID.
+# We convert their string ID into a stable NEGATIVE bigint so it never
+# collides with real Telegram user IDs (which are always positive).
+
+def web_user_id(web_id: str) -> int:
+    """Convert wallet address or UUID string → stable negative bigint."""
+    h = hashlib.sha256(web_id.lower().strip().encode()).hexdigest()
+    numeric = int(h[:15], 16)   # max ~1.15e18, well within bigint range
+    return -numeric              # negative = web user
+
+def web_get_or_create(web_id: str) -> dict:
+    """Get or create a user row for a web user. Returns full user dict."""
+    uid = web_user_id(web_id)
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT * FROM users WHERE user_id = %s", (uid,))
+            user = cur.fetchone()
+            if not user:
+                # Build a readable username from the identifier
+                if web_id.startswith("0x") and len(web_id) == 42:
+                    label = f"Web_{web_id[-4:]}"
+                else:
+                    label = f"Web_{web_id[:8]}"
+                ref_code = f"WEB-{abs(uid) % 9999:04d}"
+                cur.execute(
+                    """INSERT INTO users (user_id, username, referral_code)
+                       VALUES (%s, %s, %s)
+                       ON CONFLICT (user_id) DO NOTHING""",
+                    (uid, label, ref_code)
+                )
+                cur.execute(
+                    "INSERT INTO user_shop (user_id) VALUES (%s) ON CONFLICT DO NOTHING",
+                    (uid,)
+                )
+                cur.execute(
+                    "INSERT INTO user_upgrades (user_id) VALUES (%s) ON CONFLICT DO NOTHING",
+                    (uid,)
+                )
+                conn.commit()
+                cur.execute("SELECT * FROM users WHERE user_id = %s", (uid,))
+                user = cur.fetchone()
+            return dict(user)
+
+def web_earn(web_id: str, amount: float, game: str, xp: int = 10) -> dict:
+    """Credit earnings for a web user. Returns {balance, xp, level}."""
+    user = web_get_or_create(web_id)
+    uid = user["user_id"]
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """UPDATE users
+                   SET balance     = balance + %s,
+                       total_mined = total_mined + %s,
+                       xp          = xp + %s
+                   WHERE user_id = %s
+                   RETURNING balance, xp, level""",
+                (amount, amount, xp, uid)
+            )
+            row = cur.fetchone()
+            # Server-side level-up
+            new_level = int(row["level"])
+            new_xp    = int(row["xp"])
+            needed    = new_level * 100
+            levelled  = False
+            while new_xp >= needed:
+                new_xp   -= needed
+                new_level += 1
+                needed     = new_level * 100
+                levelled   = True
+            if levelled:
+                cur.execute(
+                    "UPDATE users SET level = %s, xp = %s WHERE user_id = %s",
+                    (new_level, new_xp, uid)
+                )
+            cur.execute(
+                "INSERT INTO game_stats (user_id, game, score, earned) VALUES (%s, %s, 0, %s)",
+                (uid, game, amount)
+            )
+            conn.commit()
+            return {"balance": float(row["balance"]), "xp": new_xp, "level": new_level}
+
+def web_spend(web_id: str, amount: float, reason: str, item: str = "") -> float:
+    """Deduct balance for a web user and apply shop effects. Returns new balance."""
+    user = web_get_or_create(web_id)
+    uid  = user["user_id"]
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE users SET balance = balance - %s WHERE user_id = %s AND balance >= %s RETURNING balance",
+                (amount, uid, amount)
+            )
+            row = cur.fetchone()
+            if not row:
+                raise ValueError("Insufficient balance")
+            new_bal = float(row["balance"])
+
+            # Apply shop item effects server-side (mirrors /api/spend Telegram logic)
+            if item == "autominer":
+                cur.execute("UPDATE user_shop SET autominer = autominer + 1 WHERE user_id = %s", (uid,))
+            elif item == "shield":
+                cur.execute("UPDATE user_shop SET shield = shield + 1 WHERE user_id = %s", (uid,))
+            elif item == "energy":
+                cur.execute("UPDATE users SET energy = %s WHERE user_id = %s", (ENERGY_CAP, uid))
+            elif item == "xpboost":
+                until = datetime.utcnow() + timedelta(minutes=30)
+                cur.execute("UPDATE user_shop SET xp_boost_until = %s WHERE user_id = %s", (until, uid))
+            elif item == "multiplier":
+                cur.execute(
+                    "UPDATE user_shop SET multiplier_actions_left = multiplier_actions_left + 50 WHERE user_id = %s",
+                    (uid,)
+                )
+            elif item.startswith("upgrade_"):
+                utype = item.replace("upgrade_", "")
+                if utype in ("pickaxe", "drill", "laser"):
+                    cur.execute(
+                        f"UPDATE user_upgrades SET {utype} = {utype} + 1 WHERE user_id = %s",
+                        (uid,)
+                    )
+
+            cur.execute(
+                "INSERT INTO game_stats (user_id, game, score, earned) VALUES (%s, %s, 0, %s)",
+                (uid, reason, -amount)
+            )
+            conn.commit()
+            return new_bal
+
+def web_full_state(web_id: str) -> dict:
+    """Return full user state (user + shop + upgrades) for web frontend."""
+    user = web_get_or_create(web_id)
+    uid  = user["user_id"]
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """SELECT u.*,
+                          s.autominer, s.shield, s.xp_boost_until, s.multiplier_actions_left,
+                          ug.pickaxe, ug.drill, ug.laser
+                   FROM users u
+                   LEFT JOIN user_shop     s  ON s.user_id  = u.user_id
+                   LEFT JOIN user_upgrades ug ON ug.user_id = u.user_id
+                   WHERE u.user_id = %s""",
+                (uid,)
+            )
+            row = dict(cur.fetchone())
+    return {
+        "user_id":        row["user_id"],
+        "balance":        float(row["balance"] or 0),
+        "total_mined":    float(row["total_mined"] or 0),
+        "xp":             int(row["xp"] or 0),
+        "level":          int(row["level"] or 1),
+        "energy":         float(row["energy"] or 100),
+        "wallet_address": row.get("wallet_address"),
+        "upgrades": {
+            "pickaxe": int(row.get("pickaxe") or 0),
+            "drill":   int(row.get("drill")   or 0),
+            "laser":   int(row.get("laser")   or 0),
+        },
+        "shop": {
+            "autominer":               int(row.get("autominer") or 0),
+            "shield":                  int(row.get("shield")    or 0),
+            "multiplier_actions_left": int(row.get("multiplier_actions_left") or 0),
+            "xp_boost_until":          row["xp_boost_until"].isoformat() if row.get("xp_boost_until") else None,
+        }
+    }
+
 # ======================== CORS HELPER =========================
 def send_cors_headers(handler, status=200, content_type="application/json"):
     handler.send_response(status)
@@ -300,67 +467,109 @@ def read_body(handler):
         return {}
     return json.loads(handler.rfile.read(length))
 
+def extract_web_id(body: dict) -> str | None:
+    """
+    Returns the best web identifier from a POST body.
+    Wallet address takes priority over UUID (more stable / links TG account).
+    """
+    wallet = body.get("wallet_address", "").strip()
+    uuid   = body.get("web_uuid", "").strip()
+    if wallet and wallet.startswith("0x") and len(wallet) == 42:
+        return wallet
+    if uuid:
+        return uuid
+    return None
+
 # ======================== HTTP SERVER =========================
 class APIHandler(BaseHTTPRequestHandler):
 
     def do_OPTIONS(self):
-        # Handle CORS preflight
         send_cors_headers(self)
 
     def do_GET(self):
-        if self.path == "/" or self.path == "/health":
+        parsed = urlparse(self.path)
+        path   = parsed.path
+        params = parse_qs(parsed.query)
+
+        if path in ("/", "/health"):
             send_cors_headers(self, 200, "text/plain")
             self.wfile.write(b"OK")
 
-        elif self.path.startswith("/api/user/"):
-            # GET /api/user/<wallet_or_user_id>
+        # ── Telegram user lookup (existing) ──────────────────────
+        elif path.startswith("/api/user/"):
             try:
-                identifier = self.path.split("/api/user/")[1].split("?")[0]
+                identifier = path.split("/api/user/")[1].split("?")[0]
                 with get_db_connection() as conn:
                     with conn.cursor() as cur:
-                        # Try wallet address first, then user_id
                         if identifier.startswith("0x"):
-                            cur.execute("SELECT * FROM users WHERE LOWER(wallet_address) = LOWER(%s)", (identifier,))
+                            cur.execute(
+                                "SELECT * FROM users WHERE LOWER(wallet_address) = LOWER(%s)",
+                                (identifier,)
+                            )
                         else:
                             cur.execute("SELECT * FROM users WHERE user_id = %s", (int(identifier),))
                         user = cur.fetchone()
                 if not user:
                     send_json(self, {"error": "User not found"}, 404)
                     return
-                u = dict(user)
-                # Fetch upgrades and shop
-                ups = get_upgrades(u["user_id"])
+                u    = dict(user)
+                ups  = get_upgrades(u["user_id"])
                 shop = get_shop(u["user_id"])
                 send_json(self, {
-                    "user_id": u["user_id"],
-                    "username": u["username"],
+                    "user_id":       u["user_id"],
+                    "username":      u["username"],
                     "wallet_address": u["wallet_address"],
-                    "balance": u["balance"],
-                    "total_mined": u["total_mined"],
-                    "xp": u["xp"],
-                    "level": u["level"],
-                    "energy": u["energy"],
+                    "balance":       u["balance"],
+                    "total_mined":   u["total_mined"],
+                    "xp":            u["xp"],
+                    "level":         u["level"],
+                    "energy":        u["energy"],
                     "session_active": u["session_active"],
                     "referral_code": u["referral_code"],
-                    "streak": u["streak"],
+                    "streak":        u["streak"],
                     "upgrades": {k: v for k, v in ups.items() if k != "user_id"},
-                   "shop": {
-                        "autominer": shop["autominer"],
-                        "shield": shop["shield"],
+                    "shop": {
+                        "autominer":               shop["autominer"],
+                        "shield":                  shop["shield"],
                         "multiplier_actions_left": shop["multiplier_actions_left"],
-                        "xp_boost_until": shop["xp_boost_until"].isoformat() if shop["xp_boost_until"] else None
-                        }
+                        "xp_boost_until":          shop["xp_boost_until"].isoformat() if shop["xp_boost_until"] else None,
+                    }
                 })
             except Exception as e:
                 logger.error(f"GET /api/user error: {e}")
                 send_json(self, {"error": str(e)}, 500)
 
-        elif self.path.startswith("/api/leaderboard"):
+        # ── NEW: Web user state lookup ────────────────────────────
+        elif path == "/api/web-user":
+            try:
+                wallet = params.get("wallet_address", [None])[0]
+                uuid   = params.get("web_uuid",       [None])[0]
+                web_id = None
+                if wallet and wallet.startswith("0x") and len(wallet) == 42:
+                    web_id = wallet
+                elif uuid:
+                    web_id = uuid
+                if not web_id:
+                    send_json(self, {"error": "Missing wallet_address or web_uuid"}, 400)
+                    return
+                state = web_full_state(web_id)
+                send_json(self, state)
+            except Exception as e:
+                logger.error(f"GET /api/web-user error: {e}")
+                send_json(self, {"error": str(e)}, 500)
+
+        # ── Leaderboard (existing + fixed to show real balances) ──
+        elif path.startswith("/api/leaderboard"):
             try:
                 with get_db_connection() as conn:
                     with conn.cursor() as cur:
+                        # Order by GREATEST(total_mined, balance) so web users
+                        # who earned via balance show on the board too
                         cur.execute(
-                            "SELECT user_id, username, total_mined, level FROM users ORDER BY total_mined DESC LIMIT 10"
+                            """SELECT user_id, username, balance, total_mined, level
+                               FROM users
+                               ORDER BY GREATEST(total_mined, balance) DESC
+                               LIMIT 10"""
                         )
                         rows = cur.fetchall()
                 send_json(self, [dict(r) for r in rows])
@@ -372,13 +581,15 @@ class APIHandler(BaseHTTPRequestHandler):
             self.wfile.write(b"Not Found")
 
     def do_POST(self):
+        parsed = urlparse(self.path)
+        path   = parsed.path
 
-        # ── Set wallet address ──────────────────────────────────────
-        if self.path == "/api/set-wallet":
+        # ── Set wallet address (Telegram user) ───────────────────
+        if path == "/api/set-wallet":
             try:
-                body = read_body(self)
+                body    = read_body(self)
                 user_id = int(body["user_id"])
-                wallet = body["wallet"].strip()
+                wallet  = body["wallet"].strip()
                 with get_db_connection() as conn:
                     with conn.cursor() as cur:
                         cur.execute(
@@ -391,31 +602,54 @@ class APIHandler(BaseHTTPRequestHandler):
                 logger.error(f"set-wallet error: {e}")
                 send_json(self, {"error": str(e)}, 500)
 
-        # ── Earn tokens from web game ───────────────────────────────
-        elif self.path == "/api/earn":
+        # ── NEW: Set wallet for web user (links UUID → wallet) ────
+        elif path == "/api/web-set-wallet":
             try:
-                body = read_body(self)
-                user_id = int(body["user_id"])
-                amount = float(body["amount"])
-                game = str(body.get("game", "web_game"))
-                xp = int(body.get("xp", 10))
+                body           = read_body(self)
+                wallet_address = body.get("wallet_address", "").strip()
+                web_uuid       = body.get("web_uuid",       "").strip()
+                if not wallet_address or not wallet_address.startswith("0x"):
+                    send_json(self, {"error": "Missing valid wallet_address"}, 400)
+                    return
+                # Source ID: prefer UUID (so we can migrate its balance),
+                # fall back to wallet itself (idempotent)
+                source_id = web_uuid if web_uuid else wallet_address
+                uid = web_user_id(source_id)
+                with get_db_connection() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            "UPDATE users SET wallet_address = %s WHERE user_id = %s",
+                            (wallet_address, uid)
+                        )
+                        conn.commit()
+                send_json(self, {"ok": True})
+            except Exception as e:
+                logger.error(f"web-set-wallet error: {e}")
+                send_json(self, {"error": str(e)}, 500)
 
-                if amount <= 0 or amount > 10:  # sanity cap per call
+        # ── Earn tokens (Telegram user) ──────────────────────────
+        elif path == "/api/earn":
+            try:
+                body    = read_body(self)
+                user_id = int(body["user_id"])
+                amount  = float(body["amount"])
+                game    = str(body.get("game", "web_game"))
+                xp      = int(body.get("xp", 10))
+
+                if amount <= 0 or amount > 10:
                     send_json(self, {"error": "Invalid amount"}, 400)
                     return
 
                 new_bal = update_balance(user_id, amount, game)
                 new_level, new_xp = add_xp(user_id, xp)
 
-                # Referral reward: give referrer 5% of earnings
                 with get_db_connection() as conn:
                     with conn.cursor() as cur:
                         cur.execute("SELECT referred_by FROM users WHERE user_id = %s", (user_id,))
                         row = cur.fetchone()
                         if row and row["referred_by"]:
-                            ref_reward = amount * REFERRAL_PERCENT
                             try:
-                                update_balance(row["referred_by"], ref_reward, "referral")
+                                update_balance(row["referred_by"], amount * REFERRAL_PERCENT, "referral")
                             except Exception:
                                 pass
 
@@ -424,51 +658,61 @@ class APIHandler(BaseHTTPRequestHandler):
                 logger.error(f"earn error: {e}")
                 send_json(self, {"error": str(e)}, 500)
 
-        # ── Spend tokens (shop/upgrades from web) ──────────────────
-        elif self.path == "/api/spend":
+        # ── NEW: Earn tokens (web user) ───────────────────────────
+        elif path == "/api/web-earn":
             try:
-                body = read_body(self)
+                body   = read_body(self)
+                web_id = extract_web_id(body)
+                if not web_id:
+                    send_json(self, {"error": "Missing wallet_address or web_uuid"}, 400)
+                    return
+                amount = float(body.get("amount", 0))
+                game   = str(body.get("game", "web_game"))
+                xp     = int(body.get("xp", 10))
+                if amount <= 0 or amount > 10:
+                    send_json(self, {"error": "Invalid amount"}, 400)
+                    return
+                result = web_earn(web_id, amount, game, xp)
+                send_json(self, {"ok": True, **result})
+            except Exception as e:
+                logger.error(f"web-earn error: {e}")
+                send_json(self, {"error": str(e)}, 500)
+
+        # ── Spend tokens (Telegram user) ─────────────────────────
+        elif path == "/api/spend":
+            try:
+                body    = read_body(self)
                 user_id = int(body["user_id"])
-                amount = float(body["amount"])
-                reason = str(body.get("reason", "purchase"))
-                item = body.get("item", "")
+                amount  = float(body["amount"])
+                reason  = str(body.get("reason", "purchase"))
+                item    = body.get("item", "")
 
                 new_bal = deduct_balance(user_id, amount)
 
-                # Apply shop effects
-                if item == "autominer":
-                    with get_db_connection() as conn:
-                        with conn.cursor() as cur:
+                with get_db_connection() as conn:
+                    with conn.cursor() as cur:
+                        if item == "autominer":
                             cur.execute("UPDATE user_shop SET autominer = autominer + 1 WHERE user_id = %s", (user_id,))
-                            conn.commit()
-                elif item == "shield":
-                    with get_db_connection() as conn:
-                        with conn.cursor() as cur:
+                        elif item == "shield":
                             cur.execute("UPDATE user_shop SET shield = shield + 1 WHERE user_id = %s", (user_id,))
-                            conn.commit()
-                elif item == "energy":
-                    with get_db_connection() as conn:
-                        with conn.cursor() as cur:
+                        elif item == "energy":
                             cur.execute("UPDATE users SET energy = %s WHERE user_id = %s", (ENERGY_CAP, user_id))
-                            conn.commit()
-                elif item == "xpboost":
-                    until = datetime.utcnow() + timedelta(minutes=30)
-                    with get_db_connection() as conn:
-                        with conn.cursor() as cur:
+                        elif item == "xpboost":
+                            until = datetime.utcnow() + timedelta(minutes=30)
                             cur.execute("UPDATE user_shop SET xp_boost_until = %s WHERE user_id = %s", (until, user_id))
-                            conn.commit()
-                elif item == "multiplier":
-                    with get_db_connection() as conn:
-                        with conn.cursor() as cur:
-                            cur.execute("UPDATE user_shop SET multiplier_actions_left = multiplier_actions_left + 50 WHERE user_id = %s", (user_id,))
-                            conn.commit()
-                elif item.startswith("upgrade_"):
-                    upgrade_type = item.replace("upgrade_", "")
-                    if upgrade_type in ["pickaxe", "drill", "laser"]:
-                        with get_db_connection() as conn:
-                            with conn.cursor() as cur:
-                                cur.execute(f"UPDATE user_upgrades SET {upgrade_type} = {upgrade_type} + 1 WHERE user_id = %s", (user_id,))
-                                conn.commit()
+                        elif item == "multiplier":
+                            cur.execute(
+                                "UPDATE user_shop SET multiplier_actions_left = multiplier_actions_left + 50 WHERE user_id = %s",
+                                (user_id,)
+                            )
+                        elif item.startswith("upgrade_"):
+                            upgrade_type = item.replace("upgrade_", "")
+                            if upgrade_type in ["pickaxe", "drill", "laser"]:
+                                cur.execute(
+                                    f"UPDATE user_upgrades SET {upgrade_type} = {upgrade_type} + 1 WHERE user_id = %s",
+                                    (user_id,)
+                                )
+                        conn.commit()
 
                 send_json(self, {"ok": True, "balance": new_bal})
             except ValueError as e:
@@ -477,14 +721,36 @@ class APIHandler(BaseHTTPRequestHandler):
                 logger.error(f"spend error: {e}")
                 send_json(self, {"error": str(e)}, 500)
 
-                # ── Sign withdrawal (web app) – local signing if no external URL ──
-        elif self.path == "/api/sign-claim":
+        # ── NEW: Spend tokens (web user) ──────────────────────────
+        elif path == "/api/web-spend":
             try:
-                body = read_body(self)
-                wallet = body.get("user_wallet", "").strip()
-                amount = float(body["amount"])
+                body   = read_body(self)
+                web_id = extract_web_id(body)
+                if not web_id:
+                    send_json(self, {"error": "Missing wallet_address or web_uuid"}, 400)
+                    return
+                amount = float(body.get("amount", 0))
+                reason = str(body.get("reason", "purchase"))
+                item   = str(body.get("item", ""))
+                if amount <= 0:
+                    send_json(self, {"error": "Amount must be > 0"}, 400)
+                    return
+                new_bal = web_spend(web_id, amount, reason, item)
+                send_json(self, {"ok": True, "balance": new_bal})
+            except ValueError as e:
+                send_json(self, {"error": str(e)}, 402)
+            except Exception as e:
+                logger.error(f"web-spend error: {e}")
+                send_json(self, {"error": str(e)}, 500)
+
+        # ── Sign withdrawal ───────────────────────────────────────
+        elif path == "/api/sign-claim":
+            try:
+                body       = read_body(self)
+                wallet     = body.get("user_wallet", "").strip()
+                amount     = float(body["amount"])
                 amount_wei = str(body.get("amount_wei", int(amount * 10**18)))
-                user_id = body.get("user_id", "web_user")
+                user_id    = body.get("user_id", "web_user")
 
                 if not wallet or not wallet.startswith("0x"):
                     send_json(self, {"error": "Invalid wallet address"}, 400)
@@ -493,56 +759,53 @@ class APIHandler(BaseHTTPRequestHandler):
                     send_json(self, {"error": "Minimum withdrawal 0.001 FORGE"}, 400)
                     return
 
-                # Check balance (only if user_id is a real Telegram ID)
-                if user_id != "web_user":
+                # Deduct balance — handle TG users (positive ID),
+                # web users (negative ID from web_user_id()), and legacy "web_user" string
+                if user_id not in ("web_user", "", None):
                     try:
                         uid = int(user_id)
                         with get_db_connection() as conn:
                             with conn.cursor() as cur:
                                 cur.execute("SELECT balance FROM users WHERE user_id = %s", (uid,))
                                 row = cur.fetchone()
-                                if not row or row["balance"] < amount:
+                                if not row or float(row["balance"]) < amount:
                                     send_json(self, {"error": "Insufficient balance"}, 400)
                                     return
                         deduct_balance(uid, amount)
-                        update_balance(uid, 0, "withdrawal")
                     except Exception as e:
                         logger.error(f"Balance check failed: {e}")
                         send_json(self, {"error": "Balance check failed"}, 500)
                         return
 
-                # ── Sign the claim locally ──────────────────────────
                 signer_private_key = os.getenv("SIGNING_PRIVATE_KEY")
                 if not signer_private_key:
                     send_json(self, {"error": "Signing service not configured (missing SIGNING_PRIVATE_KEY)"}, 503)
                     return
-                # Message must match exactly what the smart contract expects
-                # ForgeRewards contract typically uses: keccak256(abi.encodePacked(recipient, amount))
-                # We'll use a standard EIP-191 message for clarity
-                message = f"Withdraw {amount_wei} FORGE to {wallet}"
+
+                message      = f"Withdraw {amount_wei} FORGE to {wallet}"
                 message_hash = encode_defunct(text=message)
-                signed = Account.sign_message(message_hash, private_key=signer_private_key)
-                signature = signed.signature.hex()
+                signed       = Account.sign_message(message_hash, private_key=signer_private_key)
+                signature    = signed.signature.hex()
                 send_json(self, {"signature": signature, "amount_wei": amount_wei})
             except Exception as e:
                 logger.error(f"sign-claim error: {e}")
                 send_json(self, {"error": str(e)}, 500)
 
-        # ── Daily claim from web ────────────────────────────────────
-        elif self.path == "/api/daily":
+        # ── Daily claim ───────────────────────────────────────────
+        elif path == "/api/daily":
             try:
-                body = read_body(self)
+                body    = read_body(self)
                 user_id = int(body["user_id"])
-                u = get_user(user_id)
-                now = datetime.utcnow()
-                last = u["last_claim"]
+                u       = get_user(user_id)
+                now     = datetime.utcnow()
+                last    = u["last_claim"]
                 if last and (now - last).total_seconds() < 86400:
                     remaining = 86400 - (now - last).total_seconds()
                     send_json(self, {"error": "Already claimed", "next_in": int(remaining)}, 400)
                     return
-                streak = u["streak"] + 1 if last and (now - last).total_seconds() < 172800 else 1
+                streak  = u["streak"] + 1 if last and (now - last).total_seconds() < 172800 else 1
                 rewards = [0.001, 0.002, 0.003, 0.005, 0.008, 0.013, 0.021]
-                reward = rewards[min(streak - 1, 6)]
+                reward  = rewards[min(streak - 1, 6)]
                 update_balance(user_id, reward, "daily")
                 with get_db_connection() as conn:
                     with conn.cursor() as cur:
@@ -555,11 +818,11 @@ class APIHandler(BaseHTTPRequestHandler):
             except Exception as e:
                 send_json(self, {"error": str(e)}, 500)
 
-        # ── Airdrop claim from web ──────────────────────────────────
-        elif self.path == "/api/airdrop":
+        # ── Airdrop ───────────────────────────────────────────────
+        elif path == "/api/airdrop":
             try:
-                body = read_body(self)
-                user_id = int(body["user_id"])
+                body         = read_body(self)
+                user_id      = int(body["user_id"])
                 airdrop_type = body["type"]
 
                 if airdrop_type not in AIRDROP_COSTS:
@@ -607,10 +870,11 @@ class APIHandler(BaseHTTPRequestHandler):
                 send_json(self, {"error": str(e)}, 400)
             except Exception as e:
                 send_json(self, {"error": str(e)}, 500)
-                    # ── Use multiplier action (web app) ────────────────────────
-        elif self.path == "/api/use-multiplier":
+
+        # ── Use multiplier action ─────────────────────────────────
+        elif path == "/api/use-multiplier":
             try:
-                body = read_body(self)
+                body    = read_body(self)
                 user_id = int(body["user_id"])
                 with get_db_connection() as conn:
                     with conn.cursor() as cur:
@@ -623,7 +887,7 @@ class APIHandler(BaseHTTPRequestHandler):
             except Exception as e:
                 logger.error(f"use-multiplier error: {e}")
                 send_json(self, {"error": str(e)}, 500)
-                
+
         else:
             send_cors_headers(self, 404, "text/plain")
             self.wfile.write(b"Not Found")
