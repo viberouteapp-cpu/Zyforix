@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="description" content="Swapplee Technologies Ltd. — the team behind Zyforix, a skill-based Play-to-Earn gaming ecosystem on Polygon.">
+<meta property="og:title" content="About Swapplee Technologies | Zyforix">
+<meta property="og:description" content="Meet the team building Zyforix — real games, real tokens, real withdrawals on Polygon.">
+<meta property="og:type" content="website">
+<title>About Swapplee Technologies | Zyforix</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;600;700;900&family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gold:#f5c842;--gold2:#e6a800;--cyan:#00e5ff;--cyan2:#0099bb;
+  --green:#00ff9d;--red:#ff4466;--purple:#b44fff;--orange:#ff8c00;
+  --bg:#030609;--bg2:#080d14;--bg3:#0d1520;
+  --surface:rgba(255,255,255,0.03);--surface2:rgba(255,255,255,0.06);
+  --border:rgba(0,229,255,0.15);--border2:rgba(0,229,255,0.30);
+  --gold-border:rgba(245,200,66,0.25);
+  --text:#e2e8f0;--text2:#94a3b8;--text3:#4a5568;
+  --font-head:'Orbitron',monospace;--font-body:'Rajdhani',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+  --radius:12px;--radius2:20px;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);overflow-x:hidden;min-height:100vh;}
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:var(--bg2);}::-webkit-scrollbar-thumb{background:var(--cyan2);border-radius:2px;}
+.bg-grid{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(0,229,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.025) 1px,transparent 1px);background-size:60px 60px;}
+.bg-radial{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(0,80,120,.3) 0%,transparent 70%);}
+.scanlines{position:fixed;inset:0;z-index:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,.06) 3px,rgba(0,0,0,.06) 4px);}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 30px;background:rgba(3,6,9,.93);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+.nav-logo{display:flex;align-items:center;gap:10px;font-family:var(--font-head);font-size:1rem;font-weight:900;color:var(--gold);letter-spacing:3px;text-decoration:none;}
+.logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;box-shadow:0 0 18px rgba(245,200,66,.4);}
+.nav-links{display:flex;align-items:center;gap:22px;}
+.nav-links a{color:var(--text2);font-size:.76rem;font-weight:600;text-decoration:none;letter-spacing:1.5px;text-transform:uppercase;transition:color .2s;}
+.nav-links a:hover{color:var(--gold);}
+.nav-links a.active{color:var(--gold);}
+.back-btn{background:transparent;color:var(--cyan);font-family:var(--font-head);font-size:.66rem;font-weight:700;letter-spacing:1px;border:1px solid var(--border2);border-radius:8px;padding:9px 16px;cursor:pointer;transition:all .2s;text-transform:uppercase;text-decoration:none;display:inline-flex;align-items:center;gap:6px;}
+.back-btn:hover{background:rgba(0,229,255,.08);transform:translateY(-1px);}
+
+/* PAGE */
+.page-wrap{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:110px 40px 80px;}
+.page-label{font-family:var(--font-mono);font-size:.67rem;color:var(--cyan);letter-spacing:3px;text-transform:uppercase;margin-bottom:10px;}
+.page-title{font-family:var(--font-head);font-size:clamp(2rem,5vw,3.5rem);font-weight:900;color:#fff;margin-bottom:6px;line-height:1.1;}
+.page-title span{background:linear-gradient(135deg,var(--gold),var(--orange));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.page-sub{color:var(--text2);font-size:1rem;margin-bottom:52px;line-height:1.7;max-width:600px;}
+
+/* CARD SYSTEM */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);padding:32px;margin-bottom:24px;position:relative;overflow:hidden;transition:border-color .3s;}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:0;transition:opacity .3s;}
+.card:hover{border-color:var(--border2);}
+.card:hover::before{opacity:1;}
+.card-label{font-family:var(--font-mono);font-size:.62rem;color:var(--cyan);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;}
+.card-title{font-family:var(--font-head);font-size:.9rem;font-weight:700;color:#fff;margin-bottom:14px;letter-spacing:1px;}
+.card p{font-size:.92rem;color:var(--text2);line-height:1.8;margin-bottom:12px;}
+.card p:last-child{margin-bottom:0;}
+.card strong{color:var(--text);}
+
+/* HERO CARD */
+.hero-card{background:linear-gradient(135deg,rgba(245,200,66,.08),rgba(230,168,0,.04));border:1px solid var(--gold-border);border-radius:var(--radius2);padding:40px;margin-bottom:32px;text-align:center;}
+.hero-card .icon{font-size:4rem;margin-bottom:16px;display:block;}
+.hero-card h2{font-family:var(--font-head);font-size:1.4rem;color:var(--gold);margin-bottom:12px;letter-spacing:2px;}
+.hero-card p{color:var(--text2);font-size:.95rem;line-height:1.8;max-width:600px;margin:0 auto;}
+
+/* MISSION STATS */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:28px;}
+.stat-box{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:20px;text-align:center;}
+.stat-box .num{font-family:var(--font-head);font-size:1.8rem;font-weight:900;color:var(--gold);display:block;margin-bottom:4px;}
+.stat-box .lbl{font-size:.72rem;color:var(--text3);letter-spacing:1px;text-transform:uppercase;font-family:var(--font-mono);}
+
+/* TEAM GRID */
+.team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-bottom:28px;}
+.team-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius2);padding:24px;text-align:center;transition:all .3s;}
+.team-card:hover{border-color:var(--gold-border);transform:translateY(-3px);}
+.team-avatar{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--bg3),var(--bg2));border:2px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:2rem;margin:0 auto 14px;}
+.team-name{font-family:var(--font-head);font-size:.8rem;color:#fff;margin-bottom:4px;letter-spacing:1px;}
+.team-role{font-family:var(--font-mono);font-size:.65rem;color:var(--cyan);margin-bottom:10px;}
+.team-bio{font-size:.82rem;color:var(--text2);line-height:1.6;}
+
+/* VALUES */
+.values-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:28px;}
+.value-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;}
+.value-icon{font-size:1.6rem;margin-bottom:10px;}
+.value-title{font-family:var(--font-head);font-size:.72rem;color:var(--gold);margin-bottom:6px;letter-spacing:1px;}
+.value-desc{font-size:.82rem;color:var(--text2);line-height:1.6;}
+
+/* TIMELINE */
+.timeline{padding-left:24px;border-left:2px solid var(--border);margin-bottom:28px;}
+.tl-item{position:relative;padding:0 0 28px 24px;}
+.tl-item:last-child{padding-bottom:0;}
+.tl-dot{position:absolute;left:-33px;top:4px;width:14px;height:14px;border-radius:50%;background:var(--gold);border:2px solid var(--bg);box-shadow:0 0 10px rgba(245,200,66,.4);}
+.tl-dot.cyan{background:var(--cyan);box-shadow:0 0 10px rgba(0,229,255,.4);}
+.tl-dot.grey{background:var(--text3);}
+.tl-year{font-family:var(--font-mono);font-size:.62rem;color:var(--text3);letter-spacing:2px;text-transform:uppercase;margin-bottom:4px;}
+.tl-title{font-family:var(--font-head);font-size:.8rem;color:#fff;margin-bottom:6px;}
+.tl-desc{font-size:.86rem;color:var(--text2);line-height:1.6;}
+
+/* CONTACT */
+.contact-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px;}
+.contact-link{display:inline-flex;align-items:center;gap:7px;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:10px 16px;text-decoration:none;color:var(--text2);font-family:var(--font-mono);font-size:.72rem;transition:all .2s;}
+.contact-link:hover{border-color:var(--border2);color:var(--cyan);transform:translateY(-2px);}
+.contact-link.tg{border-color:rgba(0,136,204,.3);color:#00aaff;}
+.contact-link.tg:hover{background:rgba(0,136,204,.1);}
+
+/* NETWORK BADGE */
+.network-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(130,71,229,.1);border:1px solid rgba(130,71,229,.3);border-radius:6px;padding:4px 10px;font-family:var(--font-mono);font-size:.68rem;color:var(--purple);}
+
+/* FOOTER */
+footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid var(--border);padding:40px;text-align:center;}
+footer p{font-family:var(--font-mono);font-size:.7rem;color:var(--text3);}
+footer strong{color:var(--cyan);}
+.footer-links{display:flex;gap:20px;justify-content:center;margin-top:14px;flex-wrap:wrap;}
+.footer-links a{color:var(--text3);text-decoration:none;font-family:var(--font-mono);font-size:.68rem;transition:color .2s;}
+.footer-links a:hover{color:var(--gold);}
+
+@media(max-width:768px){nav{padding:0 14px;}.nav-links{display:none;}.page-wrap{padding:100px 16px 60px;}}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div><div class="bg-radial"></div><div class="scanlines"></div>
+
+<nav>
+  <a href="index.html" class="nav-logo"><div class="logo-icon">⚒️</div>ZYFORIX</a>
+  <div class="nav-links">
+    <a href="index.html">Home</a>
+    <a href="about-swapplee.html" class="active">About</a>
+    <a href="whitepaper.html">Whitepaper</a>
+    <a href="terms.html">Terms</a>
+    <a href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">✈️ Telegram</a>
+  </div>
+  <a href="index.html" class="back-btn">← Back to Game</a>
+</nav>
+
+<div class="page-wrap">
+  <div class="page-label">// COMPANY</div>
+  <h1 class="page-title">About <span>Swapplee</span></h1>
+  <p class="page-sub">We're a blockchain gaming studio building the next generation of Play-to-Earn experiences. Skill matters. Rewards are real. Everything is verifiable on-chain.</p>
+
+  <!-- HERO CARD -->
+  <div class="hero-card">
+    <span class="icon">⚒️</span>
+    <h2>SWAPPLEE TECHNOLOGIES LTD.</h2>
+    <p>Founded to prove that blockchain gaming doesn't have to be boring. We build games where your skill determines your earnings — not luck, not bots, not pay-to-win mechanics. Every token you earn is backed by real gameplay and verified on-chain through cryptographic signatures.</p>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-row">
+    <div class="stat-box"><span class="num">2026</span><span class="lbl">Founded</span></div>
+    <div class="stat-box"><span class="num">10</span><span class="lbl">Game Modes</span></div>
+    <div class="stat-box"><span class="num">12K+</span><span class="lbl">Players</span></div>
+    <div class="stat-box"><span class="num">100M</span><span class="lbl">$FORGE Supply</span></div>
+  </div>
+
+  <!-- MISSION -->
+  <div class="card">
+    <div class="card-label">// OUR MISSION</div>
+    <div class="card-title">Making Crypto Gaming Worth Playing</div>
+    <p>The Play-to-Earn space is full of idle clickers, bots, and projects where wallet size beats skill. We're building something different: a platform where <strong>what you earn is a direct reflection of how well you play</strong>.</p>
+    <p>Zyforix is our flagship product — a multi-game ecosystem on Polygon where 10 distinct game modes each test a different skill. Reaction time, pattern recognition, strategy, spatial reasoning. Every game adapts difficulty to your level, so veterans face harder challenges and earn bigger rewards, while beginners learn the ropes without being priced out.</p>
+    <p>Every single $FORGE token paid out is backed by a cryptographic signature from our server — verified on-chain, single-use, and mathematically impossible to fake. No fake balances. No inflated metrics. No rugs.</p>
+  </div>
+
+  <!-- VALUES -->
+  <div class="card">
+    <div class="card-label">// OUR VALUES</div>
+    <div class="card-title">What We Stand For</div>
+    <div class="values-grid" style="margin-top:8px;">
+      <div class="value-item"><div class="value-icon">🔗</div><div class="value-title">TRANSPARENCY</div><div class="value-desc">Every reward, every transaction, every token allocation is verifiable on-chain. Our smart contract is public. Our tokenomics are fixed.</div></div>
+      <div class="value-item"><div class="value-icon">🎯</div><div class="value-title">SKILL FIRST</div><div class="value-desc">We reject pay-to-win. The $FORGE you earn reflects your ability — not your wallet size. Adaptive difficulty means the game always challenges you.</div></div>
+      <div class="value-item"><div class="value-icon">🛡️</div><div class="value-title">SECURITY</div><div class="value-desc">Signature-verified claims, replay attack protection, and server-authoritative balance checks. We treat security as a non-negotiable baseline.</div></div>
+      <div class="value-item"><div class="value-icon">🌍</div><div class="value-title">ACCESSIBILITY</div><div class="value-desc">Playable on web and Telegram. No expensive hardware, no NFT gate, no entry fee. Anyone with a wallet can start earning from day one.</div></div>
+      <div class="value-item"><div class="value-icon">⚡</div><div class="value-title">SPEED</div><div class="value-desc">Withdrawals confirmed in ~3 seconds on Polygon. No 7-day delays, no waiting periods, no bureaucracy. Your tokens, your timeline.</div></div>
+      <div class="value-item"><div class="value-icon">🔄</div><div class="value-title">ITERATION</div><div class="value-desc">We ship fast and fix fast. Our roadmap is public and our community shapes the product. Q1 2026 delivered. Q2 2026 in active development.</div></div>
+    </div>
+  </div>
+
+  <!-- TEAM -->
+  <div class="card">
+    <div class="card-label">// THE TEAM</div>
+    <div class="card-title">Built by Builders</div>
+    <p style="margin-bottom:20px;">Swapplee Technologies is a lean team of engineers, designers, and blockchain developers united by one goal: making Play-to-Earn actually fun.</p>
+    <div class="team-grid">
+      <div class="team-card">
+        <div class="team-avatar">🧠</div>
+        <div class="team-name">CORE DEV TEAM</div>
+        <div class="team-role">Smart Contracts · Backend · Frontend</div>
+        <div class="team-bio">Full-stack engineers specialising in EVM contracts, Node.js backends, and real-time game architecture. Built the ForgeRewards contract and all 10 game modes.</div>
+      </div>
+      <div class="team-card">
+        <div class="team-avatar">🔐</div>
+        <div class="team-name">SECURITY TEAM</div>
+        <div class="team-role">Audits · Cryptography · Infra</div>
+        <div class="team-bio">Focused on signature-based claim verification, replay attack prevention, and server-authoritative balance management. CertiK audit planned for Q3 2026 mainnet launch.</div>
+      </div>
+      <div class="team-card">
+        <div class="team-avatar">🤖</div>
+        <div class="team-name">BOT & INTEGRATIONS</div>
+        <div class="team-role">Telegram · Mini App · Notifications</div>
+        <div class="team-bio">Built @ZyforixGameBot and the Telegram Mini App integration. Manages airdrop campaigns, leaderboard bots, and community notification systems.</div>
+      </div>
+      <div class="team-card">
+        <div class="team-avatar">🎨</div>
+        <div class="team-name">DESIGN & PRODUCT</div>
+        <div class="team-role">UI/UX · Game Design · Tokenomics</div>
+        <div class="team-bio">Crafted the Zyforix design system, adaptive difficulty mechanics, and the $FORGE tokenomics model. Balancing fun, fairness, and sustainable earning rates.</div>
+      </div>
+    </div>
+    <p style="font-size:.8rem;color:var(--text3);font-family:var(--font-mono);margin-top:8px;">⚠️ Team identities are kept pseudonymous during testnet phase. Full doxxing planned alongside CertiK audit at Q3 2026 mainnet launch.</p>
+  </div>
+
+  <!-- TIMELINE -->
+  <div class="card">
+    <div class="card-label">// COMPANY HISTORY</div>
+    <div class="card-title">Our Journey</div>
+    <div class="timeline" style="margin-top:20px;">
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-year">✓ Q1 2026 — COMPLETE</div>
+        <div class="tl-title">Zyforix Testnet Launch</div>
+        <div class="tl-desc">Deployed ForgeRewards smart contract on Polygon Amoy. Launched 10 game modes, MetaMask + WalletConnect integration, Forge Shop, Airdrop system, and @ZyforixGameBot on Telegram. 12,000+ players onboarded.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot cyan"></div>
+        <div class="tl-year">→ Q2 2026 — IN PROGRESS</div>
+        <div class="tl-title">Expansion Phase</div>
+        <div class="tl-desc">NFT reward badges, staking pools, multiplayer PvP modes, Telegram Mini App deep linking, adaptive difficulty v2, and Telegram leaderboard bots. Whitepaper v1.0 publication.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot grey"></div>
+        <div class="tl-year">Q3 2026 — PLANNED</div>
+        <div class="tl-title">Mainnet Migration</div>
+        <div class="tl-desc">Polygon mainnet deployment. CertiK security audit. DEX listing on QuickSwap. Team doxxing and governance token voting. $FORGE acquires real monetary value.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot grey"></div>
+        <div class="tl-year">Q4 2026 — FUTURE</div>
+        <div class="tl-title">Ecosystem Expansion</div>
+        <div class="tl-desc">DAO governance, cross-chain bridges, guild system, seasonal prize pools up to 10,000 $FORGE, and partnerships with other Polygon-native projects.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TECHNOLOGY -->
+  <div class="card">
+    <div class="card-label">// TECHNOLOGY STACK</div>
+    <div class="card-title">What We're Built On</div>
+    <p>Zyforix runs on a carefully chosen stack optimised for speed, security, and cost-effectiveness for players.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:18px;">
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px;">
+        <div style="font-family:var(--font-mono);font-size:.65rem;color:var(--cyan);margin-bottom:6px;">BLOCKCHAIN</div>
+        <div style="font-size:.86rem;color:var(--text);">Polygon Amoy Testnet → Polygon Mainnet (Q3 2026)</div>
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px;">
+        <div style="font-family:var(--font-mono);font-size:.65rem;color:var(--cyan);margin-bottom:6px;">SMART CONTRACT</div>
+        <div style="font-size:.86rem;color:var(--text);">Solidity · ForgeRewards ERC-20 · ECDSA Signature Claims</div>
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px;">
+        <div style="font-family:var(--font-mono);font-size:.65rem;color:var(--cyan);margin-bottom:6px;">BACKEND</div>
+        <div style="font-size:.86rem;color:var(--text);">Node.js · Express · PostgreSQL · Render.com hosting</div>
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px;">
+        <div style="font-family:var(--font-mono);font-size:.65rem;color:var(--cyan);margin-bottom:6px;">FRONTEND</div>
+        <div style="font-size:.86rem;color:var(--text);">Vanilla HTML/CSS/JS · ethers.js v5 · WalletConnect v2</div>
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px;">
+        <div style="font-family:var(--font-mono);font-size:.65rem;color:var(--cyan);margin-bottom:6px;">TELEGRAM</div>
+        <div style="font-size:.86rem;color:var(--text);">python-telegram-bot · Telegram Mini App WebApp SDK</div>
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px;">
+        <div style="font-family:var(--font-mono);font-size:.65rem;color:var(--cyan);margin-bottom:6px;">DEX (PLANNED)</div>
+        <div style="font-size:.86rem;color:var(--text);">QuickSwap · Polygon · Uniswap V3 pools</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTACT -->
+  <div class="card">
+    <div class="card-label">// GET IN TOUCH</div>
+    <div class="card-title">Contact Swapplee</div>
+    <p>Whether you're a player with a question, a developer interested in integrations, or a media outlet wanting to cover Zyforix — we're reachable.</p>
+    <div class="contact-row">
+      <a href="mailto:hello@swapplee.io" class="contact-link">📧 hello@swapplee.io</a>
+      <a href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener noreferrer" class="contact-link tg">✈️ @ZyforixGameBot</a>
+      <a href="https://t.me/Zyforixgame" target="_blank" rel="noopener noreferrer" class="contact-link tg">📢 @Zyforixgame</a>
+      <a href="https://amoy.polygonscan.com/address/0xF7e080353c5553655F5589e477610191834e0803" target="_blank" rel="noopener noreferrer" class="contact-link">🔗 Smart Contract ↗</a>
+    </div>
+    <div style="margin-top:16px;">
+      <div class="network-badge">⬡ Polygon Amoy · Chain ID 80002 · ForgeRewards: 0xF7e0...0803</div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <p>© 2026 <strong>Swapplee Technologies Ltd.</strong> · All rights reserved · Zyforix is a testnet product and not financial advice.</p>
+  <div class="footer-links">
+    <a href="index.html">← Back to Zyforix</a>
+    <a href="whitepaper.html">Whitepaper</a>
+    <a href="terms.html">Terms of Service</a>
+    <a href="mailto:hello@swapplee.io">Contact</a>
+  </div>
+</footer>
+</body>
+</html>

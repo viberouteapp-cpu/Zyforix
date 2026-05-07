@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="description" content="Zyforix Whitepaper v1.0 — The technical and economic specification for the Zyforix Play-to-Earn ecosystem and $FORGE token on Polygon.">
+<meta property="og:title" content="Zyforix Whitepaper v1.0 | Swapplee Technologies">
+<meta property="og:description" content="Full technical specification for Zyforix: tokenomics, smart contract architecture, game mechanics, and roadmap.">
+<title>Zyforix Whitepaper v1.0 | Swapplee Technologies</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;600;700;900&family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gold:#f5c842;--gold2:#e6a800;--cyan:#00e5ff;--cyan2:#0099bb;
+  --green:#00ff9d;--red:#ff4466;--purple:#b44fff;--orange:#ff8c00;
+  --bg:#030609;--bg2:#080d14;--bg3:#0d1520;
+  --surface:rgba(255,255,255,0.03);--surface2:rgba(255,255,255,0.06);
+  --border:rgba(0,229,255,0.15);--border2:rgba(0,229,255,0.30);
+  --gold-border:rgba(245,200,66,0.25);
+  --text:#e2e8f0;--text2:#94a3b8;--text3:#4a5568;
+  --font-head:'Orbitron',monospace;--font-body:'Rajdhani',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+  --radius:12px;--radius2:20px;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);overflow-x:hidden;min-height:100vh;}
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:var(--bg2);}::-webkit-scrollbar-thumb{background:var(--cyan2);border-radius:2px;}
+.bg-grid{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(0,229,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.025) 1px,transparent 1px);background-size:60px 60px;}
+.bg-radial{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(0,80,120,.3) 0%,transparent 70%);}
+.scanlines{position:fixed;inset:0;z-index:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,.06) 3px,rgba(0,0,0,.06) 4px);}
+
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 30px;background:rgba(3,6,9,.93);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+.nav-logo{display:flex;align-items:center;gap:10px;font-family:var(--font-head);font-size:1rem;font-weight:900;color:var(--gold);letter-spacing:3px;text-decoration:none;}
+.logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;box-shadow:0 0 18px rgba(245,200,66,.4);}
+.nav-links{display:flex;align-items:center;gap:22px;}
+.nav-links a{color:var(--text2);font-size:.76rem;font-weight:600;text-decoration:none;letter-spacing:1.5px;text-transform:uppercase;transition:color .2s;}
+.nav-links a:hover{color:var(--gold);}
+.nav-links a.active{color:var(--gold);}
+.back-btn{background:transparent;color:var(--cyan);font-family:var(--font-head);font-size:.66rem;font-weight:700;letter-spacing:1px;border:1px solid var(--border2);border-radius:8px;padding:9px 16px;cursor:pointer;transition:all .2s;text-transform:uppercase;text-decoration:none;display:inline-flex;align-items:center;gap:6px;}
+.back-btn:hover{background:rgba(0,229,255,.08);transform:translateY(-1px);}
+
+/* LAYOUT */
+.layout{display:grid;grid-template-columns:240px 1fr;gap:0;min-height:100vh;padding-top:68px;position:relative;z-index:1;}
+
+/* SIDEBAR TOC */
+.toc{position:sticky;top:68px;height:calc(100vh - 68px);overflow-y:auto;background:var(--bg2);border-right:1px solid var(--border);padding:28px 20px;scrollbar-width:thin;}
+.toc::-webkit-scrollbar{width:3px;}::-webkit-scrollbar-thumb{background:var(--border2);}
+.toc-title{font-family:var(--font-mono);font-size:.6rem;color:var(--cyan);letter-spacing:3px;text-transform:uppercase;margin-bottom:18px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+.toc-section{margin-bottom:4px;}
+.toc-link{display:block;color:var(--text3);text-decoration:none;font-size:.76rem;padding:6px 10px;border-radius:6px;transition:all .2s;font-family:var(--font-body);font-weight:500;line-height:1.3;}
+.toc-link:hover{color:var(--gold);background:rgba(245,200,66,.06);}
+.toc-link.active{color:var(--gold);background:rgba(245,200,66,.08);}
+.toc-num{font-family:var(--font-mono);font-size:.6rem;color:var(--text3);margin-right:5px;}
+
+/* CONTENT */
+.content{padding:50px 60px 80px;max-width:820px;}
+.wp-header{margin-bottom:48px;padding-bottom:32px;border-bottom:1px solid var(--border);}
+.wp-version{display:inline-flex;align-items:center;gap:8px;background:rgba(0,229,255,.08);border:1px solid rgba(0,229,255,.25);color:var(--cyan);padding:5px 14px;border-radius:50px;font-size:.65rem;font-family:var(--font-mono);letter-spacing:1px;margin-bottom:20px;}
+.wp-title{font-family:var(--font-head);font-size:clamp(1.8rem,4vw,3rem);font-weight:900;color:#fff;line-height:1.1;margin-bottom:8px;}
+.wp-title span{background:linear-gradient(135deg,var(--gold),var(--orange));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.wp-meta{font-family:var(--font-mono);font-size:.7rem;color:var(--text3);margin-top:14px;display:flex;gap:20px;flex-wrap:wrap;}
+.wp-meta span{display:flex;align-items:center;gap:5px;}
+
+/* SECTIONS */
+.wp-section{margin-bottom:52px;scroll-margin-top:88px;}
+.section-num{font-family:var(--font-mono);font-size:.62rem;color:var(--cyan);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;}
+.section-title{font-family:var(--font-head);font-size:1.2rem;font-weight:700;color:#fff;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--border);}
+.wp-section p{font-size:.92rem;color:var(--text2);line-height:1.85;margin-bottom:14px;}
+.wp-section p strong{color:var(--text);}
+.wp-section h4{font-family:var(--font-head);font-size:.78rem;color:var(--gold);margin:22px 0 10px;letter-spacing:1px;}
+
+/* CODE BLOCKS */
+.code-block{background:#000;border:1px solid var(--border);border-radius:10px;padding:18px;font-family:var(--font-mono);font-size:.76rem;color:var(--green);line-height:1.7;overflow-x:auto;margin:16px 0;}
+.code-block .comment{color:var(--text3);}
+.code-block .keyword{color:var(--purple);}
+.code-block .string{color:var(--gold);}
+.code-block .type{color:var(--cyan);}
+
+/* TABLES */
+.wp-table{width:100%;border-collapse:collapse;margin:16px 0;font-size:.84rem;}
+.wp-table th{padding:10px 14px;text-align:left;font-family:var(--font-mono);font-size:.62rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px;border-bottom:2px solid var(--border);background:rgba(0,0,0,.3);}
+.wp-table td{padding:11px 14px;border-bottom:1px solid rgba(255,255,255,.03);color:var(--text2);}
+.wp-table tr:hover td{background:var(--surface2);}
+.wp-table .highlight{color:var(--gold);font-family:var(--font-mono);}
+.wp-table .green{color:var(--green);}
+.wp-table .purple{color:var(--purple);}
+.wp-table .cyan{color:var(--cyan);}
+
+/* CALLOUT BOXES */
+.callout{border-radius:12px;padding:18px 20px;margin:18px 0;font-size:.86rem;line-height:1.7;}
+.callout.info{background:rgba(0,229,255,.06);border:1px solid rgba(0,229,255,.2);color:var(--text);}
+.callout.info strong{color:var(--cyan);}
+.callout.warn{background:rgba(245,200,66,.06);border:1px solid rgba(245,200,66,.2);color:var(--text);}
+.callout.warn strong{color:var(--gold);}
+.callout.success{background:rgba(0,255,157,.05);border:1px solid rgba(0,255,157,.2);color:var(--text);}
+.callout.success strong{color:var(--green);}
+
+/* TOKENOMICS VISUAL */
+.token-row{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+.token-bar-wrap{flex:1;height:8px;background:rgba(255,255,255,.05);border-radius:10px;overflow:hidden;}
+.token-bar{height:100%;border-radius:10px;}
+.token-pct{font-family:var(--font-mono);font-size:.72rem;font-weight:700;min-width:36px;text-align:right;}
+.token-label{font-size:.84rem;color:var(--text2);min-width:180px;}
+
+/* NETWORK BADGE */
+.network-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(130,71,229,.1);border:1px solid rgba(130,71,229,.3);border-radius:6px;padding:4px 10px;font-family:var(--font-mono);font-size:.68rem;color:var(--purple);}
+
+footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid var(--border);padding:40px;text-align:center;}
+footer p{font-family:var(--font-mono);font-size:.7rem;color:var(--text3);}
+footer strong{color:var(--cyan);}
+.footer-links{display:flex;gap:20px;justify-content:center;margin-top:14px;flex-wrap:wrap;}
+.footer-links a{color:var(--text3);text-decoration:none;font-family:var(--font-mono);font-size:.68rem;transition:color .2s;}
+.footer-links a:hover{color:var(--gold);}
+
+@media(max-width:900px){.layout{grid-template-columns:1fr;}.toc{display:none;}.content{padding:30px 20px 60px;}}
+@media(max-width:768px){nav{padding:0 14px;}.nav-links{display:none;}}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div><div class="bg-radial"></div><div class="scanlines"></div>
+
+<nav>
+  <a href="index.html" class="nav-logo"><div class="logo-icon">⚒️</div>ZYFORIX</a>
+  <div class="nav-links">
+    <a href="index.html">Home</a>
+    <a href="about-swapplee.html">About</a>
+    <a href="whitepaper.html" class="active">Whitepaper</a>
+    <a href="terms.html">Terms</a>
+    <a href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">✈️ Telegram</a>
+  </div>
+  <a href="index.html" class="back-btn">← Back to Game</a>
+</nav>
+
+<div class="layout">
+  <!-- TABLE OF CONTENTS -->
+  <aside class="toc">
+    <div class="toc-title">// CONTENTS</div>
+    <div class="toc-section"><a href="#abstract" class="toc-link"><span class="toc-num">0.</span> Abstract</a></div>
+    <div class="toc-section"><a href="#introduction" class="toc-link"><span class="toc-num">1.</span> Introduction</a></div>
+    <div class="toc-section"><a href="#problem" class="toc-link"><span class="toc-num">2.</span> Problem Statement</a></div>
+    <div class="toc-section"><a href="#solution" class="toc-link"><span class="toc-num">3.</span> The Zyforix Solution</a></div>
+    <div class="toc-section"><a href="#token" class="toc-link"><span class="toc-num">4.</span> $FORGE Token</a></div>
+    <div class="toc-section"><a href="#tokenomics" class="toc-link"><span class="toc-num">5.</span> Tokenomics</a></div>
+    <div class="toc-section"><a href="#smart-contract" class="toc-link"><span class="toc-num">6.</span> Smart Contract</a></div>
+    <div class="toc-section"><a href="#game-mechanics" class="toc-link"><span class="toc-num">7.</span> Game Mechanics</a></div>
+    <div class="toc-section"><a href="#earn-model" class="toc-link"><span class="toc-num">8.</span> Earning Model</a></div>
+    <div class="toc-section"><a href="#security" class="toc-link"><span class="toc-num">9.</span> Security Architecture</a></div>
+    <div class="toc-section"><a href="#roadmap" class="toc-link"><span class="toc-num">10.</span> Roadmap</a></div>
+    <div class="toc-section"><a href="#governance" class="toc-link"><span class="toc-num">11.</span> Governance</a></div>
+    <div class="toc-section"><a href="#risks" class="toc-link"><span class="toc-num">12.</span> Risk Factors</a></div>
+    <div class="toc-section"><a href="#disclaimer" class="toc-link"><span class="toc-num">13.</span> Disclaimer</a></div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="content">
+    <!-- HEADER -->
+    <div class="wp-header">
+      <div class="wp-version">📄 WHITEPAPER · VERSION 1.0 · Q2 2026</div>
+      <h1 class="wp-title">Zyforix: <span>Skill-Based Play-to-Earn</span> on Polygon</h1>
+      <p style="color:var(--text2);font-size:.92rem;line-height:1.7;margin-top:12px;">A technical and economic specification for the Zyforix gaming ecosystem and the $FORGE token, deployed on Polygon Amoy Testnet with Polygon Mainnet migration planned for Q3 2026.</p>
+      <div class="wp-meta">
+        <span>📅 Published: Q2 2026</span>
+        <span>🏢 Swapplee Technologies Ltd.</span>
+        <span>⬡ Polygon Amoy · Chain ID 80002</span>
+        <span>📧 hello@swapplee.io</span>
+      </div>
+    </div>
+
+    <!-- ABSTRACT -->
+    <div class="wp-section" id="abstract">
+      <div class="section-num">// SECTION 0</div>
+      <div class="section-title">Abstract</div>
+      <p>Zyforix is a skill-based Play-to-Earn (P2E) gaming platform built on the Polygon blockchain. Players earn <strong>$FORGE tokens</strong> — a native ERC-20 asset — by demonstrating measurable skill across ten distinct game modes. Rewards are distributed through cryptographically signed claims verified by the <strong>ForgeRewards smart contract</strong>, ensuring mathematical tamper-resistance and on-chain transparency.</p>
+      <p>Unlike first-generation P2E platforms that relied on token inflation, unsustainable yields, and speculative NFT markets, Zyforix ties earning rates directly to player performance. An adaptive difficulty engine ensures that as players improve, games become harder and rewards scale accordingly — creating a merit-based economy that rewards genuine skill rather than time investment alone.</p>
+      <p>This whitepaper describes the technical architecture, tokenomics, game mechanics, security model, and development roadmap of the Zyforix ecosystem.</p>
+    </div>
+
+    <!-- INTRODUCTION -->
+    <div class="wp-section" id="introduction">
+      <div class="section-num">// SECTION 1</div>
+      <div class="section-title">Introduction</div>
+      <p>The blockchain gaming industry experienced explosive growth between 2021 and 2023, driven largely by speculative token mechanics and NFT markets. Projects like Axie Infinity demonstrated that millions of players would engage with blockchain games — but also demonstrated the fragility of models dependent on token inflation and player-funded economies.</p>
+      <p>By 2024, the majority of first-generation P2E games had collapsed, their token values approaching zero as the gap between token issuance and real utility became unsustainable. Players were left with worthless NFTs and deprecated game accounts.</p>
+      <p>Zyforix was designed from first principles to avoid these failure modes:</p>
+      <div class="callout info"><strong>Core Design Principles:</strong> (1) Earnings tied to provable skill, not time. (2) No NFT dependency — play for free from day one. (3) Smart contract-verified rewards — no trust required. (4) Sustainable emission rates tied to gameplay activity. (5) Polygon L2 — near-zero gas costs for players.</div>
+    </div>
+
+    <!-- PROBLEM -->
+    <div class="wp-section" id="problem">
+      <div class="section-num">// SECTION 2</div>
+      <div class="section-title">Problem Statement</div>
+      <h4>2.1 The P2E Collapse Pattern</h4>
+      <p>First-generation P2E games universally suffered from the same structural failure: <strong>token issuance outpaced token utility</strong>. Games minted tokens to pay players faster than the ecosystem could absorb them, leading to hyperinflation and eventual collapse.</p>
+      <h4>2.2 Bot Exploitation</h4>
+      <p>Most blockchain games have been trivially botted. When earnings are determined by time played rather than skill demonstrated, automated bots can extract the majority of token issuance, leaving human players with diluted rewards and broken economies.</p>
+      <h4>2.3 Pay-to-Win Dynamics</h4>
+      <p>NFT-gated access and pay-to-win mechanics created two-tier ecosystems where wealthier players extracted value from less-wealthy ones. This is antithetical to the stated ethos of Web3 democratisation.</p>
+      <h4>2.4 Trust Deficits</h4>
+      <p>Many P2E platforms kept balances off-chain in opaque databases, with withdrawal systems subject to team discretion. Players had no cryptographic guarantee that their earnings were real or withdrawable.</p>
+    </div>
+
+    <!-- SOLUTION -->
+    <div class="wp-section" id="solution">
+      <div class="section-num">// SECTION 3</div>
+      <div class="section-title">The Zyforix Solution</div>
+      <h4>3.1 Skill as Proof of Work</h4>
+      <p>Zyforix replaces time-based earning with <strong>skill-based earning</strong>. Ten game modes each measure different cognitive skills: reaction time, spatial reasoning, pattern recognition, strategy, and probability assessment. Bots cannot replicate human-level performance across this diverse set of challenges.</p>
+      <h4>3.2 Adaptive Difficulty Engine</h4>
+      <p>The platform tracks player level (XP-based) and adjusts game parameters accordingly. Higher-level players face faster enemy speeds in the shooter, shorter timers in word scramble, and larger number ranges in the guesser — with proportionally higher rewards. This creates a natural merit curve: casual players earn steadily, while skilled players can earn significantly more.</p>
+      <h4>3.3 On-Chain Verification</h4>
+      <p>Every withdrawal from Zyforix triggers a cryptographic signature from our backend server. The signature encodes the recipient wallet, the exact token amount, and a unique nonce. The ForgeRewards contract verifies this signature on-chain before releasing tokens — making it mathematically impossible to claim tokens without a valid server-issued signature.</p>
+      <h4>3.4 Free-to-Play Access</h4>
+      <p>There is no NFT required, no entry fee, and no minimum spend. Players connect a wallet, optionally purchase shop upgrades using earned $FORGE, and immediately begin earning. The only real-world cost is the trivial amount of test POL required for Polygon gas fees on withdrawal (~0.001 POL per transaction).</p>
+    </div>
+
+    <!-- TOKEN -->
+    <div class="wp-section" id="token">
+      <div class="section-num">// SECTION 4</div>
+      <div class="section-title">$FORGE Token</div>
+      <h4>4.1 Token Overview</h4>
+      <table class="wp-table">
+        <thead><tr><th>Property</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td>Token Name</td><td class="highlight">Forge</td></tr>
+          <tr><td>Token Symbol</td><td class="highlight">$FORGE</td></tr>
+          <tr><td>Standard</td><td class="cyan">ERC-20</td></tr>
+          <tr><td>Total Supply</td><td class="highlight">100,000,000 $FORGE</td></tr>
+          <tr><td>Network (Testnet)</td><td class="purple">Polygon Amoy · Chain ID 80002</td></tr>
+          <tr><td>Network (Mainnet, Q3 2026)</td><td class="purple">Polygon · Chain ID 137</td></tr>
+          <tr><td>Decimals</td><td>18</td></tr>
+          <tr><td>Contract</td><td class="cyan" style="font-size:.75rem;">0xF7e080353c5553655F5589e477610191834e0803</td></tr>
+          <tr><td>Mintable After Deploy</td><td class="green">No — fixed supply</td></tr>
+        </tbody>
+      </table>
+      <h4>4.2 Token Utility</h4>
+      <p>$FORGE serves as the primary medium of exchange within the Zyforix ecosystem:</p>
+      <p><strong>Earning:</strong> Players earn $FORGE by completing games and achieving high scores. Rewards are calculated server-side and paid out via signed on-chain claims.</p>
+      <p><strong>Spending:</strong> The Forge Shop accepts $FORGE for consumable upgrades including auto-miners, streak shields, XP boosters, reward multipliers, and mystery boxes.</p>
+      <p><strong>Mining Upgrades:</strong> The pickaxe, drill, and laser upgrades increase the per-tap earning rate in the mining simulator, purchased with $FORGE.</p>
+      <p><strong>Future Utility:</strong> Governance voting (Q4 2026), staking pools (Q2 2026 expansion), and DEX liquidity provision (Q3 2026 mainnet).</p>
+    </div>
+
+    <!-- TOKENOMICS -->
+    <div class="wp-section" id="tokenomics">
+      <div class="section-num">// SECTION 5</div>
+      <div class="section-title">Tokenomics</div>
+      <h4>5.1 Supply Allocation</h4>
+      <div style="margin:20px 0;">
+        <div class="token-row"><div class="token-label">Play-to-Earn Rewards</div><div class="token-bar-wrap"><div class="token-bar" style="width:50%;background:var(--gold);"></div></div><div class="token-pct" style="color:var(--gold)">50%</div></div>
+        <div class="token-row"><div class="token-label">Liquidity Pool (DEX)</div><div class="token-bar-wrap"><div class="token-bar" style="width:25%;background:var(--cyan);"></div></div><div class="token-pct" style="color:var(--cyan)">25%</div></div>
+        <div class="token-row"><div class="token-label">Development Fund</div><div class="token-bar-wrap"><div class="token-bar" style="width:15%;background:var(--green);"></div></div><div class="token-pct" style="color:var(--green)">15%</div></div>
+        <div class="token-row"><div class="token-label">Team (2yr Vesting)</div><div class="token-bar-wrap"><div class="token-bar" style="width:10%;background:var(--purple);"></div></div><div class="token-pct" style="color:var(--purple)">10%</div></div>
+      </div>
+      <table class="wp-table">
+        <thead><tr><th>Allocation</th><th>Tokens</th><th>% Supply</th><th>Details</th></tr></thead>
+        <tbody>
+          <tr><td>Play-to-Earn Rewards</td><td class="highlight">50,000,000</td><td class="highlight">50%</td><td>Held in ForgeRewards contract vault. Released only via signed player claims. Cannot be accessed by team.</td></tr>
+          <tr><td>Liquidity Pool</td><td class="cyan">25,000,000</td><td class="cyan">25%</td><td>Locked in QuickSwap DEX pool at mainnet launch. Provides tradeable liquidity for $FORGE.</td></tr>
+          <tr><td>Development Fund</td><td class="green">15,000,000</td><td class="green">15%</td><td>Funds new game development, security audits, infrastructure costs, and marketing.</td></tr>
+          <tr><td>Team Allocation</td><td class="purple">10,000,000</td><td class="purple">10%</td><td>6-month cliff from mainnet launch. Monthly linear vesting over 18 months thereafter.</td></tr>
+        </tbody>
+      </table>
+      <h4>5.2 Emission Rate</h4>
+      <p>The 50M Play-to-Earn allocation is released over an estimated <strong>3–5 years</strong> of active gameplay, depending on player count and game activity. There is no fixed daily emission — tokens are only issued in response to genuine player actions verified by the backend.</p>
+      <p>Approximate per-action earning rates (before multipliers):</p>
+      <table class="wp-table">
+        <thead><tr><th>Action</th><th>Base Reward</th><th>XP Gained</th></tr></thead>
+        <tbody>
+          <tr><td>Mining tap</td><td class="highlight">0.0001 $FORGE × upgrade multiplier</td><td>5 XP</td></tr>
+          <tr><td>Shooter wave cleared</td><td class="highlight">score × 0.0001 × wave bonus</td><td>score/10 XP</td></tr>
+          <tr><td>Snake food eaten (game end)</td><td class="highlight">score × 0.001</td><td>score XP</td></tr>
+          <tr><td>Tetris game end</td><td class="highlight">score × 0.0002</td><td>score/10 XP</td></tr>
+          <tr><td>Pong win</td><td class="highlight">0.025</td><td>40 XP</td></tr>
+          <tr><td>Minesweeper cleared</td><td class="highlight">max(1, 100/seconds) × 0.001</td><td>50 XP</td></tr>
+          <tr><td>Memory pair matched</td><td class="highlight">0.001 per pair + time bonus</td><td>5 XP + bonus</td></tr>
+          <tr><td>Reaction (sub-150ms)</td><td class="highlight">0.008</td><td>15 XP</td></tr>
+          <tr><td>Scramble correct</td><td class="highlight">0.005 × streak bonus</td><td>10 XP</td></tr>
+          <tr><td>Dice win</td><td class="highlight">0.003 × streak bonus</td><td>10 XP</td></tr>
+          <tr><td>Number guess win</td><td class="highlight">attempts remaining × 0.002 + 0.005</td><td>20 XP</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- SMART CONTRACT -->
+    <div class="wp-section" id="smart-contract">
+      <div class="section-num">// SECTION 6</div>
+      <div class="section-title">Smart Contract Architecture</div>
+      <h4>6.1 ForgeRewards Contract</h4>
+      <p>The ForgeRewards contract is the sole distribution mechanism for $FORGE tokens to players. It is deployed at:</p>
+      <div class="callout info"><strong>Contract Address (Amoy):</strong> 0xF7e080353c5553655F5589e477610191834e0803<br><a href="https://amoy.polygonscan.com/address/0xF7e080353c5553655F5589e477610191834e0803" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">View on PolygonScan ↗</a></div>
+      <h4>6.2 Core Claim Function</h4>
+      <div class="code-block">
+<span class="comment">// ForgeRewards.sol — simplified</span>
+<span class="keyword">function</span> <span class="type">claimReward</span>(
+    <span class="type">uint256</span> amount,
+    <span class="type">bytes memory</span> signature
+) <span class="keyword">public</span> {
+    <span class="comment">// 1. Reconstruct the signed message hash</span>
+    <span class="type">bytes32</span> msgHash = keccak256(abi.encodePacked(
+        msg.sender,  <span class="comment">// recipient wallet</span>
+        amount,      <span class="comment">// exact token amount in wei</span>
+        nonces[msg.sender]  <span class="comment">// unique nonce (prevents replay)</span>
+    ));
+
+    <span class="comment">// 2. Verify the signature was issued by our server signer key</span>
+    address signer = ECDSA.recover(msgHash, signature);
+    require(signer == trustedSigner, <span class="string">"Invalid signature"</span>);
+
+    <span class="comment">// 3. Increment nonce — this signature is now permanently used</span>
+    nonces[msg.sender]++;
+
+    <span class="comment">// 4. Transfer tokens from contract vault to player</span>
+    IERC20(forgeToken).transfer(msg.sender, amount);
+
+    emit RewardClaimed(msg.sender, amount);
+}
+      </div>
+      <h4>6.3 Anti-Replay Protection</h4>
+      <p>Each player address has an associated <strong>nonce</strong> stored in the contract. Every time a claim is made, the nonce increments. Backend signatures encode the current nonce, so any attempt to reuse a signature fails because the nonce has already advanced. This makes it mathematically impossible to double-claim a reward.</p>
+      <h4>6.4 Trust Model</h4>
+      <p>The <strong>trustedSigner</strong> private key is held exclusively by the Zyforix backend server. It is never exposed client-side. The backend generates signatures only after verifying the user's server-side balance is sufficient for the requested claim — meaning even if a player manipulates the client-side UI, no signature will be issued for an amount exceeding their verified on-chain balance.</p>
+    </div>
+
+    <!-- GAME MECHANICS -->
+    <div class="wp-section" id="game-mechanics">
+      <div class="section-num">// SECTION 7</div>
+      <div class="section-title">Game Mechanics</div>
+      <h4>7.1 Adaptive Difficulty</h4>
+      <p>Player level is derived from cumulative XP earned across all game modes. Level thresholds follow the formula: <strong>XP needed = current level × 100</strong>. Difficulty parameters scale with level:</p>
+      <table class="wp-table">
+        <thead><tr><th>Level Range</th><th>Difficulty</th><th>Parameters</th></tr></thead>
+        <tbody>
+          <tr><td>1–3</td><td class="green">Easy</td><td>Default speeds, max timers, standard ranges</td></tr>
+          <tr><td>4–7</td><td style="color:var(--gold)">Medium</td><td>+25% speed per level, −2s scramble timer, wider guess range</td></tr>
+          <tr><td>8–12</td><td class="highlight" style="color:var(--red)">Hard</td><td>+50% speed baseline, −4s timer, 120+ guess range, faster memory reveal</td></tr>
+          <tr><td>13+</td><td class="purple">Expert</td><td>Maximum speed multipliers, minimum timers, widest ranges, highest rewards</td></tr>
+        </tbody>
+      </table>
+      <h4>7.2 The Ten Game Modes</h4>
+      <p>Each game mode is designed to test a distinct cognitive ability, making the platform resistant to single-skill exploitation or botting:</p>
+      <table class="wp-table">
+        <thead><tr><th>Game</th><th>Skill Tested</th><th>Bot Resistance</th></tr></thead>
+        <tbody>
+          <tr><td>⛏️ Mining Simulator</td><td>Engagement consistency</td><td class="green">Medium — energy-gated</td></tr>
+          <tr><td>🎯 Space Shooter</td><td>Spatial tracking, timing</td><td class="green">High — real-time</td></tr>
+          <tr><td>🐍 Snake</td><td>Path planning, reflexes</td><td class="green">High — dynamic</td></tr>
+          <tr><td>🟦 Tetris</td><td>Spatial reasoning, speed</td><td class="green">High — complex state</td></tr>
+          <tr><td>🏓 Pong</td><td>Reaction, anticipation</td><td class="green">High — real-time</td></tr>
+          <tr><td>💣 Minesweeper</td><td>Logical deduction</td><td style="color:var(--gold)">Medium — solvable</td></tr>
+          <tr><td>🃏 Memory Match</td><td>Short-term memory</td><td class="green">High — randomised</td></tr>
+          <tr><td>⚡ Reaction Test</td><td>Reaction time</td><td class="green">Very high — timing</td></tr>
+          <tr><td>🔤 Word Scramble</td><td>Language pattern recognition</td><td class="green">High — NLP required</td></tr>
+          <tr><td>🎲 Dice Duel</td><td>Probability intuition</td><td style="color:var(--gold)">Medium — chance based</td></tr>
+          <tr><td>🔢 Number Guesser</td><td>Binary search strategy</td><td class="green">High — adaptive</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- EARN MODEL -->
+    <div class="wp-section" id="earn-model">
+      <div class="section-num">// SECTION 8</div>
+      <div class="section-title">Earning Model</div>
+      <h4>8.1 Reward Multipliers</h4>
+      <p>Several mechanics stack on top of base earning rates to reward consistent and skilled play:</p>
+      <p><strong>Streak Bonus:</strong> In Dice and Scramble, consecutive wins multiply the base reward. Every 3 consecutive wins adds +50% to the reward for that action.</p>
+      <p><strong>XP Booster:</strong> Purchasable in the Forge Shop for 0.04 $FORGE. Doubles XP earned from all games for 30 minutes, accelerating level progression and unlocking harder (more rewarding) difficulty tiers faster.</p>
+      <p><strong>1.5× Multiplier:</strong> Purchasable for 0.08 $FORGE. Applies a 1.5× multiplier to the next 50 game actions, stacking with streak bonuses.</p>
+      <p><strong>Difficulty Multiplier:</strong> Base reward rates are multiplied by up to 3× at Expert difficulty. A level 15 player earns significantly more per Shooter wave than a level 1 player.</p>
+      <h4>8.2 The Shop Economy</h4>
+      <p>The Forge Shop creates a circular economy: players earn $FORGE through gameplay, spend it on upgrades that improve earning efficiency, and reinvest into the ecosystem. This creates <strong>token velocity</strong> — a key indicator of healthy token economics — without requiring external liquidity.</p>
+      <div class="callout warn"><strong>Testnet Note:</strong> During the Polygon Amoy testnet phase, $FORGE has no real monetary value. Earning rates, shop prices, and reward structures may be rebalanced before mainnet launch based on player data and economic modelling.</div>
+    </div>
+
+    <!-- SECURITY -->
+    <div class="wp-section" id="security">
+      <div class="section-num">// SECTION 9</div>
+      <div class="section-title">Security Architecture</div>
+      <h4>9.1 Server-Authoritative Balances</h4>
+      <p>Client-side JavaScript cannot be trusted for financial calculations. The Zyforix architecture treats all client-side balance displays as <strong>optimistic UI only</strong>. The backend server maintains authoritative balance records in a PostgreSQL database. Before issuing any withdrawal signature, the server independently verifies the player's balance — regardless of what the client claims.</p>
+      <h4>9.2 Input Sanitisation</h4>
+      <p>All numeric inputs (withdrawal amounts, game scores submitted to the server) are validated server-side for range, type, and plausibility. Values such as <code>Infinity</code>, <code>NaN</code>, or astronomically large numbers submitted from a modified client are rejected before reaching any balance calculation.</p>
+      <h4>9.3 Signature Single-Use Guarantee</h4>
+      <p>Each withdrawal signature encodes a nonce specific to the player's wallet. Once used on-chain, the nonce increments and the signature becomes permanently invalid. The backend also marks signatures as consumed in its database, providing a second layer of replay protection independent of the blockchain state.</p>
+      <h4>9.4 Rate Limiting</h4>
+      <p>The backend API applies per-user rate limits on balance-mutating endpoints (earn, spend, withdraw). Burst activity inconsistent with human gameplay is flagged and reviewed. The earn endpoints require valid session tokens tied to active gameplay sessions.</p>
+      <h4>9.5 Concurrency Protection</h4>
+      <p>A transaction lock mechanism on the client prevents simultaneous balance mutations (e.g., rapid-fire shop purchases) from creating race conditions that could desync the local and server balances. All mutating operations are serialised through an async lock queue.</p>
+      <h4>9.6 Planned Audit</h4>
+      <p>A full smart contract audit by <strong>CertiK</strong> is planned for Q3 2026, prior to Polygon mainnet deployment. The audit scope will cover the ForgeRewards contract, signature verification logic, and token vault access controls.</p>
+      <div class="callout success"><strong>Security Contact:</strong> If you discover a vulnerability in the Zyforix contracts or backend, please disclose responsibly to <a href="mailto:hello@swapplee.io" style="color:var(--cyan)">hello@swapplee.io</a>. We take all security reports seriously.</div>
+    </div>
+
+    <!-- ROADMAP -->
+    <div class="wp-section" id="roadmap">
+      <div class="section-num">// SECTION 10</div>
+      <div class="section-title">Development Roadmap</div>
+      <table class="wp-table">
+        <thead><tr><th>Phase</th><th>Timeline</th><th>Status</th><th>Key Deliverables</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Foundation</strong></td><td>Q1 2026</td><td class="green">✓ Complete</td><td>ForgeRewards contract, 10 game modes, MetaMask/WalletConnect, Forge Shop, Airdrops, @ZyforixGameBot</td></tr>
+          <tr><td><strong>Expansion</strong></td><td>Q2 2026</td><td style="color:var(--gold)">→ Active</td><td>NFT badges, staking pools, multiplayer PvP, Telegram Mini App, adaptive difficulty v2, whitepaper v1.0</td></tr>
+          <tr><td><strong>Mainnet</strong></td><td>Q3 2026</td><td class="cyan">Planned</td><td>Polygon mainnet migration, CertiK audit, QuickSwap listing, team doxxing, governance launch</td></tr>
+          <tr><td><strong>Ecosystem</strong></td><td>Q4 2026</td><td>Future</td><td>DAO governance, cross-chain bridges, guild system, seasonal tournament prize pools (10,000 $FORGE)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- GOVERNANCE -->
+    <div class="wp-section" id="governance">
+      <div class="section-num">// SECTION 11</div>
+      <div class="section-title">Governance</div>
+      <p>During the testnet phase, Zyforix is governed by the Swapplee Technologies core team. All parameter changes (earning rates, shop prices, game difficulty) are communicated via the <a href="https://t.me/Zyforixgame" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">@Zyforixgame</a> Telegram channel before implementation.</p>
+      <p>Following the Q3 2026 mainnet launch, a <strong>DAO governance system</strong> will be introduced. $FORGE holders above a minimum threshold will be able to vote on:</p>
+      <p>• Earning rate adjustments per game mode<br>• New game mode proposals<br>• Shop item pricing<br>• Treasury fund allocation decisions<br>• Partnership and integration proposals</p>
+      <p>Governance participation will itself be rewarded with $FORGE, creating incentives for long-term holder engagement rather than pure speculation.</p>
+    </div>
+
+    <!-- RISKS -->
+    <div class="wp-section" id="risks">
+      <div class="section-num">// SECTION 12</div>
+      <div class="section-title">Risk Factors</div>
+      <div class="callout warn"><strong>Important:</strong> This section describes known risks. Participation in Zyforix involves financial and technical risk. Read carefully before engaging.</div>
+      <h4>12.1 Testnet Status</h4>
+      <p>Zyforix currently operates on Polygon Amoy testnet. $FORGE tokens on testnet have <strong>no real monetary value</strong>. The testnet may be reset, and token balances may not migrate to mainnet at a 1:1 ratio. Mainnet launch is planned for Q3 2026 but may be delayed.</p>
+      <h4>12.2 Smart Contract Risk</h4>
+      <p>Despite security measures, smart contract bugs may exist. The ForgeRewards contract has not yet undergone a formal audit. Users should be aware that contract exploits, though we believe unlikely given the architecture, could result in token loss.</p>
+      <h4>12.3 Token Value Risk</h4>
+      <p>$FORGE will only acquire real monetary value after mainnet launch and DEX listing. Token price is subject to market forces beyond Swapplee's control. Past performance of other P2E tokens is not indicative of $FORGE's future price.</p>
+      <h4>12.4 Regulatory Risk</h4>
+      <p>Blockchain gaming regulations vary by jurisdiction and are evolving rapidly. Certain features of Zyforix may be restricted or prohibited in specific countries. Users are responsible for compliance with their local laws.</p>
+      <h4>12.5 Backend Dependency</h4>
+      <p>Withdrawal signatures require the Zyforix backend server to be operational. If the backend experiences downtime, withdrawals will be temporarily unavailable. We maintain 99.5%+ uptime targets and use Render.com hosting with auto-restart capabilities.</p>
+    </div>
+
+    <!-- DISCLAIMER -->
+    <div class="wp-section" id="disclaimer">
+      <div class="section-num">// SECTION 13</div>
+      <div class="section-title">Disclaimer</div>
+      <p>This whitepaper is provided for informational purposes only and does not constitute financial advice, investment advice, or a solicitation to purchase $FORGE tokens or any other financial instrument.</p>
+      <p>$FORGE tokens on the Polygon Amoy testnet have no real monetary value. Even following mainnet launch, $FORGE is a utility token designed for use within the Zyforix platform and should not be considered a security or investment product.</p>
+      <p>Swapplee Technologies Ltd. makes no representation regarding the future value, liquidity, or availability of $FORGE on secondary markets. All projected timelines in this whitepaper are estimates and may change without notice.</p>
+      <p>Participants in the Zyforix ecosystem do so at their own risk and should conduct their own due diligence before committing any financial resources.</p>
+      <div style="margin-top:20px;">
+        <div class="network-badge">⬡ Polygon Amoy Testnet · Chain ID 80002 · Not Financial Advice</div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<footer>
+  <p>© 2026 <strong>Swapplee Technologies Ltd.</strong> · Zyforix Whitepaper v1.0 · Not financial advice.</p>
+  <div class="footer-links">
+    <a href="index.html">← Back to Zyforix</a>
+    <a href="about-swapplee.html">About</a>
+    <a href="terms.html">Terms of Service</a>
+    <a href="mailto:hello@swapplee.io">Contact</a>
+  </div>
+</footer>
+
+<script>
+// Highlight active TOC section on scroll
+const sections = document.querySelectorAll('.wp-section');
+const tocLinks = document.querySelectorAll('.toc-link');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      tocLinks.forEach(l => l.classList.remove('active'));
+      const active = document.querySelector(`.toc-link[href="#${entry.target.id}"]`);
+      if (active) active.classList.add('active');
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>
