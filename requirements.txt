@@ -1,4 +1,4 @@
-python-telegram-bot
+python-telegram-bot==21.3
 fastapi
 uvicorn
 web3
@@ -9,3 +9,4 @@ apscheduler
 requests
 pydantic
 httpx
+eth-utils
