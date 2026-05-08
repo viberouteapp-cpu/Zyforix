@@ -789,27 +789,44 @@ class APIHandler(BaseHTTPRequestHandler):
                 # Deduct balance first (prevents double-spend)
                 if user_id not in ("web_user", "", None):
                     try:
-                        uid = int(user_id)
                         with get_db_connection() as conn:
                             with conn.cursor() as cur:
-                                cur.execute("SELECT balance FROM users WHERE user_id = %s", (uid,))
-                                row = cur.fetchone()
-                                if not row:
-                                    # Web user identified by wallet — look up by wallet_address
-                                    cur.execute("SELECT user_id, balance FROM users WHERE LOWER(wallet_address) = LOWER(%s)", (wallet,))
+                                # user_id can be:
+                                #   - a Telegram numeric ID (positive int)
+                                #   - a wallet address (0x...) sent by web users
+                                #   - a negative int (web_user_id() hash)
+                                if str(user_id).startswith("0x"):
+                                    # Web user — look up by wallet address column
+                                    cur.execute(
+                                        "SELECT user_id, balance FROM users WHERE LOWER(wallet_address) = LOWER(%s)",
+                                        (user_id,)
+                                    )
                                     row = cur.fetchone()
-                                    if row:
-                                        uid = row["user_id"]
-                                if not row or float(row["balance"]) < amount:
-                                    send_json(self, {"error": "Insufficient balance"}, 400)
-                                    return
-                        deduct_balance(uid, amount)
-                    except ValueError as e:
-                        send_json(self, {"error": str(e)}, 400)
-                        return
+                                    if not row:
+                                        # No DB row yet — still allow signing (balance tracked client-side)
+                                        # but don't deduct (nothing to deduct from)
+                                        row = None
+                                else:
+                                    uid = int(user_id)
+                                    cur.execute("SELECT user_id, balance FROM users WHERE user_id = %s", (uid,))
+                                    row = cur.fetchone()
+
+                                if row:
+                                    uid = row["user_id"]
+                                    if float(row["balance"]) < amount:
+                                        send_json(self, {"error": "Insufficient balance"}, 400)
+                                        return
+                                    cur.execute(
+                                        "UPDATE users SET balance = balance - %s WHERE user_id = %s AND balance >= %s RETURNING balance",
+                                        (amount, uid, amount)
+                                    )
+                                    if not cur.fetchone():
+                                        send_json(self, {"error": "Insufficient balance"}, 400)
+                                        return
+                                    conn.commit()
                     except Exception as e:
                         logger.error(f"Balance deduct failed: {e}")
-                        send_json(self, {"error": "Balance check failed"}, 500)
+                        send_json(self, {"error": "Balance check failed: " + str(e)}, 500)
                         return
 
                 # Sign exactly what ForgeRewards.claimReward verifies:
