@@ -6,7 +6,6 @@
 <title>Zyforix — Mine. Battle. Earn. | Swapplee Technologies</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;600;700;900&family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@walletconnect/modal@2.6.2/dist/index.min.js"></script><!-- Telegram WebApp SDK -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://unpkg.com/@walletconnect/ethereum-provider@2.11.2/dist/index.umd.js"></script>
@@ -1715,7 +1714,7 @@ async function withdrawTokens() {
   toast('⏳ Requesting signature...', 'info');
   try {
     // ✅ Convert wallet address to EIP‑55 checksum
-    const checksumWallet = ethers.utils.getAddress(S.walletAddress);
+const checksumWallet = ethers.utils.getAddress(S.walletAddress.toLowerCase());
     const amountWei = BigInt(Math.round(amt * 1e18));
     const amountWeiStr = amountWei.toString();
 
@@ -1746,7 +1745,7 @@ async function withdrawTokens() {
     const provider = new ethers.providers.Web3Provider(providerToUse);
 
     // ✅ Convert contract address to checksum as well – critical fix
-    const contractAddress = ethers.utils.getAddress('0xF7e080353c5553655F5589e477610191834e0803');
+    const contractAddress = ethers.utils.getAddress('0xf7e080353c5553655f5589e477610191834e0803');
     const contractABI = ['function claimReward(uint256 amount, bytes memory signature) public'];
     const contract = new ethers.Contract(contractAddress, contractABI, provider.getSigner());
 
