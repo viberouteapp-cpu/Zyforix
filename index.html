@@ -3576,5 +3576,231 @@ window.getWebId = function() {
 
 console.log('[Patch4] Withdrawal and sync fixes applied');
 </script>
+<!--
+  ZYFORIX PATCH 6 — paste just before </body>, after all previous patches
+  Fixes: 1) WalletConnect CDN fallback chain
+         2) "bad address checksum" in ethers.js Contract call
+-->
+<script>
+
+// ─── FIX 1: WalletConnect — try multiple CDNs ────────────────────────────────
+window.connectWalletConnect = async function() {
+
+  function findWCProvider() {
+    const candidates = [
+      window.WalletConnectEthereumProvider,
+      window.EthereumProvider,
+      window.WalletConnectProvider,
+      window['@walletconnect/ethereum-provider'] && window['@walletconnect/ethereum-provider'].EthereumProvider,
+    ];
+    for (const c of candidates) {
+      if (c && typeof c.init === 'function') return c;
+    }
+    return null;
+  }
+
+  async function tryLoadScript(url) {
+    return new Promise((resolve) => {
+      document.querySelectorAll('script[data-wc]').forEach(s => s.remove());
+      const s = document.createElement('script');
+      s.setAttribute('data-wc', '1');
+      s.src = url;
+      s.onload  = () => setTimeout(resolve, 600);
+      s.onerror = () => resolve(); // resolve anyway so we try next
+      document.head.appendChild(s);
+    });
+  }
+
+  let WCProvider = findWCProvider();
+
+  if (!WCProvider) {
+    toast('⏳ Loading WalletConnect...', 'info');
+
+    // Try multiple CDNs in order
+    const cdns = [
+      'https://unpkg.com/@walletconnect/ethereum-provider@2.11.2/dist/index.umd.js',
+      'https://cdn.jsdelivr.net/npm/@walletconnect/ethereum-provider@2.11.2/dist/index.umd.js',
+      'https://esm.run/@walletconnect/ethereum-provider@2.11.2',
+    ];
+
+    for (const url of cdns) {
+      await tryLoadScript(url);
+      WCProvider = findWCProvider();
+      if (WCProvider) break;
+    }
+  }
+
+  if (!WCProvider) {
+    toast('❌ WalletConnect failed to load. Please use MetaMask instead.', 'err');
+    return;
+  }
+
+  try {
+    toast('⏳ Opening WalletConnect QR...', 'info');
+
+    const provider = await WCProvider.init({
+      projectId: '48cab64c0ce3e427fea4ed6643c95496',
+      metadata: {
+        name:        'Zyforix',
+        description: 'Play-to-Earn on Polygon Amoy',
+        url:         'https://cryptoforge.onrender.com',
+        icons:       ['https://cryptoforge.onrender.com/favicon.ico']
+      },
+      chains:         [80002],
+      optionalChains: [137],
+      showQrModal:    true,
+      qrModalOptions: { themeMode: 'dark' }
+    });
+
+    await provider.connect();
+    const accounts = provider.accounts;
+    if (!accounts || !accounts.length) throw new Error('No accounts returned');
+
+    try {
+      await provider.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x13882' }] });
+    } catch(sw) {
+      if (sw.code === 4902) {
+        await provider.request({
+          method: 'wallet_addEthereumChain',
+          params: [{
+            chainId: '0x13882', chainName: 'Polygon Amoy Testnet',
+            nativeCurrency: { name: 'POL', symbol: 'POL', decimals: 18 },
+            rpcUrls: ['https://rpc-amoy.polygon.technology/'],
+            blockExplorerUrls: ['https://amoy.polygonscan.com/']
+          }]
+        });
+      }
+    }
+
+    S.walletAddress   = accounts[0];
+    S.walletConnected = true;
+    window._activeProvider = provider;
+    showConnectedWallet(accounts[0]);
+    await syncWalletToDB(accounts[0]);
+    toast('✅ WalletConnect connected!', 'success');
+    addTx('🔗 WalletConnect', '—');
+
+    provider.on('accountsChanged', function(accs) {
+      if (!accs.length) {
+        S.walletConnected = false; S.walletAddress = '';
+        const btn = document.getElementById('connect-btn');
+        if (btn) { btn.textContent = '🔗 Connect Wallet'; btn.classList.remove('connected'); }
+        const nc = document.getElementById('wallet-not-connected');
+        const cv = document.getElementById('wallet-connected-view');
+        if (nc) nc.style.display = 'block';
+        if (cv) cv.style.display = 'none';
+      }
+    });
+
+  } catch(err) {
+    const msg = (err.message || '').slice(0, 120);
+    if (msg.toLowerCase().includes('rejected') || msg.toLowerCase().includes('cancel')) {
+      toast('WalletConnect cancelled.', '');
+    } else {
+      toast('❌ WalletConnect: ' + msg, 'err');
+    }
+    console.error('[WC]', err);
+  }
+};
+
+// ─── FIX 2: withdrawTokens — fix "bad address checksum" ──────────────────────
+// ethers.js v5 requires EIP-55 checksummed addresses for Contract() constructor.
+// The connected wallet address from MetaMask is lowercase — must be checksummed.
+window.withdrawTokens = async function() {
+  if (!S.walletConnected || !S.walletAddress) return toast('Connect your wallet first', 'err');
+
+  const amtInput = document.getElementById('withdraw-amount');
+  const amt = parseFloat(amtInput && amtInput.value);
+  if (!amt || amt <= 0)  return toast('Enter a valid amount', 'err');
+  if (amt > S.balance)   return toast('Insufficient balance (' + S.balance.toFixed(4) + ' available)', 'err');
+  if (amt < 0.001)       return toast('Minimum withdrawal is 0.001 $FORGE', 'err');
+
+  // Wait for ethers.js
+  let w = 0;
+  while (typeof window.ethers === 'undefined' && w < 8000) { await new Promise(r => setTimeout(r, 250)); w += 250; }
+  if (typeof window.ethers === 'undefined') return toast('❌ ethers.js not loaded', 'err');
+
+  toast('⏳ Requesting backend signature...', 'info');
+
+  try {
+    // FIX: checksum the wallet address using ethers — resolves "bad address checksum"
+    const checksumWallet = ethers.utils.getAddress(S.walletAddress);
+
+    const amount_wei_int = BigInt(Math.round(amt * 1e18));
+    const amount_wei_str = amount_wei_int.toString();
+
+    // user_id: TG id, or wallet address for web users
+    const user_id = window.TG_USER_ID ? String(window.TG_USER_ID) : checksumWallet;
+
+    const res = await fetch(API_URL + '/api/sign-claim', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        user_wallet:    checksumWallet,
+        amount:         amt,
+        amount_wei:     amount_wei_str,
+        user_id:        user_id,
+        client_balance: S.balance
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Server error ' + res.status);
+    }
+    const data = await res.json();
+    if (!data.signature) throw new Error('No signature from server');
+
+    const providerToUse = window._activeProvider || window.ethereum;
+    if (!providerToUse) throw new Error('No wallet provider. Reconnect your wallet.');
+
+    const provider = new ethers.providers.Web3Provider(providerToUse);
+
+    // Verify network
+    const network = await provider.getNetwork();
+    if (network.chainId !== 80002) {
+      toast('⚠️ Switching to Polygon Amoy...', 'info');
+      try {
+        await providerToUse.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x13882' }] });
+      } catch(e) {
+        throw new Error('Switch to Polygon Amoy (80002) in your wallet first');
+      }
+    }
+
+    const signer   = provider.getSigner();
+    // FIX: use checksummed contract address — ethers v5 requires this
+    const CONTRACT = ethers.utils.getAddress('0xF7e080353c5553655F5589e477610191834e0803');
+    const ABI      = ['function claimReward(uint256 amount, bytes memory signature) public'];
+    const contract = new ethers.Contract(CONTRACT, ABI, signer);
+
+    toast('⏳ Approve the transaction in MetaMask...', 'info');
+
+    const amountBN = ethers.BigNumber.from(amount_wei_str);
+    const tx       = await contract.claimReward(amountBN, data.signature);
+
+    toast('⏳ Confirming on-chain...', 'info');
+    await tx.wait();
+
+    S.balance = Math.max(0, S.balance - amt);
+    updateUI();
+    addTx('💸 Withdrawal', '-' + amt.toFixed(4));
+    const wb = document.getElementById('wallet-balance-display');
+    if (wb) wb.textContent = S.balance.toFixed(4);
+
+    toast('✅ ' + amt.toFixed(4) + ' $FORGE withdrawn! TX: ' + tx.hash.slice(0, 14) + '...', 'success');
+
+  } catch(err) {
+    console.error('[Withdraw]', err);
+    const msg = (err.reason || (err.data && err.data.message) || err.message || 'Failed').slice(0, 150);
+    if (msg.includes('Already Claimed'))       toast('❌ Already claimed. Try a different amount.', 'err');
+    else if (msg.includes('Invalid Signature'))toast('❌ Invalid signature — contact support.', 'err');
+    else if (msg.includes('Vault is empty'))   toast('❌ Vault empty — notify the team.', 'err');
+    else if (msg.includes('user rejected'))    toast('Withdrawal cancelled.', '');
+    else                                       toast('❌ ' + msg, 'err');
+  }
+};
+
+console.log('[Patch6] WalletConnect CDN fallback + checksum fix applied');
+</script>
 </body>
 </html>
