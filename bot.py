@@ -8,6 +8,8 @@ import logging
 import requests
 from eth_account import Account
 from eth_account.messages import encode_defunct
+from eth_utils import to_checksum_address
+from web3 import Web3
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from datetime import datetime, timedelta
 from urllib.parse import urlparse, parse_qs
@@ -747,20 +749,35 @@ class APIHandler(BaseHTTPRequestHandler):
         elif path == "/api/sign-claim":
             try:
                 body       = read_body(self)
-                wallet     = body.get("user_wallet", "").strip()
+                wallet_raw = body.get("user_wallet", "").strip()
                 amount     = float(body["amount"])
-                amount_wei = str(body.get("amount_wei", int(amount * 10**18)))
                 user_id    = body.get("user_id", "web_user")
 
-                if not wallet or not wallet.startswith("0x"):
+                if not wallet_raw or not wallet_raw.startswith("0x") or len(wallet_raw) != 42:
                     send_json(self, {"error": "Invalid wallet address"}, 400)
                     return
                 if amount < 0.001:
                     send_json(self, {"error": "Minimum withdrawal 0.001 FORGE"}, 400)
                     return
 
-                # Deduct balance — handle TG users (positive ID),
-                # web users (negative ID from web_user_id()), and legacy "web_user" string
+                # CRITICAL: convert to EIP-55 checksum address — fixes "bad address checksum"
+                try:
+                    wallet = to_checksum_address(wallet_raw)
+                except Exception:
+                    send_json(self, {"error": "Bad wallet address checksum"}, 400)
+                    return
+
+                # amount_wei must be exact integer — no floats
+                amount_wei_int = int(round(amount * 10**18))
+                amount_wei_str = str(amount_wei_int)
+
+                signer_private_key = os.getenv("SIGNING_PRIVATE_KEY")
+                if not signer_private_key:
+                    send_json(self, {"error": "Signing service not configured (missing SIGNING_PRIVATE_KEY)"}, 503)
+                    return
+
+                # Deduct balance first (before signing, prevents double-spend)
+                uid = None
                 if user_id not in ("web_user", "", None):
                     try:
                         uid = int(user_id)
@@ -772,21 +789,34 @@ class APIHandler(BaseHTTPRequestHandler):
                                     send_json(self, {"error": "Insufficient balance"}, 400)
                                     return
                         deduct_balance(uid, amount)
+                    except ValueError as e:
+                        send_json(self, {"error": str(e)}, 400)
+                        return
                     except Exception as e:
-                        logger.error(f"Balance check failed: {e}")
+                        logger.error(f"Balance deduct failed: {e}")
                         send_json(self, {"error": "Balance check failed"}, 500)
                         return
 
-                signer_private_key = os.getenv("SIGNING_PRIVATE_KEY")
-                if not signer_private_key:
-                    send_json(self, {"error": "Signing service not configured (missing SIGNING_PRIVATE_KEY)"}, 503)
-                    return
+                # CRITICAL: sign exactly what the contract verifies:
+                # bytes32 messageHash = keccak256(abi.encodePacked(msg.sender, amount));
+                # bytes32 ethSignedMessageHash = MessageHashUtils.toEthSignedMessageHash(messageHash);
+                #
+                # abi.encodePacked(address, uint256) = 20 bytes + 32 bytes = 52 bytes
+                wallet_bytes  = bytes.fromhex(wallet[2:])          # 20 bytes, no 0x
+                amount_bytes  = amount_wei_int.to_bytes(32, 'big')  # uint256 = 32 bytes big-endian
+                packed        = wallet_bytes + amount_bytes          # abi.encodePacked
 
-                message      = f"Withdraw {amount_wei} FORGE to {wallet}"
-                message_hash = encode_defunct(text=message)
-                signed       = Account.sign_message(message_hash, private_key=signer_private_key)
-                signature    = signed.signature.hex()
-                send_json(self, {"signature": signature, "amount_wei": amount_wei})
+                # keccak256 of packed data (this is messageHash in contract)
+                message_hash  = Web3.keccak(packed)
+
+                # toEthSignedMessageHash = "\x19Ethereum Signed Message:\n32" + messageHash
+                # eth_account's sign_message with encode_defunct does exactly this
+                signable      = encode_defunct(primitive=message_hash)
+                signed        = Account.sign_message(signable, private_key=signer_private_key)
+                signature     = "0x" + signed.signature.hex()
+
+                logger.info(f"Signed withdrawal: wallet={wallet} amount_wei={amount_wei_int} sig={signature[:20]}...")
+                send_json(self, {"signature": signature, "amount_wei": amount_wei_str})
             except Exception as e:
                 logger.error(f"sign-claim error: {e}")
                 send_json(self, {"error": str(e)}, 500)
