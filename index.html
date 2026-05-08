@@ -3407,5 +3407,174 @@ if (document.readyState === 'loading') {
 
 console.log('[Patch5] WalletConnect + leaderboard fixes applied');
 </script>
+<!--
+  ZYFORIX PATCH 4 — paste just before </body>, after patches 1, 2, 3
+  Fixes: withdrawal signing to match ForgeRewards contract exactly
+         web activity sync to Telegram (web_uuid → same DB row)
+-->
+<script>
+// ─── FIX: withdrawTokens — matches ForgeRewards contract ABI exactly ──────────
+//
+// Contract verifies:
+//   bytes32 messageHash = keccak256(abi.encodePacked(msg.sender, amount));
+//   bytes32 ethSigned   = MessageHashUtils.toEthSignedMessageHash(messageHash);
+//   require(ethSigned.recover(signature) == signer);
+//
+// So backend must sign: eth_sign( keccak256( address_bytes + uint256_bytes ) )
+// The backend now does this correctly. Frontend just needs to:
+//   1. Send exact integer amount_wei (no floats)
+//   2. Send checksum wallet address
+//   3. Pass correct user_id (web_id for web users, TG id for TG users)
+//   4. Call contract with (amount_wei_bigint, signature_hex)
+
+window.withdrawTokens = async function() {
+  if (!S.walletConnected || !S.walletAddress) {
+    return toast('Connect your wallet first', 'err');
+  }
+
+  const amtInput = document.getElementById('withdraw-amount');
+  const amt = parseFloat(amtInput && amtInput.value);
+  if (!amt || amt <= 0)  return toast('Enter a valid amount', 'err');
+  if (amt > S.balance)   return toast('Insufficient balance. Your balance: ' + S.balance.toFixed(4) + ' $FORGE', 'err');
+  if (amt < 0.001)       return toast('Minimum withdrawal is 0.001 $FORGE', 'err');
+
+  // Wait for ethers.js
+  let waited = 0;
+  while (typeof window.ethers === 'undefined' && waited < 6000) {
+    await new Promise(r => setTimeout(r, 250));
+    waited += 250;
+  }
+  if (typeof window.ethers === 'undefined') {
+    return toast('❌ ethers.js not loaded. Check internet connection.', 'err');
+  }
+
+  toast('⏳ Requesting backend signature...', 'info');
+
+  try {
+    // amount_wei must be exact integer — avoid float precision issues
+    const amount_wei_int = BigInt(Math.round(amt * 1e18));
+    const amount_wei_str = amount_wei_int.toString();
+
+    // Determine user_id for backend balance deduction
+    // TG user: their TG numeric ID
+    // Web user: their wallet address (which is the web_id key in DB)
+    const user_id = window.TG_USER_ID
+      ? String(window.TG_USER_ID)
+      : S.walletAddress;  // wallet address IS the web_id for web users
+
+    const res = await fetch(API_URL + '/api/sign-claim', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        user_wallet:    S.walletAddress,
+        amount:         amt,
+        amount_wei:     amount_wei_str,
+        user_id:        user_id,
+        client_balance: S.balance   // lets backend seed DB if earnings were local-only
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      const msg = err.error || err.message || ('Server error ' + res.status);
+      // If backend is cold-starting on Render free tier, it returns 502/503
+      if (res.status >= 502) {
+        throw new Error(msg + ' — backend may be starting up (free tier). Wait 30s and retry.');
+      }
+      throw new Error(msg);
+    }
+
+    const data = await res.json();
+    if (!data.signature) throw new Error('No signature returned from server');
+
+    // Use whichever provider is active (MetaMask, Coinbase, WalletConnect)
+    const providerToUse = window._activeProvider || window.ethereum;
+    if (!providerToUse) {
+      throw new Error('No wallet provider found. Reconnect your wallet.');
+    }
+
+    const provider = new ethers.providers.Web3Provider(providerToUse);
+
+    // Verify we're on the right network
+    const network = await provider.getNetwork();
+    if (network.chainId !== 80002) {
+      toast('⚠️ Wrong network. Switching to Polygon Amoy...', 'info');
+      try {
+        await providerToUse.request({
+          method: 'wallet_switchEthereumChain',
+          params: [{ chainId: '0x13882' }]
+        });
+      } catch(e) {
+        throw new Error('Please switch to Polygon Amoy (Chain ID: 80002) in your wallet');
+      }
+    }
+
+    const signer   = provider.getSigner();
+    const FORGE_ABI = [
+      'function claimReward(uint256 amount, bytes memory signature) public'
+    ];
+    const REWARDS_CONTRACT = '0xF7e080353c5553655F5589e477610191834e0803';
+    const contract = new ethers.Contract(REWARDS_CONTRACT, FORGE_ABI, signer);
+
+    toast('⏳ Approve the transaction in your wallet...', 'info');
+
+    // Pass amount as BigNumber to avoid any float issues
+    const amountBN = ethers.BigNumber.from(amount_wei_str);
+    const tx = await contract.claimReward(amountBN, data.signature);
+
+    toast('⏳ Transaction submitted — confirming on-chain (~3s)...', 'info');
+    const receipt = await tx.wait();
+
+    // Update local balance
+    S.balance = Math.max(0, S.balance - amt);
+    updateUI();
+    addTx('💸 Withdrawal', '-' + amt.toFixed(4));
+
+    const wb = document.getElementById('wallet-balance-display');
+    if (wb) wb.textContent = S.balance.toFixed(4);
+
+    toast('✅ ' + amt.toFixed(4) + ' $FORGE withdrawn! TX: ' + tx.hash.slice(0, 14) + '...', 'success');
+    console.log('[Withdraw] Success:', tx.hash);
+
+  } catch(err) {
+    // Restore balance display (backend already deducted — show warning)
+    console.error('[Withdraw] Error:', err);
+    const msg = (
+      err.reason ||
+      (err.data && err.data.message) ||
+      err.message ||
+      'Transaction failed'
+    ).slice(0, 150);
+
+    // Common error translations
+    if (msg.includes('Already Claimed')) {
+      toast('❌ This exact amount was already claimed. Try a slightly different amount.', 'err');
+    } else if (msg.includes('Invalid Signature')) {
+      toast('❌ Signature mismatch — contact support if this persists.', 'err');
+    } else if (msg.includes('Vault is empty')) {
+      toast('❌ Reward vault is empty — notify the team to refill.', 'err');
+    } else if (msg.includes('user rejected')) {
+      toast('Withdrawal cancelled.', '');
+    } else {
+      toast('❌ ' + msg, 'err');
+    }
+  }
+};
+
+// ─── FIX: Web ↔ TG sync — ensure web activities use wallet as user_id ────────
+// When the web user's wallet is connected, earnDB and spendDB
+// should use the wallet address as user_id so their DB row (keyed by wallet)
+// is the same one TG bot reads via GET /api/user/0x...
+//
+// This overrides the getWebId() helper from patch 3 to always prefer wallet.
+window.getWebId = function() {
+  if (window.TG_USER_ID) return null;
+  // Wallet address is the canonical web user key (TG bot looks up by wallet_address column)
+  if (S.walletConnected && S.walletAddress) return S.walletAddress;
+  return window.WEB_UUID || null;
+};
+
+console.log('[Patch4] Withdrawal and sync fixes applied');
+</script>
 </body>
 </html>
