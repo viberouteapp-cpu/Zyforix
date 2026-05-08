@@ -8,7 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;600;700;900&family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://unpkg.com/@walletconnect/ethereum-provider@2.10.6/dist/index.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@walletconnect/ethereum-provider@2.10.0/dist/index.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 <style>
 :root{
   --gold:#f5c842;--gold2:#e6a800;--cyan:#00e5ff;--cyan2:#0099bb;
@@ -1619,73 +1620,71 @@ async function connectWallet(type) {
   }
 }
 async function connectWalletConnect() {
-  // Helper to wait for the global provider
-  async function waitForProvider(timeout = 5000) {
-    const start = Date.now();
-    while (Date.now() - start < timeout) {
-      if (window.EthereumProvider) return window.EthereumProvider;
-      await new Promise(r => setTimeout(r, 100));
-    }
-    return null;
-  }
-
-  let WCProvider = window.EthereumProvider;
-  if (!WCProvider) {
-    toast('⏳ Loading WalletConnect...', 'info');
-    // Try to load the script again if missing (should already be present)
-    const script = document.createElement('script');
-    script.src = 'https://unpkg.com/@walletconnect/ethereum-provider@2.11.2/dist/index.umd.js';
-    document.head.appendChild(script);
-    WCProvider = await waitForProvider();
-    if (!WCProvider) {
-      toast('❌ WalletConnect provider failed to load. Use MetaMask.', 'err');
-      return;
-    }
-  }
+  const WCProvider = global["@walletconnect/ethereum-provider"]?.EthereumProvider;
+  if (!WCProvider) return toast('❌ WalletConnect failed to load', 'err');
 
   try {
-    const projectId = '48cab64c0ce3e427fea4ed6643c95496'; // replace with your actual ID
-    const metadata = {
-      name: 'Zyforix',
-      description: 'Play‑to‑Earn on Polygon Amoy',
-      url: window.location.origin,
-      icons: ['https://avatars.githubusercontent.com/u/37784886']
-    };
+    toast('⏳ Initialising WalletConnect...', 'info');
     const provider = await WCProvider.init({
-      projectId,
-      metadata,
+      projectId: '48cab64c0ce3e427fea4ed6643c95496',
       chains: [80002],
-      optionalChains: [137],
-      showQrModal: true,
-      qrModalOptions: { themeMode: 'dark' }
+      optionalChains: [137, 1],
+      showQrModal: false,   // ← KEY: disable built-in modal to avoid wcm-button conflict
+      metadata: {
+        name: 'Zyforix',
+        description: 'Play-to-Earn on Polygon Amoy',
+        url: window.location.origin,
+        icons: ['https://avatars.githubusercontent.com/u/37784886']
+      }
     });
+
+    // Show our own QR modal when URI is ready
+    provider.on('display_uri', async (uri) => {
+      const overlay = document.getElementById('wc-overlay');
+      const uriEl = document.getElementById('wc-uri');
+      const canvas = document.getElementById('wc-qr');
+      if (uriEl) uriEl.textContent = uri;
+      if (overlay) overlay.style.display = 'flex';
+      if (canvas && window.QRCode) {
+        await QRCode.toCanvas(canvas, uri, { width: 240, margin: 1 });
+      }
+    });
+
     await provider.connect();
+
+    // Close modal on connect
+    const overlay = document.getElementById('wc-overlay');
+    if (overlay) overlay.style.display = 'none';
+
     const accounts = provider.accounts;
-    if (!accounts.length) throw new Error('No accounts');
+    if (!accounts?.length) throw new Error('No accounts returned');
+
     S.walletAddress = accounts[0];
     S.walletConnected = true;
     _activeProvider = provider;
-    try {
-      await provider.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x13882' }] });
-    } catch (e) { /* ignore */ }
-    showConnectedWallet(S.walletAddress);
-    await syncWalletToDB(S.walletAddress);
+
+    showConnectedWallet(accounts[0]);
+    await syncWalletToDB(accounts[0]);
     await loadWebUserBalance(accounts[0]);
     toast('✅ WalletConnect connected to Polygon Amoy!', 'success');
-    addTx('🔗 WalletConnect Connected', '—');
+    addTx('🔷 WalletConnect Connected', '—');
+
     provider.on('accountsChanged', (accs) => {
       if (!accs.length) {
         S.walletConnected = false;
         const btn = document.getElementById('connect-btn');
-        if (btn) btn.textContent = '🔗 Connect Wallet';
-        btn.classList.remove('connected');
+        if (btn) { btn.textContent = '🔗 Connect Wallet'; btn.classList.remove('connected'); }
         document.getElementById('wallet-not-connected').style.display = 'block';
         document.getElementById('wallet-connected-view').style.display = 'none';
+        toast('WalletConnect disconnected', 'err');
       }
     });
+
   } catch (err) {
+    document.getElementById('wc-overlay').style.display = 'none';
+    if (err.message?.includes('User rejected')) return toast('Connection cancelled', '');
     console.error(err);
-    toast('❌ WalletConnect failed: ' + (err.message || 'Unknown error'), 'err');
+    toast('❌ WalletConnect error: ' + (err.message || '').slice(0, 80), 'err');
   }
 }
 
@@ -2566,5 +2565,17 @@ function init(){
 }
 init();
 </script>
+<div id="wc-overlay" style="display:none;position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.9);align-items:center;justify-content:center;backdrop-filter:blur(8px);">
+  <div style="background:var(--bg3);border:1px solid var(--border2);border-radius:20px;padding:28px;text-align:center;max-width:360px;width:90%;">
+    <div style="font-family:var(--font-head);font-size:.85rem;color:var(--cyan);margin-bottom:12px;letter-spacing:2px;">WALLETCONNECT</div>
+    <p style="color:var(--text2);font-size:.8rem;margin-bottom:14px;">Scan with Trust Wallet, Rainbow, or any WalletConnect wallet</p>
+    <canvas id="wc-qr" style="border-radius:10px;background:#fff;padding:8px;"></canvas>
+    <div id="wc-uri" style="font-family:var(--font-mono);font-size:.6rem;color:var(--text3);margin-top:10px;word-break:break-all;max-height:60px;overflow:hidden;"></div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:14px;">
+      <button class="action-btn secondary" onclick="document.getElementById('wc-overlay').style.display='none'">✕ Cancel</button>
+      <button class="action-btn" onclick="navigator.clipboard?.writeText(document.getElementById('wc-uri').textContent).then(()=>toast('URI copied!','success'))">📋 Copy URI</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>
