@@ -1253,7 +1253,7 @@ const S={
 // CONSTANTS — single declarations (FIX #1: removed duplicate API_URL)
 // ============================================================
 const API_URL = 'https://zyforix-backend.onrender.com';
-const FORGE_REWARDS_ADDR = '0xF7e080353c5553655F5589e477610191834e0803';
+const FORGE_REWARDS_ADDR = '0xf7e080353c5553655f5589e477610191834e0803'; // all lowercase
 const FORGE_ABI = ['function claimReward(uint256 amount, bytes memory signature) public'];
 const AMOY_CHAIN_ID = '0x13882';
 
@@ -1618,6 +1618,30 @@ async function connectWallet(type) {
   }
 }
 async function connectWalletConnect() {
+  // Helper to wait for the global provider
+  async function waitForProvider(timeout = 5000) {
+    const start = Date.now();
+    while (Date.now() - start < timeout) {
+      if (window.EthereumProvider) return window.EthereumProvider;
+      await new Promise(r => setTimeout(r, 100));
+    }
+    return null;
+  }
+
+  let WCProvider = window.EthereumProvider;
+  if (!WCProvider) {
+    toast('⏳ Loading WalletConnect...', 'info');
+    // Try to load the script again if missing (should already be present)
+    const script = document.createElement('script');
+    script.src = 'https://unpkg.com/@walletconnect/ethereum-provider@2.11.2/dist/index.umd.js';
+    document.head.appendChild(script);
+    WCProvider = await waitForProvider();
+    if (!WCProvider) {
+      toast('❌ WalletConnect provider failed to load. Use MetaMask.', 'err');
+      return;
+    }
+  }
+
   try {
     const projectId = '48cab64c0ce3e427fea4ed6643c95496'; // replace with your actual ID
     const metadata = {
@@ -1626,7 +1650,7 @@ async function connectWalletConnect() {
       url: window.location.origin,
       icons: ['https://avatars.githubusercontent.com/u/37784886']
     };
-    const provider = await EthereumProvider.init({
+    const provider = await WCProvider.init({
       projectId,
       metadata,
       chains: [80002],
@@ -1651,8 +1675,9 @@ async function connectWalletConnect() {
     provider.on('accountsChanged', (accs) => {
       if (!accs.length) {
         S.walletConnected = false;
-        document.getElementById('connect-btn').textContent = '🔗 Connect Wallet';
-        document.getElementById('connect-btn').classList.remove('connected');
+        const btn = document.getElementById('connect-btn');
+        if (btn) btn.textContent = '🔗 Connect Wallet';
+        btn.classList.remove('connected');
         document.getElementById('wallet-not-connected').style.display = 'block';
         document.getElementById('wallet-connected-view').style.display = 'none';
       }
