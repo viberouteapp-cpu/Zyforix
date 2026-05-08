@@ -821,14 +821,13 @@ class APIHandler(BaseHTTPRequestHandler):
                 amount_bytes = amount_wei_int.to_bytes(32, 'big')  # uint256, big-endian
                 packed       = wallet_bytes + amount_bytes
 
-                # keccak256(packed) — use web3 if available, else hashlib sha3_256 fallback
+                # keccak256(packed) using web3 (required) or eth_account's built-in
                 if WEB3_AVAILABLE:
                     message_hash = Web3.keccak(packed)
                 else:
-                    import sha3 as _sha3  # pysha3
-                    k = _sha3.keccak_256()
-                    k.update(packed)
-                    message_hash = k.digest()
+                    # Pure-python keccak via eth_hash (bundled with eth-account)
+                    from eth_hash.auto import keccak
+                    message_hash = keccak(packed)
 
                 # eth_account applies the EIP-191 prefix (\x19Ethereum Signed Message:\n32)
                 signable  = encode_defunct(primitive=message_hash)
