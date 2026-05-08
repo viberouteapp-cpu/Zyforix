@@ -3217,6 +3217,195 @@ window.getWebId = function() {
 };
 
 console.log('[Patch4] Withdrawal and sync fixes applied');
-</script>  
+</script> 
+<!--
+  ZYFORIX PATCH 5 — paste just before </body>, replacing patch 1's connectWalletConnect
+  Fixes: WalletConnect global name detection + proper QR modal loading
+-->
+<script>
+// ─── FIX: WalletConnect — robust multi-version provider detection ─────────────
+window.connectWalletConnect = async function() {
+
+  // Step 1: find the provider constructor across all known UMD export names
+  function findWCProvider() {
+    const candidates = [
+      window.WalletConnectEthereumProvider,
+      window.EthereumProvider,
+      window.WalletConnectProvider,
+      window['@walletconnect/ethereum-provider']?.EthereumProvider,
+    ];
+    for (const c of candidates) {
+      if (c && typeof c.init === 'function') return c;
+      if (c && typeof c === 'function') return c;
+    }
+    return null;
+  }
+
+  let WCProvider = findWCProvider();
+
+  // Step 2: if not found, load the bundle and wait
+  if (!WCProvider) {
+    toast('⏳ Loading WalletConnect...', 'info');
+
+    await new Promise((resolve, reject) => {
+      // Remove any broken previous script tags first
+      document.querySelectorAll('script[data-wc]').forEach(s => s.remove());
+
+      const s = document.createElement('script');
+      s.setAttribute('data-wc', '1');
+      // Use the correct UMD bundle that exposes EthereumProvider
+      s.src = 'https://unpkg.com/@walletconnect/ethereum-provider@2.11.2/dist/index.umd.js';
+      s.onload = () => setTimeout(resolve, 500); // wait 500ms for globals to set
+      s.onerror = () => reject(new Error('Failed to load WalletConnect bundle'));
+      document.head.appendChild(s);
+    });
+
+    WCProvider = findWCProvider();
+  }
+
+  if (!WCProvider) {
+    toast('❌ WalletConnect failed to load. Use MetaMask instead.', 'err');
+    return;
+  }
+
+  try {
+    toast('⏳ Opening WalletConnect QR...', 'info');
+
+    const projectId = '48cab64c0ce3e427fea4ed6643c95496';
+    const provider  = await WCProvider.init({
+      projectId,
+      metadata: {
+        name:        'Zyforix',
+        description: 'Play-to-Earn on Polygon Amoy',
+        url:         'https://cryptoforge.onrender.com',
+        icons:       ['https://cryptoforge.onrender.com/favicon.ico']
+      },
+      chains:        [80002],
+      optionalChains:[137],
+      showQrModal:   true,
+      qrModalOptions:{ themeMode: 'dark' }
+    });
+
+    await provider.connect();
+
+    const accounts = provider.accounts;
+    if (!accounts || !accounts.length) throw new Error('No accounts returned from WalletConnect');
+
+    // Switch to Polygon Amoy
+    try {
+      await provider.request({
+        method: 'wallet_switchEthereumChain',
+        params: [{ chainId: '0x13882' }]
+      });
+    } catch(swErr) {
+      if (swErr.code === 4902) {
+        await provider.request({
+          method: 'wallet_addEthereumChain',
+          params: [{
+            chainId:         '0x13882',
+            chainName:       'Polygon Amoy Testnet',
+            nativeCurrency:  { name: 'POL', symbol: 'POL', decimals: 18 },
+            rpcUrls:         ['https://rpc-amoy.polygon.technology/'],
+            blockExplorerUrls:['https://amoy.polygonscan.com/']
+          }]
+        });
+      }
+    }
+
+    S.walletAddress   = accounts[0];
+    S.walletConnected = true;
+    window._activeProvider = provider;
+
+    showConnectedWallet(accounts[0]);
+    await syncWalletToDB(accounts[0]);
+    toast('✅ WalletConnect — Polygon Amoy connected!', 'success');
+    addTx('🔗 WalletConnect', '—');
+
+    provider.on('accountsChanged', function(accs) {
+      if (!accs.length) {
+        S.walletConnected = false;
+        S.walletAddress   = '';
+        const btn = document.getElementById('connect-btn');
+        if (btn) { btn.textContent = '🔗 Connect Wallet'; btn.classList.remove('connected'); }
+        const nc = document.getElementById('wallet-not-connected');
+        const cv = document.getElementById('wallet-connected-view');
+        if (nc) nc.style.display = 'block';
+        if (cv) cv.style.display = 'none';
+        toast('Wallet disconnected', 'err');
+      }
+    });
+
+    provider.on('disconnect', function() {
+      toast('WalletConnect disconnected', '');
+    });
+
+  } catch(err) {
+    console.error('[WalletConnect]', err);
+    const msg = (err.message || 'Connection failed').slice(0, 120);
+    if (msg.includes('User rejected') || msg.includes('user rejected')) {
+      toast('WalletConnect cancelled.', '');
+    } else {
+      toast('❌ WalletConnect: ' + msg, 'err');
+    }
+  }
+};
+
+// ─── FIX: Leaderboard — robust error handling + correct API_URL ──────────────
+window.buildLeaderboard = async function() {
+  const tbody = document.getElementById('lb-body');
+  if (!tbody) return;
+  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text2);font-family:var(--font-mono);font-size:.8rem;padding:20px">⏳ Loading...</td></tr>';
+
+  // API_URL may not be defined if patch order is wrong — use hardcoded fallback
+  const base = (typeof API_URL !== 'undefined' ? API_URL : 'https://zyforix-backend.onrender.com');
+
+  try {
+    const res = await fetch(base + '/api/leaderboard', { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const players = await res.json();
+
+    if (!players || !players.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text2);padding:20px">No players yet — be the first!</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = '';
+    players.slice(0, 10).forEach(function(p, idx) {
+      const rank      = idx + 1;
+      const rankClass = rank === 1 ? 'gold' : rank === 2 ? 'silver' : rank === 3 ? 'bronze' : '';
+      const medal     = rank <= 3 ? ['🥇','🥈','🥉'][rank-1] : '#' + rank;
+      const avatar    = (p.username || 'U').charAt(0).toUpperCase();
+      const name      = p.username || p.first_name || ('User_' + String(p.user_id || '').slice(-4));
+      // Use whichever balance field is largest
+      const earned    = Math.max(
+        parseFloat(p.balance      || 0),
+        parseFloat(p.total_mined  || 0),
+        parseFloat(p.total_earned || 0)
+      );
+      const score     = Math.floor(earned * 1000);
+      const tr        = document.createElement('tr');
+      tr.innerHTML =
+        '<td><div class="lb-rank ' + rankClass + '">' + medal + '</div></td>' +
+        '<td><div class="lb-name"><div class="lb-avatar">' + avatar + '</div>' + name + '</div></td>' +
+        '<td style="color:var(--text2);font-size:.82rem">⛏️ Mining</td>' +
+        '<td><div class="lb-score">' + score + '</div></td>' +
+        '<td><div class="lb-earned">+' + earned.toFixed(4) + ' $F</div></td>';
+      tbody.appendChild(tr);
+    });
+  } catch(err) {
+    console.error('[Leaderboard]', err);
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text3);padding:20px">⚠️ Could not load leaderboard</td></tr>';
+  }
+};
+
+// Reload leaderboard with fixed version immediately
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', buildLeaderboard);
+} else {
+  buildLeaderboard();
+}
+
+console.log('[Patch5] WalletConnect + leaderboard fixes applied');
+</script>
 </body>
 </html>
