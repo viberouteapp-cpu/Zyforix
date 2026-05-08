@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;600;700;900&family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://unpkg.com/@walletconnect/ethereum-provider@2.11.2/dist/index.umd.js"></script>
+<script src="https://unpkg.com/@walletconnect/ethereum-provider@2.10.6/dist/index.umd.js"></script>
 <style>
 :root{
   --gold:#f5c842;--gold2:#e6a800;--cyan:#00e5ff;--cyan2:#0099bb;
@@ -1751,8 +1751,11 @@ const checksumWallet = ethers.utils.getAddress(S.walletAddress.toLowerCase());
 
     toast('⏳ Approve the transaction in your wallet...', 'info');
     const amountBN = ethers.BigNumber.from(amountWeiStr);
-    const tx = await contract.claimReward(amountBN, data.signature);
-
+const tx = await contract.claimReward(amountBN, data.signature, {
+  maxPriorityFeePerGas: ethers.utils.parseUnits('30', 'gwei'),
+  maxFeePerGas: ethers.utils.parseUnits('35', 'gwei'),
+  gasLimit: 120000
+});
     toast('⏳ Confirming on-chain...', 'info');
     await tx.wait();
 
