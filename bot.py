@@ -758,6 +758,8 @@ class APIHandler(BaseHTTPRequestHandler):
                 wallet_raw = body.get("user_wallet", "").strip()
                 amount     = float(body["amount"])
                 user_id    = body.get("user_id", "web_user")
+                # client_balance: frontend passes this so backend can verify/seed if DB is empty
+                client_balance = float(body.get("client_balance", 0))
 
                 if not wallet_raw or not wallet_raw.startswith("0x") or len(wallet_raw) != 42:
                     send_json(self, {"error": "Invalid wallet address"}, 400)
@@ -791,39 +793,60 @@ class APIHandler(BaseHTTPRequestHandler):
                     try:
                         with get_db_connection() as conn:
                             with conn.cursor() as cur:
-                                # user_id can be:
-                                #   - a Telegram numeric ID (positive int)
-                                #   - a wallet address (0x...) sent by web users
-                                #   - a negative int (web_user_id() hash)
+                                # user_id can be a wallet address (0x...) or a Telegram numeric ID
                                 if str(user_id).startswith("0x"):
-                                    # Web user — look up by wallet address column
+                                    # Web user — try wallet_address column first
                                     cur.execute(
                                         "SELECT user_id, balance FROM users WHERE LOWER(wallet_address) = LOWER(%s)",
                                         (user_id,)
                                     )
                                     row = cur.fetchone()
                                     if not row:
-                                        # No DB row yet — still allow signing (balance tracked client-side)
-                                        # but don't deduct (nothing to deduct from)
-                                        row = None
+                                        # Fall back to the negative hash ID used by web_get_or_create
+                                        hashed_uid = web_user_id(user_id)
+                                        cur.execute(
+                                            "SELECT user_id, balance FROM users WHERE user_id = %s",
+                                            (hashed_uid,)
+                                        )
+                                        row = cur.fetchone()
                                 else:
-                                    uid = int(user_id)
-                                    cur.execute("SELECT user_id, balance FROM users WHERE user_id = %s", (uid,))
+                                    cur.execute(
+                                        "SELECT user_id, balance FROM users WHERE user_id = %s",
+                                        (int(user_id),)
+                                    )
                                     row = cur.fetchone()
 
-                                if row:
-                                    uid = row["user_id"]
-                                    if float(row["balance"]) < amount:
-                                        send_json(self, {"error": "Insufficient balance"}, 400)
-                                        return
+                                if not row:
+                                    send_json(self, {"error": "User not found — play some games first to build balance"}, 400)
+                                    return
+
+                                uid = row["user_id"]
+                                db_balance = float(row["balance"])
+
+                                # If DB balance is 0 but client reports a higher balance,
+                                # this means earnings were from before patch3 (local-only).
+                                # Seed the DB with client_balance so withdrawal can proceed.
+                                if db_balance < amount and client_balance >= amount:
+                                    logger.info(f"Seeding legacy balance {client_balance} for user {uid}")
                                     cur.execute(
-                                        "UPDATE users SET balance = balance - %s WHERE user_id = %s AND balance >= %s RETURNING balance",
-                                        (amount, uid, amount)
+                                        "UPDATE users SET balance = %s, total_mined = GREATEST(total_mined, %s) WHERE user_id = %s",
+                                        (client_balance, client_balance, uid)
                                     )
-                                    if not cur.fetchone():
-                                        send_json(self, {"error": "Insufficient balance"}, 400)
-                                        return
-                                    conn.commit()
+                                    db_balance = client_balance
+
+                                if db_balance < amount:
+                                    send_json(self, {"error": f"Insufficient balance ({db_balance:.4f} available)"}, 400)
+                                    return
+
+                                cur.execute(
+                                    "UPDATE users SET balance = balance - %s WHERE user_id = %s AND balance >= %s RETURNING balance",
+                                    (amount, uid, amount)
+                                )
+                                if not cur.fetchone():
+                                    send_json(self, {"error": "Insufficient balance"}, 400)
+                                    return
+                                conn.commit()
+                                logger.info(f"Deducted {amount} from user {uid}")
                     except Exception as e:
                         logger.error(f"Balance deduct failed: {e}")
                         send_json(self, {"error": "Balance check failed: " + str(e)}, 500)
