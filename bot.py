@@ -22,6 +22,15 @@ from telegram.request import HTTPXRequest
 from dotenv import load_dotenv
 import psycopg2
 from psycopg2.extras import RealDictCursor
+from decimal import Decimal
+
+class DecimalEncoder(json.JSONEncoder):
+    def default(self, obj):
+        if isinstance(obj, Decimal):
+            return float(obj)
+        if isinstance(obj, datetime):
+            return obj.isoformat()
+        return super().default(obj)
 
 # web3 + eth_utils — needed for withdrawal signing only
 try:
@@ -467,7 +476,7 @@ def send_cors_headers(handler, status=200, content_type="application/json"):
 
 def send_json(handler, data, status=200):
     send_cors_headers(handler, status)
-    handler.wfile.write(json.dumps(data).encode())
+    handler.wfile.write(json.dumps(data, cls=DecimalEncoder).encode())
 
 def read_body(handler):
     length = int(handler.headers.get("Content-Length", 0))
