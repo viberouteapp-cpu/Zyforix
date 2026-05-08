@@ -1253,9 +1253,11 @@ const S={
 // CONSTANTS — single declarations (FIX #1: removed duplicate API_URL)
 // ============================================================
 const API_URL = 'https://zyforix-backend.onrender.com';
-const FORGE_REWARDS_ADDR = '0xf7e080353c5553655f5589e477610191834e0803'; // all lowercase
+const FORGE_REWARDS_ADDR = '0xf7e080353c5553655f5589e477610191834e0803';
 const FORGE_ABI = ['function claimReward(uint256 amount, bytes memory signature) public'];
 const AMOY_CHAIN_ID = '0x13882';
+// Shim for WalletConnect (browser environment)
+window.process = window.process || { env: { NODE_ENV: 'production' } };
 
 // ── Telegram user detection ──────────────────────────────────
 let TG_USER_ID = null;
