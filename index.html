@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;600;700;900&family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@walletconnect/modal@2.6.2/dist/index.min.js"></script><!-- Telegram WebApp SDK -->
-<script src="https://cdn.ethers.io/lib/ethers-5.7.2.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://unpkg.com/@walletconnect/ethereum-provider@2.11.2/dist/index.umd.js"></script>
 <style>
@@ -1393,6 +1393,40 @@ document.addEventListener('DOMContentLoaded', () => {
   setTimeout(loadUserFromDB, 500);
 });
 
+async function loadWebUserBalance(walletAddress) {
+  try {
+    const res = await fetch(`${API_URL}/api/web-user?wallet_address=${encodeURIComponent(walletAddress)}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.balance !== undefined) S.balance = parseFloat(data.balance) || 0;
+    if (data.xp !== undefined) S.xp = parseInt(data.xp) || 0;
+    if (data.level !== undefined) S.level = parseInt(data.level) || 1;
+    if (data.energy !== undefined) S.energy = parseFloat(data.energy) || 100;
+    if (data.upgrades) {
+      S.upgrades.pickaxe = data.upgrades.pickaxe || 0;
+      S.upgrades.drill = data.upgrades.drill || 0;
+      S.upgrades.laser = data.upgrades.laser || 0;
+    }
+    if (data.shop) {
+      S.shop.autominer = data.shop.autominer || 0;
+      S.shop.shield = data.shop.shield || 0;
+      S.multLeft = data.shop.multiplier_actions_left || 0;
+      if (data.shop.xp_boost_until) {
+        const expiry = new Date(data.shop.xp_boost_until);
+        S.xpBoostUntil = expiry > new Date() ? expiry.getTime() : 0;
+      }
+    }
+    updateUI();
+    updateMineUpgradeUI();
+    updateShopUI();
+    const wb = document.getElementById('wallet-balance-display');
+    if (wb) wb.textContent = fmt(S.balance);
+    toast(`💎 Balance: ${S.balance.toFixed(4)} $FORGE`, 'info');
+  } catch (err) {
+    console.warn('Failed to load user state after wallet connection:', err);
+  }
+}
+
 // ============================================================
 // UTILS
 // ============================================================
@@ -1562,7 +1596,7 @@ async function connectWallet(type) {
 
     showConnectedWallet(accounts[0]);
     await syncWalletToDB(accounts[0]);
-
+    await loadWebUserBalance(accounts[0]);
     toast(`✅ ${type.charAt(0).toUpperCase() + type.slice(1)} connected to Polygon Amoy!`, 'success');
     addTx(`🔗 ${type} Connected`, '—');
 
@@ -1592,7 +1626,7 @@ async function connectWalletConnect() {
       url: window.location.origin,
       icons: ['https://avatars.githubusercontent.com/u/37784886']
     };
-    const provider = await WalletConnectEthereumProvider.init({
+    const provider = await EthereumProvider.init({
       projectId,
       metadata,
       chains: [80002],
@@ -1611,6 +1645,7 @@ async function connectWalletConnect() {
     } catch (e) { /* ignore */ }
     showConnectedWallet(S.walletAddress);
     await syncWalletToDB(S.walletAddress);
+    await loadWebUserBalance(accounts[0]);
     toast('✅ WalletConnect connected to Polygon Amoy!', 'success');
     addTx('🔗 WalletConnect Connected', '—');
     provider.on('accountsChanged', (accs) => {
