@@ -617,7 +617,7 @@ class APIHandler(BaseHTTPRequestHandler):
                 logger.error(f"GET /api/user error: {e}")
                 send_json(self, {"error": str(e)}, 500)
 
-        # ── NEW: Web user state lookup ────────────────────────────
+               # ── NEW: Web user state lookup ────────────────────────────
         elif path == "/api/web-user":
             try:
                 wallet = params.get("wallet_address", [None])[0]
@@ -635,29 +635,21 @@ class APIHandler(BaseHTTPRequestHandler):
             except Exception as e:
                 logger.error(f"GET /api/web-user error: {e}")
                 send_json(self, {"error": str(e)}, 500)
-                elif path == "/api/stats":
+
+        # ── NEW: Global stats endpoint ────────────────────────────
+        elif path == "/api/stats":
             try:
                 with get_db_connection() as conn:
                     with conn.cursor() as cur:
-                        # Total players
                         cur.execute("SELECT COUNT(*) as total_players FROM users")
                         total_players = cur.fetchone()["total_players"]
-
-                        # Total FORGE earned (sum of total_mined)
                         cur.execute("SELECT COALESCE(SUM(total_mined), 0) as total_earned FROM users")
                         total_earned = float(cur.fetchone()["total_earned"])
-
-                        # Total FORGE withdrawn (sum of reward_claims.amount)
                         cur.execute("SELECT COALESCE(SUM(amount), 0) as total_withdrawn FROM reward_claims")
                         total_withdrawn = float(cur.fetchone()["total_withdrawn"])
-
-                        # Number of game modes (static or from game_stats)
                         cur.execute("SELECT COUNT(DISTINCT game) as game_modes FROM game_stats")
                         game_modes = cur.fetchone()["game_modes"] or 10
-
-                        # Average withdrawal time – optional, keep static 3s for now
                         avg_withdraw_seconds = 3
-
                         send_json(self, {
                             "totalPlayers": total_players,
                             "totalForgeEarned": total_earned,
@@ -668,9 +660,10 @@ class APIHandler(BaseHTTPRequestHandler):
             except Exception as e:
                 logger.error(f"/api/stats error: {e}")
                 send_json(self, {"error": str(e)}, 500)
-        # ── Leaderboard (existing + fixed to show real balances) ──
+
+        # ── Leaderboard (existing) ────────────────────────────────
         elif path.startswith("/api/leaderboard"):
-            try:
+             try:
                 with get_db_connection() as conn:
                     with conn.cursor() as cur:
                         # Order by GREATEST(total_mined, balance) so web users
