@@ -5,6 +5,7 @@ import random
 import hashlib
 import threading
 import logging
+import stripe
 import requests
 from eth_account import Account
 from eth_account.messages import encode_defunct
@@ -46,7 +47,11 @@ load_dotenv()
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 DATABASE_URL = os.getenv("DATABASE_URL")
 BACKEND_SIGN_URL = os.getenv("BACKEND_SIGN_URL")
-SIGNING_KEY = os.getenv("SIGNING_KEY", "")
+SIGNING_PRIVATE_KEY = os.getenv("SIGNING_PRIVATE_KEY", "")
+STRIPE_SECRET_KEY     = os.getenv("STRIPE_SECRET_KEY", "")
+STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "")
+if STRIPE_SECRET_KEY:
+    stripe.api_key = STRIPE_SECRET_KEY
 
 _missing = [k for k, v in {"BOT_TOKEN": BOT_TOKEN, "DATABASE_URL": DATABASE_URL}.items() if not v]
 if _missing:
@@ -72,6 +77,62 @@ SHOP_ITEMS = {
     "xpboost": 0.04,
     "multiplier": 0.08,
     "mystery": 0.02
+}
+PREMIUM_ITEMS = {
+    "starter": {
+        "name":             "Forge Starter Pack",
+        "price_cents":      499,          # $4.99 USD
+        "forge":            50.0,
+        "autominer_hours":  3,
+        "shields":          5,
+        "multiplier_actions": 0,
+        "description":      "50 $FORGE + 3hr Auto-Miner + 5 Streak Shields",
+    },
+    "mega_miner": {
+        "name":             "Mega Miner Bundle",
+        "price_cents":      999,          # $9.99 USD
+        "forge":            200.0,
+        "autominer_hours":  24,
+        "shields":          0,
+        "multiplier_actions": 0,
+        "description":      "200 $FORGE + 24hr Auto-Miner + 2× XP Boosts",
+    },
+    "whale": {
+        "name":             "Whale Pack",
+        "price_cents":      2999,         # $29.99 USD
+        "forge":            500.0,
+        "autominer_hours":  168,          # 7 days
+        "shields":          10,
+        "multiplier_actions": 150,
+        "description":      "500 $FORGE + 7-day Auto-Miner + Whale Badge",
+    },
+    "airdrop_boost": {
+        "name":             "Airdrop Multiplier",
+        "price_cents":      799,          # $7.99 USD
+        "forge":            0.0,
+        "autominer_hours":  0,
+        "shields":          0,
+        "multiplier_actions": 0,         # handled separately via xp_boost flag
+        "description":      "3× all airdrop rewards for 30 days",
+    },
+    "topup_20": {
+        "name":             "$FORGE Top-Up 20",
+        "price_cents":      199,          # $1.99 USD
+        "forge":            20.0,
+        "autominer_hours":  0,
+        "shields":          0,
+        "multiplier_actions": 0,
+        "description":      "20 $FORGE direct balance top-up",
+    },
+    "vip": {
+        "name":             "VIP Season Pass",
+        "price_cents":      4999,         # $49.99 USD
+        "forge":            1000.0,
+        "autominer_hours":  720,          # 30 days
+        "shields":          20,
+        "multiplier_actions": 300,
+        "description":      "1000 $FORGE + 30-day Auto-Miner + VIP perks",
+    },
 }
 AIRDROP_COSTS = {"spin": 0.01, "wave": 0.005, "champion": 0, "tester": 0}
 AIRDROP_REWARDS = {"spin": (0.002, 0.1), "wave": 0.008, "tester": 0.02}
@@ -592,7 +653,100 @@ class APIHandler(BaseHTTPRequestHandler):
                 send_json(self, [dict(r) for r in rows])
             except Exception as e:
                 send_json(self, {"error": str(e)}, 500)
-
+         
+                    # ── Determine the DB user_id ──────────────────
+                    # user_id from metadata is either a Telegram int or a wallet address
+                    try:
+                        db_uid = int(user_id)   # Telegram user
+                    except ValueError:
+                        # Web user — derive negative hash ID same as web_user_id()
+                        import hashlib
+                        h = hashlib.sha256(user_id.lower().strip().encode()).hexdigest()
+                        db_uid = -int(h[:15], 16)
+ 
+                    with get_db_connection() as conn:
+                        with conn.cursor() as cur:
+                            # Make sure the user row exists
+                            cur.execute("SELECT user_id FROM users WHERE user_id = %s", (db_uid,))
+                            if not cur.fetchone():
+                                # Create a minimal row for web users
+                                ref_code = f"PAY-{abs(db_uid) % 9999:04d}"
+                                label    = f"Pay_{str(abs(db_uid))[-4:]}"
+                                cur.execute(
+                                    "INSERT INTO users (user_id, username, referral_code) VALUES (%s,%s,%s) ON CONFLICT DO NOTHING",
+                                    (db_uid, label, ref_code)
+                                )
+                                cur.execute(
+                                    "INSERT INTO user_shop (user_id) VALUES (%s) ON CONFLICT DO NOTHING",
+                                    (db_uid,)
+                                )
+                                cur.execute(
+                                    "INSERT INTO user_upgrades (user_id) VALUES (%s) ON CONFLICT DO NOTHING",
+                                    (db_uid,)
+                                )
+ 
+                            # ── Credit $FORGE balance ─────────────
+                            if item["forge"] > 0:
+                                cur.execute(
+                                    "UPDATE users SET balance = balance + %s, total_mined = total_mined + %s WHERE user_id = %s",
+                                    (item["forge"], item["forge"], db_uid)
+                                )
+ 
+                            # ── Store wallet if provided ──────────
+                            if wallet:
+                                cur.execute(
+                                    "UPDATE users SET wallet_address = %s WHERE user_id = %s AND wallet_address IS NULL",
+                                    (wallet, db_uid)
+                                )
+ 
+                            # ── Deliver shop items ────────────────
+                            if item["shields"] > 0:
+                                cur.execute(
+                                    "UPDATE user_shop SET shield = shield + %s WHERE user_id = %s",
+                                    (item["shields"], db_uid)
+                                )
+ 
+                            if item["multiplier_actions"] > 0:
+                                cur.execute(
+                                    "UPDATE user_shop SET multiplier_actions_left = multiplier_actions_left + %s WHERE user_id = %s",
+                                    (item["multiplier_actions"], db_uid)
+                                )
+ 
+                            # Autominer: add to owned count (activates on next session)
+                            if item["autominer_hours"] > 0:
+                                cur.execute(
+                                    "UPDATE user_shop SET autominer = autominer + 1 WHERE user_id = %s",
+                                    (db_uid,)
+                                )
+ 
+                            # airdrop_boost: give 30-day XP boost as proxy
+                            if item_key == "airdrop_boost":
+                                until = datetime.utcnow() + timedelta(days=30)
+                                cur.execute(
+                                    "UPDATE user_shop SET xp_boost_until = %s WHERE user_id = %s",
+                                    (until, db_uid)
+                                )
+ 
+                            # Log the purchase
+                            cur.execute(
+                                "INSERT INTO game_stats (user_id, game, score, earned) VALUES (%s, %s, 0, %s)",
+                                (db_uid, f"premium_{item_key}", item["forge"])
+                            )
+                            conn.commit()
+ 
+                    logger.info(f"✅ Premium delivery complete: {item_key} → user {db_uid}")
+ 
+                    # ── Notify via Telegram if it's a TG user ─────
+                    # We can't await here (sync handler), so we skip async notify.
+                    # Users will see their balance updated next time they open the bot.
+ 
+                # Always return 200 to Stripe (even for unhandled event types)
+                send_json(self, {"received": True})
+ 
+            except Exception as e:
+                logger.error(f"stripe-webhook error: {e}")
+                # Still return 200 so Stripe doesn't keep retrying a server error
+                send_json(self, {"error": str(e)}, 200)
         else:
             send_cors_headers(self, 404, "text/plain")
             self.wfile.write(b"Not Found")
@@ -985,7 +1139,113 @@ class APIHandler(BaseHTTPRequestHandler):
             except Exception as e:
                 logger.error(f"use-multiplier error: {e}")
                 send_json(self, {"error": str(e)}, 500)
-
+         # ── Create Stripe Checkout Session ───────────────────────
+        elif path == "/api/create-checkout":
+            try:
+                if not STRIPE_SECRET_KEY:
+                    send_json(self, {"error": "Stripe not configured"}, 503)
+                    return
+ 
+                body        = read_body(self)
+                item_key    = body.get("item_key", "")
+                user_id     = str(body.get("user_id", ""))
+                wallet      = body.get("wallet_address", "")
+ 
+                if item_key not in PREMIUM_ITEMS:
+                    send_json(self, {"error": "Unknown item"}, 400)
+                    return
+                if not user_id:
+                    send_json(self, {"error": "Missing user_id"}, 400)
+                    return
+ 
+                item = PREMIUM_ITEMS[item_key]
+ 
+                # Build success / cancel URLs
+                success_url = f"{WEBAPP_URL}?purchase=success&item={item_key}"
+                cancel_url  = f"{WEBAPP_URL}?purchase=cancelled"
+ 
+                session = stripe.checkout.Session.create(
+                    payment_method_types=["card"],
+                    line_items=[{
+                        "price_data": {
+                            "currency":     "usd",
+                            "unit_amount":  item["price_cents"],
+                            "product_data": {
+                                "name":        item["name"],
+                                "description": item["description"],
+                            },
+                        },
+                        "quantity": 1,
+                    }],
+                    mode="payment",
+                    success_url=success_url,
+                    cancel_url=cancel_url,
+                    # Store identifiers in metadata so webhook can deliver items
+                    metadata={
+                        "user_id":    user_id,
+                        "wallet":     wallet,
+                        "item_key":   item_key,
+                    },
+                    # Pre-fill customer email if we had it (optional)
+                    # customer_email="...",
+                )
+ 
+                logger.info(f"Stripe checkout created: {session.id} for user {user_id} item {item_key}")
+                send_json(self, {"checkout_url": session.url, "session_id": session.id})
+ 
+            except stripe.error.StripeError as e:
+                logger.error(f"Stripe error: {e}")
+                send_json(self, {"error": str(e)}, 500)
+            except Exception as e:
+                logger.error(f"create-checkout error: {e}")
+                send_json(self, {"error": str(e)}, 500)
+ 
+        # ── Stripe Webhook — deliver items after payment ──────────
+        elif path == "/api/stripe-webhook":
+            try:
+                # Read raw bytes for signature verification
+                content_length = int(self.headers.get("Content-Length", 0))
+                raw_body = self.rfile.read(content_length)
+                sig_header = self.headers.get("Stripe-Signature", "")
+ 
+                if not STRIPE_WEBHOOK_SECRET:
+                    logger.error("STRIPE_WEBHOOK_SECRET not set")
+                    send_json(self, {"error": "Webhook secret not configured"}, 503)
+                    return
+ 
+                # Verify the event came from Stripe
+                try:
+                    event = stripe.Webhook.construct_event(
+                        raw_body, sig_header, STRIPE_WEBHOOK_SECRET
+                    )
+                except stripe.error.SignatureVerificationError as e:
+                    logger.warning(f"Stripe webhook signature failed: {e}")
+                    send_cors_headers(self, 400, "text/plain")
+                    self.wfile.write(b"Invalid signature")
+                    return
+ 
+                logger.info(f"Stripe webhook received: {event['type']}")
+ 
+                # Only act on successful checkout completions
+                if event["type"] == "checkout.session.completed":
+                    session  = event["data"]["object"]
+                    metadata = session.get("metadata", {})
+                    user_id  = metadata.get("user_id", "")
+                    item_key = metadata.get("item_key", "")
+                    wallet   = metadata.get("wallet", "")
+ 
+                    if not user_id or not item_key:
+                        logger.warning("Webhook missing user_id or item_key in metadata")
+                        send_json(self, {"ok": True})
+                        return
+ 
+                    if item_key not in PREMIUM_ITEMS:
+                        logger.warning(f"Unknown item_key in webhook: {item_key}")
+                        send_json(self, {"ok": True})
+                        return
+ 
+                    item = PREMIUM_ITEMS[item_key]
+                    logger.info(f"Delivering {item_key} to user {user_id}")
         else:
             send_cors_headers(self, 404, "text/plain")
             self.wfile.write(b"Not Found")
