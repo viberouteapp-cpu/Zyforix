@@ -560,16 +560,14 @@ def extract_web_id(body: dict) -> str | None:
 
 # ======================== HTTP SERVER =========================
 class APIHandler(BaseHTTPRequestHandler):
-
     def do_OPTIONS(self):
         send_cors_headers(self)
         self.end_headers()
 
-        def do_GET(self):
+    def do_GET(self):          # ← must be at the same level as do_OPTIONS
         parsed = urlparse(self.path)
         path   = parsed.path
         params = parse_qs(parsed.query)
-
         if path in ("/", "/health"):
             send_cors_headers(self, 200, "text/plain")
             self.wfile.write(b"OK")
