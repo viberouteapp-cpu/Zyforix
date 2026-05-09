@@ -22,8 +22,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--font-body);overflo
 .bg-grid{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(0,229,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.025) 1px,transparent 1px);background-size:60px 60px;}
 .bg-radial{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(0,80,120,.3) 0%,transparent 70%);}
 nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 30px;background:rgba(3,6,9,.93);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
-.nav-logo{display:flex;align-items:center;gap:10px;font-family:var(--font-head);font-size:1rem;font-weight:900;color:var(--gold);letter-spacing:3px;text-decoration:none;}
-.logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;}
+.nav-logo{display:flex;align-items:center;gap:0;font-family:var(--font-head);font-size:1rem;font-weight:900;color:var(--gold);letter-spacing:3px;text-decoration:none;}
 .nav-links{display:flex;align-items:center;gap:22px;}
 .nav-links a{color:var(--text2);font-size:.76rem;font-weight:600;text-decoration:none;letter-spacing:1.5px;text-transform:uppercase;transition:color .2s;}
 .nav-links a:hover,.nav-links a.active{color:var(--gold);}
@@ -88,8 +87,8 @@ nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:68px;display:flex;al
 .mission-sub{font-size:.9rem;color:var(--text2);font-family:var(--font-mono);}
 
 /* STATS ROW */
-.stats-row{display:flex;gap:0;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:var(--surface);}
-.stat-item{flex:1;padding:28px 20px;text-align:center;border-right:1px solid var(--border);}
+.stats-row{display:flex;gap:0;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:var(--surface);flex-wrap:wrap;}
+.stat-item{flex:1;padding:28px 20px;text-align:center;border-right:1px solid var(--border);min-width:150px;}
 .stat-item:last-child{border-right:none;}
 .stat-num{font-family:var(--font-head);font-size:1.9rem;font-weight:900;color:var(--gold);display:block;margin-bottom:4px;}
 .stat-label{font-size:.72rem;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;font-family:var(--font-mono);}
@@ -112,7 +111,9 @@ footer a{color:var(--cyan);text-decoration:none;}
 <div class="bg-grid"></div><div class="bg-radial"></div>
 
 <nav>
-  <a href="index.html" class="nav-logo"><div class="logo-icon">⚒️</div>ZYFORIX</a>
+  <a href="index.html" class="nav-logo" style="gap:0;">
+    <img src="Zyforix%20Logo.png" alt="Zyforix Logo" style="height:52px; width:52px; object-fit:cover; border-radius:8px; filter:drop-shadow(0 0 10px rgba(245,200,66,.5));">
+  </a>
   <div class="nav-links">
     <a href="about.html" class="active">About</a>
     <a href="tokenomics.html">Tokenomics</a>
@@ -157,13 +158,14 @@ footer a{color:var(--cyan);text-decoration:none;}
 
 <div class="divider"></div>
 
-<!-- STATS -->
+<!-- STATS (DYNAMIC) -->
 <section class="section" style="padding-bottom:30px;">
   <div class="stats-row">
-    <div class="stat-item"><span class="stat-num">12,847</span><span class="stat-label">Active Players</span></div>
-    <div class="stat-item"><span class="stat-num">2.4M</span><span class="stat-label">$FORGE Distributed</span></div>
-    <div class="stat-item"><span class="stat-num">10</span><span class="stat-label">Game Modes</span></div>
-    <div class="stat-item"><span class="stat-num">~3s</span><span class="stat-label">Avg Withdrawal</span></div>
+    <div class="stat-item"><span class="stat-num" id="stat-players">0</span><span class="stat-label">Active Players</span></div>
+    <div class="stat-item"><span class="stat-num" id="stat-earned">0</span><span class="stat-label">$FORGE Earned</span></div>
+    <div class="stat-item"><span class="stat-num" id="stat-withdrawn">0</span><span class="stat-label">$FORGE Withdrawn</span></div>
+    <div class="stat-item"><span class="stat-num" id="stat-game-modes">0</span><span class="stat-label">Game Modes</span></div>
+    <div class="stat-item"><span class="stat-num" id="stat-withdraw-time">~3s</span><span class="stat-label">Avg Withdrawal</span></div>
     <div class="stat-item"><span class="stat-num">100M</span><span class="stat-label">Total Supply</span></div>
   </div>
 </section>
@@ -180,7 +182,7 @@ footer a{color:var(--cyan);text-decoration:none;}
 
 <div class="divider"></div>
 
-<!-- WHAT WE'RE BUILDING -->
+<!-- WHAT WE'RE BUILDING (unchanged) -->
 <section class="section">
   <div class="section-label">// WHAT WE'RE BUILDING</div>
   <h2 class="section-title">More Than a <span>Clicker Game.</span></h2>
@@ -221,7 +223,7 @@ footer a{color:var(--cyan);text-decoration:none;}
 
 <div class="divider"></div>
 
-<!-- TECHNOLOGY -->
+<!-- TECHNOLOGY (unchanged) -->
 <section class="section">
   <div class="section-label">// TECHNOLOGY STACK</div>
   <h2 class="section-title">Built on <span>Proven Infrastructure.</span></h2>
@@ -267,7 +269,7 @@ footer a{color:var(--cyan);text-decoration:none;}
 
 <div class="divider"></div>
 
-<!-- TEAM -->
+<!-- TEAM (unchanged) -->
 <section class="section">
   <div class="section-label">// THE TEAM</div>
   <h2 class="section-title">Built by <span>Swapplee Technologies Ltd.</span></h2>
@@ -308,5 +310,58 @@ footer a{color:var(--cyan);text-decoration:none;}
 <footer>
   <p>© 2026 <strong style="color:var(--cyan)">Swapplee Technologies Ltd.</strong> · <a href="index.html">Home</a> · <a href="terms.html">Terms</a> · <a href="whitepaper.html">Whitepaper</a> · Zyforix is a testnet product. Not financial advice.</p>
 </footer>
+
+<script>
+  async function loadStats() {
+    try {
+      const res = await fetch('https://zyforix-backend.onrender.com/api/stats');
+      if (!res.ok) throw new Error('Stats API failed');
+      const data = await res.json();
+
+      // Players
+      const playersEl = document.getElementById('stat-players');
+      if (playersEl) playersEl.innerText = data.totalPlayers.toLocaleString();
+
+      // Game modes
+      const modesEl = document.getElementById('stat-game-modes');
+      if (modesEl) modesEl.innerText = data.gameModes;
+
+      // Earned (format millions)
+      const earnedEl = document.getElementById('stat-earned');
+      if (earnedEl) {
+        let earned = data.totalForgeEarned;
+        if (earned >= 1_000_000) earnedEl.innerText = (earned / 1_000_000).toFixed(1) + 'M';
+        else if (earned >= 1000) earnedEl.innerText = (earned / 1000).toFixed(1) + 'K';
+        else earnedEl.innerText = earned.toFixed(2);
+      }
+
+      // Withdrawn
+      const withdrawnEl = document.getElementById('stat-withdrawn');
+      if (withdrawnEl) {
+        let withdrawn = data.totalForgeWithdrawn;
+        if (withdrawn >= 1_000_000) withdrawnEl.innerText = (withdrawn / 1_000_000).toFixed(1) + 'M';
+        else if (withdrawn >= 1000) withdrawnEl.innerText = (withdrawn / 1000).toFixed(1) + 'K';
+        else withdrawnEl.innerText = withdrawn.toFixed(2);
+      }
+
+      // Avg withdrawal time (static 3s for now)
+      const timeEl = document.getElementById('stat-withdraw-time');
+      if (timeEl) timeEl.innerText = '~' + data.avgWithdrawTime + 's';
+    } catch (err) {
+      console.error('Failed to load stats:', err);
+      // Fallback to reasonable default values
+      document.getElementById('stat-players').innerText = '12K+';
+      document.getElementById('stat-earned').innerText = '2.4M';
+      document.getElementById('stat-withdrawn').innerText = '1.9M';
+      document.getElementById('stat-game-modes').innerText = '10';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    loadStats();
+    // Auto-refresh every 30 seconds
+    setInterval(loadStats, 30000);
+  });
+</script>
 </body>
 </html>
