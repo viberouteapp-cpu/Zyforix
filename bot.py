@@ -52,7 +52,7 @@ _missing = [k for k, v in {"BOT_TOKEN": BOT_TOKEN, "DATABASE_URL": DATABASE_URL}
 if _missing:
     raise EnvironmentError(f"Missing required environment variable(s): {', '.join(_missing)}")
 
-WEBAPP_URL = "https://cryptoforge.onrender.com"
+WEBAPP_URL = "https://zyforix.com"
 REFERRAL_PERCENT = 0.05
 MAX_REFERRALS = 50
 MINING_DURATION = 3600
