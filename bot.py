@@ -563,6 +563,7 @@ class APIHandler(BaseHTTPRequestHandler):
 
     def do_OPTIONS(self):
         send_cors_headers(self)
+        self.end_headers()
 
         def do_GET(self):
         parsed = urlparse(self.path)
