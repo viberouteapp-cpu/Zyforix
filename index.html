@@ -1355,49 +1355,7 @@ const AMOY_CHAIN_ID = '0x13882';
 // Shim for WalletConnect (browser environment)
 window.process = window.process || { env: { NODE_ENV: 'production' } };
 
-// ============================================================
-// RESTORE WALLET CONNECTION ON PAGE LOAD (LocalStorage)
-// ============================================================
-(async function restoreWalletConnection() {
-  // Only for non-Telegram users
-  if (window.TG_USER_ID) return;
-
-  const savedWallet = localStorage.getItem('zyforix_wallet');
-  if (savedWallet && savedWallet.startsWith('0x')) {
-    console.log('[Restore] Found saved wallet:', savedWallet);
-    // Try to connect without user interaction (silent)
-    // We need to check if window.ethereum is available and the wallet is still unlocked
-    if (window.ethereum) {
-      try {
-        const accounts = await window.ethereum.request({ method: 'eth_accounts' });
-        if (accounts && accounts[0] && accounts[0].toLowerCase() === savedWallet.toLowerCase()) {
-          // Wallet is still connected, restore state
-          S.walletAddress = savedWallet;
-          S.walletConnected = true;
-          _activeProvider = window.ethereum;
-          showConnectedWallet(savedWallet);
-          await loadWebUserBalance(savedWallet);
-          // Also try to sync wallet to DB (for non-Telegram users)
-          try {
-            await fetch(`${API_URL}/api/web-set-wallet`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ wallet_address: savedWallet, web_uuid: localStorage.getItem('zyforix_web_uuid') })
-            });
-          } catch(e) {}
-          toast(`🔗 Wallet reconnected: ${savedWallet.slice(0,6)}...`, 'info');
-        } else {
-          // Wallet address changed or not connected
-          localStorage.removeItem('zyforix_wallet');
-        }
-      } catch(e) {
-        console.warn('[Restore] Could not silently reconnect:', e);
-      }
-    }
-  }
-})();
-  
-// ── Telegram user detection ──────────────────────────────────
+// ── Telegram user detection — MUST run BEFORE restoreWalletConnection ──
 let TG_USER_ID = null;
 let TG_WALLET  = null;
 let _activeProvider = null;
@@ -1412,7 +1370,6 @@ let _activeProvider = null;
       if (u) {
         TG_USER_ID = u.id;
         console.log('Telegram user:', TG_USER_ID);
-        // Show desktop notice if MetaMask not injected (Telegram Desktop webview)
         if (!window.ethereum) {
           document.addEventListener('DOMContentLoaded', () => {
             const notice = document.getElementById('tg-desktop-notice');
@@ -1422,6 +1379,31 @@ let _activeProvider = null;
       }
     }
   } catch (e) {}
+})();
+
+// ── Restore wallet — runs AFTER TG_USER_ID is known ──────────────
+(async function restoreWalletConnection() {
+  if (TG_USER_ID) return; // TG users load from DB instead
+  const savedWallet = localStorage.getItem('zyforix_wallet');
+  if (savedWallet && savedWallet.startsWith('0x')) {
+    if (window.ethereum) {
+      try {
+        const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+        if (accounts && accounts[0] && accounts[0].toLowerCase() === savedWallet.toLowerCase()) {
+          S.walletAddress   = savedWallet;
+          S.walletConnected = true;
+          _activeProvider   = window.ethereum;
+          showConnectedWallet(savedWallet);
+          await loadWebUserBalance(savedWallet);
+          toast(`🔗 Wallet reconnected: ${savedWallet.slice(0,6)}...`, 'info');
+        } else {
+          localStorage.removeItem('zyforix_wallet');
+        }
+      } catch(e) {
+        console.warn('[Restore]', e);
+      }
+    }
+  }
 })();
 // ── Load user state from DB on startup ──────────────────────
 async function loadUserFromDB() {
@@ -1841,7 +1823,6 @@ async function connectWallet(type) {
 // WALLETCONNECT v2 (custom QR modal)
 // ============================================================
 async function connectWalletConnect() {
-  // Wait up to 5s for the UMD bundle to finish registering
   let waited = 0;
   while (!window.EthereumProvider && waited < 5000) {
     await new Promise(r => setTimeout(r, 200));
@@ -1852,6 +1833,8 @@ async function connectWalletConnect() {
 
   try {
     toast('⏳ Initialising WalletConnect...', 'info');
+
+    // Init WITHOUT connecting yet
     const provider = await WCProvider.init({
       projectId: '48cab64c0ce3e427fea4ed6643c95496',
       chains: [80002],
@@ -1865,31 +1848,37 @@ async function connectWalletConnect() {
       }
     });
 
-    // Show custom QR modal when URI is ready
+    // Register display_uri BEFORE calling connect()
     provider.on('display_uri', async (uri) => {
       const overlay = document.getElementById('wc-overlay');
-      const uriEl = document.getElementById('wc-uri');
-      const canvas = document.getElementById('wc-qr');
+      const uriEl   = document.getElementById('wc-uri');
+      const canvas  = document.getElementById('wc-qr');
       if (uriEl) uriEl.textContent = uri;
       if (overlay) overlay.style.display = 'flex';
       if (canvas && window.QRCode) {
-        await QRCode.toCanvas(canvas, uri, { width: 240, margin: 1 });
+        // Clear previous QR first
+        const ctx = canvas.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+        await QRCode.toCanvas(canvas, uri, { width: 240, margin: 1,
+          color: { dark: '#000000', light: '#ffffff' } });
       }
+      toast('📱 Scan QR with Trust Wallet, Rainbow, or any WC wallet', 'info');
     });
 
+    // Now connect — this triggers display_uri
     await provider.connect();
 
-    // Close modal on connect
+    // Success — close modal
     const overlay = document.getElementById('wc-overlay');
     if (overlay) overlay.style.display = 'none';
 
     const accounts = provider.accounts;
     if (!accounts?.length) throw new Error('No accounts returned');
 
-    S.walletAddress = accounts[0];
+    S.walletAddress   = accounts[0];
     localStorage.setItem('zyforix_wallet', accounts[0]);
     S.walletConnected = true;
-    _activeProvider = provider;
+    _activeProvider   = provider;
 
     showConnectedWallet(accounts[0]);
     await syncWalletToDB(accounts[0]);
@@ -1899,31 +1888,30 @@ async function connectWalletConnect() {
 
     provider.on('accountsChanged', async (accs) => {
       if (!accs.length) {
-        // Disconnected
         S.walletConnected = false;
         localStorage.removeItem('zyforix_wallet');
         const btn = document.getElementById('connect-btn');
         if (btn) { btn.textContent = '🔗 Connect Wallet'; btn.classList.remove('connected'); }
         document.getElementById('wallet-not-connected').style.display = 'block';
-        document.getElementById('wallet-connected-view').style.display = 'none';
+        document.getElementById('wallet-connected-view').style.display  = 'none';
         toast('WalletConnect disconnected', 'err');
       } else {
-        // Account switched
         S.walletAddress = accs[0];
         localStorage.setItem('zyforix_wallet', accs[0]);
         showConnectedWallet(accs[0]);
         await syncWalletToDB(accs[0]);
         await loadWebUserBalance(accs[0]);
-        toast(`WalletConnect switched to ${accs[0].slice(0,6)}...`, 'info');
       }
     });
 
   } catch (err) {
     const overlay = document.getElementById('wc-overlay');
     if (overlay) overlay.style.display = 'none';
-    if (err.message?.includes('User rejected')) return toast('Connection cancelled', '');
-    console.error(err);
-    toast('❌ WalletConnect error: ' + (err.message || '').slice(0, 80), 'err');
+    if (err.message?.includes('User rejected') || err.message?.includes('rejected')) {
+      return toast('Connection cancelled', '');
+    }
+    console.error('[WC]', err);
+    toast('❌ WalletConnect: ' + (err.message || '').slice(0, 80), 'err');
   }
 }
 
