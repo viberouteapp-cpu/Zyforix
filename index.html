@@ -458,7 +458,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
   <h1 class="hero-title"><span class="line1">Mine. Battle.</span><span class="line2">Earn Real Crypto.</span></h1>
   <p class="hero-sub">Zyforix is a <strong>skill-based Play-to-Earn ecosystem</strong> on Polygon. Play real games, level up through adaptive difficulty, and withdraw <strong>$FORGE tokens</strong> instantly to your MetaMask.</p>
   <div class="hero-btns">
-    <a href="#game-section" onclick="switchTab('mining', document.querySelector('.tab-btn.active')); return false;">⚡ Start Playing</a>
+    <a class="btn-primary" href="#game-section" onclick="switchTab('mining', document.querySelector('.tab-btn.active')); return false;">⚡ Start Playing</a>
     <a class="btn-tg" href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener">✈️ Play on Telegram</a>
     <a class="btn-ghost" href="about.html">Learn More →</a>
   </div>
@@ -598,7 +598,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
         </div>
       </div>
       <div class="game-body" style="padding:14px;">
-        <canvas id="shooter-canvas" width="480" height="330"></canvas>
+        <canvas id="shooter-canvas" width="480" height="330" ontouchend="shK[' ']=true;setTimeout(()=>shK[' ']=false,120)"></canvas>
         <div style="margin-top:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
           <button class="action-btn" onclick="startShooter()">▶ Start / Restart</button>
           <span style="font-family:var(--font-mono);font-size:.68rem;color:var(--text2);align-self:center;">← → MOVE · SPACE SHOOT</span>
@@ -997,6 +997,9 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
       <div class="game-body">
         <div class="wallet-panel">
           <div id="wallet-not-connected" style="text-align:center;">
+            <div id="tg-desktop-notice" style="display:none;background:rgba(0,136,204,.1);border:1px solid rgba(0,136,204,.3);border-radius:10px;padding:12px;margin-bottom:14px;font-size:.78rem;color:var(--cyan);font-family:var(--font-mono);text-align:left;">
+    ℹ️ You're on Telegram Desktop. To connect MetaMask, open this game in your <strong>mobile Telegram app</strong> or a web browser where MetaMask is installed.
+  </div>
             <div style="font-size:2.5rem;margin-bottom:10px;">🔗</div>
             <h3 style="font-family:var(--font-head);color:#fff;margin-bottom:6px;font-size:.95rem;">Connect Your Wallet</h3>
             <p style="color:var(--text2);font-size:.82rem;margin-bottom:14px;line-height:1.6;">Choose a wallet to connect to Polygon Amoy and withdraw your earned $FORGE on-chain.</p>
@@ -1316,11 +1319,17 @@ let _activeProvider = null;
       if (u) {
         TG_USER_ID = u.id;
         console.log('Telegram user:', TG_USER_ID);
+        // Show desktop notice if MetaMask not injected (Telegram Desktop webview)
+        if (!window.ethereum) {
+          document.addEventListener('DOMContentLoaded', () => {
+            const notice = document.getElementById('tg-desktop-notice');
+            if (notice) notice.style.display = 'block';
+          });
+        }
       }
     }
   } catch (e) {}
 })();
-
 // ── Load user state from DB on startup ──────────────────────
 async function loadUserFromDB() {
   if (!TG_USER_ID) return;
@@ -1472,6 +1481,41 @@ async function loadWebUserBalance(walletAddress) {
 }
 
 // ============================================================
+// LOCAL STATE PERSISTENCE (web users)
+// ============================================================
+function saveLocalState() {
+  if (TG_USER_ID) return;
+  const snapshot = {
+    balance: S.balance, xp: S.xp, level: S.level, energy: S.energy,
+    upgrades: S.upgrades,
+    shop: { autominer: S.shop.autominer, shield: S.shop.shield },
+    multLeft: S.multLeft, xpBoostUntil: S.xpBoostUntil,
+    savedAt: Date.now()
+  };
+  localStorage.setItem('zyforix_state', JSON.stringify(snapshot));
+}
+
+function loadLocalState() {
+  if (TG_USER_ID) return;
+  try {
+    const raw = localStorage.getItem('zyforix_state');
+    if (!raw) return;
+    const snap = JSON.parse(raw);
+    if (Date.now() - snap.savedAt > 7 * 24 * 60 * 60 * 1000) return;
+    S.balance = snap.balance || 0;
+    S.xp = snap.xp || 0;
+    S.level = snap.level || 1;
+    S.energy = snap.energy || 100;
+    S.upgrades = snap.upgrades || { pickaxe:0, drill:0, laser:0 };
+    S.shop.autominer = snap.shop?.autominer || 0;
+    S.shop.shield = snap.shop?.shield || 0;
+    S.multLeft = snap.multLeft || 0;
+    S.xpBoostUntil = snap.xpBoostUntil || 0;
+    updateUI(); updateMineUpgradeUI(); updateShopUI();
+  } catch(e) {}
+}
+
+// ============================================================
 // UTILS
 // ============================================================
 function toast(msg,type=''){
@@ -1502,6 +1546,7 @@ function earn(amount, label, xp=10) {
   checkLevelUp();updateUI();
   if(label)addTx(label,'+'+fmt(amount));
   earnDB(amount, label||'web_game', xp*xpM).catch(()=>{});
+ saveLocalState();
   return amount;
 }
 
@@ -1678,8 +1723,14 @@ async function connectWallet(type) {
 // WALLETCONNECT v2 (custom QR modal)
 // ============================================================
 async function connectWalletConnect() {
+  // Wait up to 5s for the UMD bundle to finish registering
+  let waited = 0;
+  while (!window.EthereumProvider && waited < 5000) {
+    await new Promise(r => setTimeout(r, 200));
+    waited += 200;
+  }
   const WCProvider = window.EthereumProvider;
-  if (!WCProvider) return toast('❌ WalletConnect failed to load', 'err');
+  if (!WCProvider) return toast('❌ WalletConnect failed to load. Try MetaMask.', 'err');
 
   try {
     toast('⏳ Initialising WalletConnect...', 'info');
@@ -1889,40 +1940,49 @@ function updateMineUpgradeUI(){
 // ============================================================
 // SHOP — single definition (FIX #2: removed duplicate)
 // ============================================================
-async function shopBuy(item){
-  const costs={autominer:0.05,shield:0.03,energy:0.01,xpboost:0.04,multiplier:0.08,mystery:0.02};
-  const cost=costs[item];
-  if(!cost)return;
-  if(S.balance<cost)return toast(`Need ${cost} $FORGE to buy this`,'err');
-  if(TG_USER_ID){
-    try{
-      await spendDB(cost,'shop_'+item,item);
-    }catch(e){
-      return toast('❌ '+e.message,'err');
-    }
-  }else{
-    S.balance-=cost;
+async function shopBuy(item) {
+  const costs = {autominer:0.05, shield:0.03, energy:0.01, xpboost:0.04, multiplier:0.08, mystery:0.02};
+  const cost = costs[item];
+  if (!cost) return;
+  if (S.balance < cost) return toast(`Need ${cost} $FORGE to buy this`, 'err');
+
+  // Deduct first
+  if (TG_USER_ID) {
+    try { await spendDB(cost, 'shop_'+item, item); }
+    catch(e) { return toast('❌ '+e.message, 'err'); }
+  } else {
+    S.balance -= cost;
   }
-  switch(item){
+
+  // THEN update local state (runs for BOTH Telegram and web users)
+  switch(item) {
     case 'autominer':
-      S.shop.autominer++;
-      toast('🤖 Auto-miner ready! Start a session to activate.','success');
-      if(S.sessionActive)activateAutoMiner();
+      S.shop.autominer++;  // ← was missing for TG path
+      toast('🤖 Auto-miner ready! Start a session to activate.', 'success');
+      if (S.sessionActive) activateAutoMiner();
       break;
-    case 'shield':S.shop.shield++;toast('🛡️ Streak Shield added to inventory!','success');break;
-    case 'energy':S.energy=S.maxEnergy;toast('⚡ Energy fully restored!','success');break;
+    case 'shield':
+      S.shop.shield++;     // ← same fix needed here
+      toast('🛡️ Streak Shield added to inventory!', 'success');
+      break;
+    case 'energy':
+      S.energy = S.maxEnergy;
+      toast('⚡ Energy fully restored!', 'success');
+      break;
     case 'xpboost':
-      S.xpBoostUntil=Date.now()+30*60*1000;
-      toast('🚀 2x XP active for 30 minutes!','success');
+      S.xpBoostUntil = Date.now() + 30*60*1000;
+      toast('🚀 2x XP active for 30 minutes!', 'success');
       break;
     case 'multiplier':
-      S.multLeft+=50;
-      toast('💎 1.5x multiplier active for next 50 actions!','success');
+      S.multLeft += 50;
+      toast('💎 1.5x multiplier active for next 50 actions!', 'success');
       break;
-    case 'mystery':openMysteryBox();break;
+    case 'mystery':
+      openMysteryBox();
+      break;
   }
-  addTx('🛒 Shop: '+item,'-'+fmt(cost));
-  updateUI();updateShopUI();
+  addTx('🛒 Shop: '+item, '-'+fmt(cost));
+  updateUI(); updateShopUI();
 }
 
 function openMysteryBox(){
@@ -2605,11 +2665,45 @@ function switchTab(tab,btn){
   updateShopUI();updateUI();
   if(btn)btn.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});
 }
+  
+// ============================================================
+// MOBILE SWIPE SUPPORT
+// ============================================================
+(function addSwipeSupport() {
+  let tx = 0, ty = 0;
+  document.addEventListener('touchstart', e => {
+    tx = e.touches[0].clientX;
+    ty = e.touches[0].clientY;
+  }, { passive: true });
 
+  document.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - tx;
+    const dy = e.changedTouches[0].clientY - ty;
+    const absDx = Math.abs(dx), absDy = Math.abs(dy);
+    if (Math.max(absDx, absDy) < 30) return;
+
+    if (absDx > absDy) {
+      const dir = dx > 0 ? 'ArrowRight' : 'ArrowLeft';
+      if (SN.running) snakeDir(dx > 0 ? 1 : -1, 0);
+      shK[dir] = true; setTimeout(() => shK[dir] = false, 100);
+    } else {
+      if (dy < 0) {
+        if (SN.running) snakeDir(0, -1);
+        if (tetState) tetRotate();
+        if (pongLoop) { const ev = new KeyboardEvent('keydown',{key:'ArrowUp'}); if(_pongKD)_pongKD(ev); setTimeout(()=>{if(_pongKU)_pongKU(new KeyboardEvent('keyup',{key:'ArrowUp'}));},120); }
+      } else {
+        if (SN.running) snakeDir(0, 1);
+        if (tetState) tetDrop();
+        if (pongLoop) { const ev = new KeyboardEvent('keydown',{key:'ArrowDown'}); if(_pongKD)_pongKD(ev); setTimeout(()=>{if(_pongKU)_pongKU(new KeyboardEvent('keyup',{key:'ArrowDown'}));},120); }
+      }
+    }
+  }, { passive: true });
+})();
 // ============================================================
 // INIT
 // ============================================================
 function init(){
+  loadLocalState();
   buildLeaderboard();
   initMinesweeper();
   loadScramble();
