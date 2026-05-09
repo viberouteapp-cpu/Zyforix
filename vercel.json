@@ -1,0 +1,14 @@
+{
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/index.html", "destination": "/", "permanent": true },
+    { "source": "/about-swapplee.html", "destination": "/about-swapplee", "permanent": true },
+    { "source": "/about.html", "destination": "/about", "permanent": true },
+    { "source": "/whitepaper.html", "destination": "/whitepaper", "permanent": true },
+    { "source": "/terms.html", "destination": "/terms", "permanent": true },
+    { "source": "/leaderboard.html", "destination": "/leaderboard", "permanent": true },
+    { "source": "/roadmap.html", "destination": "/roadmap", "permanent": true },
+    { "source": "/tokenomics.html", "destination": "/tokenomics", "permanent": true }
+  ]
+}
