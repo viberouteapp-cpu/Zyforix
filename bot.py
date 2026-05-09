@@ -1798,13 +1798,13 @@ def main():
     async def post_init(application):
         await application.bot.set_chat_menu_button()  # resets to default
     
-app = (
-    Application.builder()
-    .token(BOT_TOKEN)
-    .request(HTTPXRequest(connect_timeout=20))
-    .post_init(post_init)
-    .build()
-)
+    app = (
+        Application.builder()
+        .token(BOT_TOKEN)
+        .request(HTTPXRequest(connect_timeout=20))
+        .post_init(post_init)
+        .build()
+    )
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("balance", balance_cmd))
     app.add_handler(CommandHandler("mine", mine_cmd))
