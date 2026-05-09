@@ -1796,7 +1796,7 @@ def main():
         .build()
     )
     async def post_init(application):
-    await application.bot.set_chat_menu_button()  # resets to default
+        await application.bot.set_chat_menu_button()  # resets to default
     
 app = (
     Application.builder()
