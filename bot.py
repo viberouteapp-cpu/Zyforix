@@ -564,7 +564,7 @@ class APIHandler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         send_cors_headers(self)
 
-    def do_GET(self):
+        def do_GET(self):
         parsed = urlparse(self.path)
         path   = parsed.path
         params = parse_qs(parsed.query)
@@ -617,7 +617,7 @@ class APIHandler(BaseHTTPRequestHandler):
                 logger.error(f"GET /api/user error: {e}")
                 send_json(self, {"error": str(e)}, 500)
 
-               # ── NEW: Web user state lookup ────────────────────────────
+        # ── NEW: Web user state lookup ────────────────────────────
         elif path == "/api/web-user":
             try:
                 wallet = params.get("wallet_address", [None])[0]
@@ -643,13 +643,18 @@ class APIHandler(BaseHTTPRequestHandler):
                     with conn.cursor() as cur:
                         cur.execute("SELECT COUNT(*) as total_players FROM users")
                         total_players = cur.fetchone()["total_players"]
+
                         cur.execute("SELECT COALESCE(SUM(total_mined), 0) as total_earned FROM users")
                         total_earned = float(cur.fetchone()["total_earned"])
+
                         cur.execute("SELECT COALESCE(SUM(amount), 0) as total_withdrawn FROM reward_claims")
                         total_withdrawn = float(cur.fetchone()["total_withdrawn"])
+
                         cur.execute("SELECT COUNT(DISTINCT game) as game_modes FROM game_stats")
                         game_modes = cur.fetchone()["game_modes"] or 10
+
                         avg_withdraw_seconds = 3
+
                         send_json(self, {
                             "totalPlayers": total_players,
                             "totalForgeEarned": total_earned,
@@ -661,13 +666,11 @@ class APIHandler(BaseHTTPRequestHandler):
                 logger.error(f"/api/stats error: {e}")
                 send_json(self, {"error": str(e)}, 500)
 
-        # ── Leaderboard (existing) ────────────────────────────────
+        # ── Leaderboard (existing + fixed to show real balances) ──
         elif path.startswith("/api/leaderboard"):
-             try:
+            try:
                 with get_db_connection() as conn:
                     with conn.cursor() as cur:
-                        # Order by GREATEST(total_mined, balance) so web users
-                        # who earned via balance show on the board too
                         cur.execute(
                             """SELECT user_id, username, balance, total_mined, level
                                FROM users
@@ -678,8 +681,7 @@ class APIHandler(BaseHTTPRequestHandler):
                 send_json(self, [dict(r) for r in rows])
             except Exception as e:
                 send_json(self, {"error": str(e)}, 500)
-         
-   
+
         else:
             send_cors_headers(self, 404, "text/plain")
             self.wfile.write(b"Not Found")
