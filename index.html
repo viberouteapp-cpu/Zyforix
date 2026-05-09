@@ -467,9 +467,10 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
   </div>
   <div class="hero-stats">
     <div class="hstat"><span class="hstat-num" id="stat-players">12,847</span><span class="hstat-label">Players</span></div>
-    <div class="hstat"><span class="hstat-num">2.4M</span><span class="hstat-label">$FORGE Paid</span></div>
-    <div class="hstat"><span class="hstat-num">10</span><span class="hstat-label">Game Modes</span></div>
-    <div class="hstat"><span class="hstat-num">~3s</span><span class="hstat-label">Withdrawal Time</span></div>
+    <div class="hstat"><span class="hstat-num" id="stat-earned">2.4M</span><span class="hstat-label">$FORGE Earned</span></div>
+    <div class="hstat"><span class="hstat-num" id="stat-withdrawn">1.9M</span><span class="hstat-label">$FORGE Withdrawn</span></div>
+    <div class="hstat"><span class="hstat-num" id="stat-game-modes">10</span><span class="hstat-label">Game Modes</span></div>
+    <div class="hstat"><span class="hstat-num" id="stat-withdraw-time">~3s</span><span class="hstat-label">Withdrawal Time</span></div>
   </div>
 </section>
 
@@ -2908,5 +2909,50 @@ init();
     </div>
   </div>
 </div>
+<script>
+  async function loadStats() {
+    try {
+      const res = await fetch('https://zyforix-backend.onrender.com/api/stats');
+      if (!res.ok) throw new Error('Stats API failed');
+      const data = await res.json();
+
+      // Update player count
+      const playersEl = document.getElementById('stat-players');
+      if (playersEl) playersEl.innerText = data.totalPlayers.toLocaleString();
+
+      // Update game modes
+      const modesEl = document.getElementById('stat-game-modes');
+      if (modesEl) modesEl.innerText = data.gameModes;
+
+      // Update earned (format as millions)
+      const earnedEl = document.getElementById('stat-earned');
+      if (earnedEl) {
+        let earned = data.totalForgeEarned;
+        if (earned >= 1_000_000) earnedEl.innerText = (earned / 1_000_000).toFixed(1) + 'M';
+        else if (earned >= 1000) earnedEl.innerText = (earned / 1000).toFixed(1) + 'K';
+        else earnedEl.innerText = earned.toFixed(2);
+      }
+
+      // Update withdrawn (format as millions)
+      const withdrawnEl = document.getElementById('stat-withdrawn');
+      if (withdrawnEl) {
+        let withdrawn = data.totalForgeWithdrawn;
+        if (withdrawn >= 1_000_000) withdrawnEl.innerText = (withdrawn / 1_000_000).toFixed(1) + 'M';
+        else if (withdrawn >= 1000) withdrawnEl.innerText = (withdrawn / 1000).toFixed(1) + 'K';
+        else withdrawnEl.innerText = withdrawn.toFixed(2);
+      }
+    } catch (err) {
+      console.error('Failed to load stats:', err);
+      // Fallback to static values to avoid empty boxes
+      document.getElementById('stat-players').innerText = '12K+';
+      document.getElementById('stat-earned').innerText = '2.4M';
+      document.getElementById('stat-withdrawn').innerText = '1.9M';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', loadStats);
+  // Optional: refresh every 30 seconds
+  setInterval(loadStats, 30000);
+</script>
 </body>
 </html>
