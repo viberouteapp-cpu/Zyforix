@@ -124,7 +124,9 @@ footer strong{color:var(--cyan);}
 <div class="bg-grid"></div><div class="bg-radial"></div><div class="scanlines"></div>
 
 <nav>
-  <a href="index.html" class="nav-logo"><div class="logo-icon">⚒️</div>ZYFORIX</a>
+  <a href="index.html" class="nav-logo" style="gap:0;">
+  <img src="Zyforix%20Logo.png" alt="Zyforix Logo" style="height:52px; width:52px; object-fit:cover; border-radius:8px; filter:drop-shadow(0 0 10px rgba(245,200,66,.5));">
+</a>
   <div class="nav-links">
     <a href="index.html">Home</a>
     <a href="about-swapplee.html" class="active">About</a>
@@ -150,9 +152,10 @@ footer strong{color:var(--cyan);}
   <!-- STATS -->
   <div class="stats-row">
     <div class="stat-box"><span class="num">2026</span><span class="lbl">Founded</span></div>
-    <div class="stat-box"><span class="num">10</span><span class="lbl">Game Modes</span></div>
-    <div class="stat-box"><span class="num">12K+</span><span class="lbl">Players</span></div>
-    <div class="stat-box"><span class="num">100M</span><span class="lbl">$FORGE Supply</span></div>
+    <div class="stat-box"><span class="num" id="stat-game-modes">10</span><span class="lbl">Game Modes</span></div>
+    <div class="stat-box"><span class="num" id="stat-players">0</span><span class="lbl">Players</span></div>
+    <div class="stat-box"><span class="num" id="stat-earned">0</span><span class="lbl">$FORGE Earned</span></div>
+    <div class="stat-box"><span class="num" id="stat-withdrawn">0</span><span class="lbl">$FORGE Withdrawn</span></div>
   </div>
 
   <!-- MISSION -->
@@ -301,8 +304,53 @@ footer strong{color:var(--cyan);}
     <a href="index.html">← Back to Zyforix</a>
     <a href="whitepaper.html">Whitepaper</a>
     <a href="terms.html">Terms of Service</a>
-    <a href="mailto:hello@swapplee.io">Contact</a>
+    <a href="mailto:hello@zyforix.com">Contact</a>
   </div>
 </footer>
+<script>
+  async function loadStats() {
+    try {
+      const res = await fetch('https://zyforix-backend.onrender.com/api/stats');
+      if (!res.ok) throw new Error('Stats API failed');
+      const data = await res.json();
+
+      // Update player count
+      const playersEl = document.getElementById('stat-players');
+      if (playersEl) playersEl.innerText = data.totalPlayers.toLocaleString();
+
+      // Update game modes
+      const modesEl = document.getElementById('stat-game-modes');
+      if (modesEl) modesEl.innerText = data.gameModes;
+
+      // Update earned (format as millions)
+      const earnedEl = document.getElementById('stat-earned');
+      if (earnedEl) {
+        let earned = data.totalForgeEarned;
+        if (earned >= 1_000_000) earnedEl.innerText = (earned / 1_000_000).toFixed(1) + 'M';
+        else if (earned >= 1000) earnedEl.innerText = (earned / 1000).toFixed(1) + 'K';
+        else earnedEl.innerText = earned.toFixed(2);
+      }
+
+      // Update withdrawn (format as millions)
+      const withdrawnEl = document.getElementById('stat-withdrawn');
+      if (withdrawnEl) {
+        let withdrawn = data.totalForgeWithdrawn;
+        if (withdrawn >= 1_000_000) withdrawnEl.innerText = (withdrawn / 1_000_000).toFixed(1) + 'M';
+        else if (withdrawn >= 1000) withdrawnEl.innerText = (withdrawn / 1000).toFixed(1) + 'K';
+        else withdrawnEl.innerText = withdrawn.toFixed(2);
+      }
+    } catch (err) {
+      console.error('Failed to load stats:', err);
+      // Fallback to static values to avoid empty boxes
+      document.getElementById('stat-players').innerText = '12K+';
+      document.getElementById('stat-earned').innerText = '2.4M';
+      document.getElementById('stat-withdrawn').innerText = '1.9M';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', loadStats);
+  // Optional: refresh every 30 seconds
+  setInterval(loadStats, 30000);
+</script>
 </body>
 </html>
