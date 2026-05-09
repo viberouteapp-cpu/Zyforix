@@ -28,13 +28,13 @@ body{background:var(--bg);color:var(--text);font-family:var(--font-body);overflo
 .bg-radial{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(0,80,120,.3) 0%,transparent 70%);}
 .scanlines{position:fixed;inset:0;z-index:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,.06) 3px,rgba(0,0,0,.06) 4px);}
 
-nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 30px;background:rgba(3,6,9,.93);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
-.nav-logo{display:flex;align-items:center;gap:10px;font-family:var(--font-head);font-size:1rem;font-weight:900;color:var(--gold);letter-spacing:3px;text-decoration:none;}
+{position:fixed;top:0;left:0;right:0;z-index:1000;height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 30px;background:rgba(3,6,9,.93);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+.-logo{display:flex;align-items:center;gap:10px;font-family:var(--font-head);font-size:1rem;font-weight:900;color:var(--gold);letter-spacing:3px;text-decoration:none;}
 .logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;box-shadow:0 0 18px rgba(245,200,66,.4);}
-.nav-links{display:flex;align-items:center;gap:22px;}
-.nav-links a{color:var(--text2);font-size:.76rem;font-weight:600;text-decoration:none;letter-spacing:1.5px;text-transform:uppercase;transition:color .2s;}
-.nav-links a:hover{color:var(--gold);}
-.nav-links a.active{color:var(--gold);}
+.-links{display:flex;align-items:center;gap:22px;}
+.-links a{color:var(--text2);font-size:.76rem;font-weight:600;text-decoration:none;letter-spacing:1.5px;text-transform:uppercase;transition:color .2s;}
+.-links a:hover{color:var(--gold);}
+.-links a.active{color:var(--gold);}
 .back-btn{background:transparent;color:var(--cyan);font-family:var(--font-head);font-size:.66rem;font-weight:700;letter-spacing:1px;border:1px solid var(--border2);border-radius:8px;padding:9px 16px;text-transform:uppercase;text-decoration:none;display:inline-flex;align-items:center;gap:6px;transition:all .2s;}
 .back-btn:hover{background:rgba(0,229,255,.08);transform:translateY(-1px);}
 
@@ -98,20 +98,22 @@ footer strong{color:var(--cyan);}
 .footer-links a:hover{color:var(--gold);}
 
 @media(max-width:900px){.layout{grid-template-columns:1fr;}.toc{display:none;}.content{padding:30px 20px 60px;}}
-@media(max-width:768px){nav{padding:0 14px;}.nav-links{display:none;}}
+@media(max-width:768px){{padding:0 14px;}.-links{display:none;}}
 </style>
 </head>
 <body>
 <div class="bg-grid"></div><div class="bg-radial"></div><div class="scanlines"></div>
 
 <nav>
-  <a href="index.html" class="nav-logo"><div class="logo-icon">⚒️</div>ZYFORIX</a>
+  <a href="index.html" class="nav-logo" style="gap:0;">
+    <img src="Zyforix%20Logo.png" alt="Zyforix Logo" style="height:52px; width:52px; object-fit:cover; border-radius:8px; filter:drop-shadow(0 0 10px rgba(245,200,66,.5));">
+  </a>
   <div class="nav-links">
     <a href="index.html">Home</a>
+    <a href="leaderboard.html">Leaders</a>
+    <a href="roadmap.html" class="active">Roadmap</a>
     <a href="about-swapplee.html">About</a>
-    <a href="whitepaper.html">Whitepaper</a>
-    <a href="terms.html" class="active">Terms</a>
-    <a href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">✈️ Telegram</a>
+    <a href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener" style="color:var(--cyan)">✈️ Telegram</a>
   </div>
   <a href="index.html" class="back-btn">← Back to Game</a>
 </nav>
