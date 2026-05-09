@@ -432,7 +432,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
   <div class="nav-links">
     <a href="about.html">About </a>
     <a href="tokenomics.html">Tokenomics</a>
-    <a href="play.html">Play</a>
+    <a href="#game-section" onclick="switchTab('mining', document.querySelector('.tab-btn.active')); return false;">Play</a>
     <a href="leaderboard.html">Leaders</a>
     <a href="roadmap.html">Roadmap</a>
     <a href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener" style="color:var(--cyan)">✈️ Telegram</a>
@@ -458,7 +458,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
   <h1 class="hero-title"><span class="line1">Mine. Battle.</span><span class="line2">Earn Real Crypto.</span></h1>
   <p class="hero-sub">Zyforix is a <strong>skill-based Play-to-Earn ecosystem</strong> on Polygon. Play real games, level up through adaptive difficulty, and withdraw <strong>$FORGE tokens</strong> instantly to your MetaMask.</p>
   <div class="hero-btns">
-    <a class="btn-primary" href="play.html">⚡ Start Playing</a>
+    <a href="#game-section" onclick="switchTab('mining', document.querySelector('.tab-btn.active')); return false;">⚡ Start Playing</a>
     <a class="btn-tg" href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener">✈️ Play on Telegram</a>
     <a class="btn-ghost" href="about.html">Learn More →</a>
   </div>
@@ -1259,6 +1259,48 @@ const AMOY_CHAIN_ID = '0x13882';
 // Shim for WalletConnect (browser environment)
 window.process = window.process || { env: { NODE_ENV: 'production' } };
 
+// ============================================================
+// RESTORE WALLET CONNECTION ON PAGE LOAD (LocalStorage)
+// ============================================================
+(async function restoreWalletConnection() {
+  // Only for non-Telegram users
+  if (window.TG_USER_ID) return;
+
+  const savedWallet = localStorage.getItem('zyforix_wallet');
+  if (savedWallet && savedWallet.startsWith('0x')) {
+    console.log('[Restore] Found saved wallet:', savedWallet);
+    // Try to connect without user interaction (silent)
+    // We need to check if window.ethereum is available and the wallet is still unlocked
+    if (window.ethereum) {
+      try {
+        const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+        if (accounts && accounts[0] && accounts[0].toLowerCase() === savedWallet.toLowerCase()) {
+          // Wallet is still connected, restore state
+          S.walletAddress = savedWallet;
+          S.walletConnected = true;
+          _activeProvider = window.ethereum;
+          showConnectedWallet(savedWallet);
+          await loadWebUserBalance(savedWallet);
+          // Also try to sync wallet to DB (for non-Telegram users)
+          try {
+            await fetch(`${API_URL}/api/web-set-wallet`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ wallet_address: savedWallet, web_uuid: localStorage.getItem('zyforix_web_uuid') })
+            });
+          } catch(e) {}
+          toast(`🔗 Wallet reconnected: ${savedWallet.slice(0,6)}...`, 'info');
+        } else {
+          // Wallet address changed or not connected
+          localStorage.removeItem('zyforix_wallet');
+        }
+      } catch(e) {
+        console.warn('[Restore] Could not silently reconnect:', e);
+      }
+    }
+  }
+})();
+  
 // ── Telegram user detection ──────────────────────────────────
 let TG_USER_ID = null;
 let TG_WALLET  = null;
@@ -1593,6 +1635,7 @@ async function connectWallet(type) {
     }
 
     S.walletAddress = accounts[0];
+    localStorage.setItem('zyforix_wallet', accounts[0]);
     S.walletConnected = true;
     _activeProvider = provider;
 
@@ -1602,25 +1645,40 @@ async function connectWallet(type) {
     toast(`✅ ${type.charAt(0).toUpperCase() + type.slice(1)} connected to Polygon Amoy!`, 'success');
     addTx(`🔗 ${type} Connected`, '—');
 
-    provider.on('accountsChanged', (accs) => {
+    provider.on('accountsChanged', async (accs) => {
       if (!accs.length) {
+        // Disconnected
         S.walletConnected = false;
         S.walletAddress = '';
+        localStorage.removeItem('zyforix_wallet');
         const btn = document.getElementById('connect-btn');
         if (btn) btn.textContent = '🔗 Connect Wallet';
         btn.classList.remove('connected');
         document.getElementById('wallet-not-connected').style.display = 'block';
         document.getElementById('wallet-connected-view').style.display = 'none';
         toast('Wallet disconnected', 'err');
+      } else {
+        // Account switched – update everything
+        S.walletAddress = accs[0];
+        localStorage.setItem('zyforix_wallet', accs[0]);
+        showConnectedWallet(accs[0]);
+        await syncWalletToDB(accs[0]);
+        await loadWebUserBalance(accs[0]);
+        toast(`Wallet switched to ${accs[0].slice(0,6)}...`, 'info');
       }
     });
+
   } catch (err) {
     console.error(err);
     toast(`❌ ${type} connection failed: ${err.message.slice(0, 100)}`, 'err');
   }
 }
+
+// ============================================================
+// WALLETCONNECT v2 (custom QR modal)
+// ============================================================
 async function connectWalletConnect() {
-  const WCProvider = global["@walletconnect/ethereum-provider"]?.EthereumProvider;
+  const WCProvider = window.EthereumProvider;
   if (!WCProvider) return toast('❌ WalletConnect failed to load', 'err');
 
   try {
@@ -1629,7 +1687,7 @@ async function connectWalletConnect() {
       projectId: '48cab64c0ce3e427fea4ed6643c95496',
       chains: [80002],
       optionalChains: [137, 1],
-      showQrModal: false,   // ← KEY: disable built-in modal to avoid wcm-button conflict
+      showQrModal: false,
       metadata: {
         name: 'Zyforix',
         description: 'Play-to-Earn on Polygon Amoy',
@@ -1638,7 +1696,7 @@ async function connectWalletConnect() {
       }
     });
 
-    // Show our own QR modal when URI is ready
+    // Show custom QR modal when URI is ready
     provider.on('display_uri', async (uri) => {
       const overlay = document.getElementById('wc-overlay');
       const uriEl = document.getElementById('wc-uri');
@@ -1660,6 +1718,7 @@ async function connectWalletConnect() {
     if (!accounts?.length) throw new Error('No accounts returned');
 
     S.walletAddress = accounts[0];
+    localStorage.setItem('zyforix_wallet', accounts[0]);
     S.walletConnected = true;
     _activeProvider = provider;
 
@@ -1669,19 +1728,30 @@ async function connectWalletConnect() {
     toast('✅ WalletConnect connected to Polygon Amoy!', 'success');
     addTx('🔷 WalletConnect Connected', '—');
 
-    provider.on('accountsChanged', (accs) => {
+    provider.on('accountsChanged', async (accs) => {
       if (!accs.length) {
+        // Disconnected
         S.walletConnected = false;
+        localStorage.removeItem('zyforix_wallet');
         const btn = document.getElementById('connect-btn');
         if (btn) { btn.textContent = '🔗 Connect Wallet'; btn.classList.remove('connected'); }
         document.getElementById('wallet-not-connected').style.display = 'block';
         document.getElementById('wallet-connected-view').style.display = 'none';
         toast('WalletConnect disconnected', 'err');
+      } else {
+        // Account switched
+        S.walletAddress = accs[0];
+        localStorage.setItem('zyforix_wallet', accs[0]);
+        showConnectedWallet(accs[0]);
+        await syncWalletToDB(accs[0]);
+        await loadWebUserBalance(accs[0]);
+        toast(`WalletConnect switched to ${accs[0].slice(0,6)}...`, 'info');
       }
     });
 
   } catch (err) {
-    document.getElementById('wc-overlay').style.display = 'none';
+    const overlay = document.getElementById('wc-overlay');
+    if (overlay) overlay.style.display = 'none';
     if (err.message?.includes('User rejected')) return toast('Connection cancelled', '');
     console.error(err);
     toast('❌ WalletConnect error: ' + (err.message || '').slice(0, 80), 'err');
