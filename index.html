@@ -2955,5 +2955,17 @@ init();
   // Optional: refresh every 30 seconds
   setInterval(loadStats, 30000);
 </script>
+  let gameActive = false;
+
+window.addEventListener('keydown', function(e) {
+  if (!gameActive) return;
+  const gameKeys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Space'];
+  if (gameKeys.includes(e.key) || gameKeys.includes(e.code)) {
+    e.preventDefault();
+  }
+}, { passive: false });
+
+// Set gameActive = true when a game starts, false when it ends
+// wherever your game start/stop logic already is
 </body>
 </html>
