@@ -2955,6 +2955,8 @@ init();
   // Optional: refresh every 30 seconds
   setInterval(loadStats, 30000);
 </script>
+
+<script>
   let gameActive = false;
 
 window.addEventListener('keydown', function(e) {
@@ -2964,9 +2966,8 @@ window.addEventListener('keydown', function(e) {
     e.preventDefault();
   }
 }, { passive: false });
+</script>
 
-// Set gameActive = true when a game starts, false when it ends
-// wherever your game start/stop logic already is
 <script>
 // ============================================================
 // ZYFORIX MEGA PATCH v2 – Complete fix for all issues
