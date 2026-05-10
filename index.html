@@ -3821,5 +3821,72 @@ function flipCardGame() {
   document.getElementById('fc-streak').textContent = fcStreak;
 }
 </script>
+<script>
+// ============================================================
+// FIX: Shooter keyboard controls (arrow keys + space)
+// ============================================================
+(function() {
+    // Wait for the game to be ready
+    let shooterActive = false;
+    let shK = window.shK || {};
+
+    // Reliable key handlers that set shK directly
+    function onKeyDown(e) {
+        if (!shooterActive) return;
+        const key = e.key;
+        if (key === 'ArrowLeft') {
+            shK['ArrowLeft'] = true;
+            e.preventDefault();
+        } else if (key === 'ArrowRight') {
+            shK['ArrowRight'] = true;
+            e.preventDefault();
+        } else if (key === ' ' || key === 'Space') {
+            shK[' '] = true;
+            e.preventDefault();
+        }
+    }
+
+    function onKeyUp(e) {
+        if (!shooterActive) return;
+        const key = e.key;
+        if (key === 'ArrowLeft') {
+            shK['ArrowLeft'] = false;
+            e.preventDefault();
+        } else if (key === 'ArrowRight') {
+            shK['ArrowRight'] = false;
+            e.preventDefault();
+        } else if (key === ' ' || key === 'Space') {
+            shK[' '] = false;
+            e.preventDefault();
+        }
+    }
+
+    // Hook into startShooter to activate our handlers
+    const originalStartShooter = window.startShooter;
+    window.startShooter = function() {
+        shooterActive = true;
+        // Make sure shK is globally accessible
+        window.shK = shK;
+        // Call original (which sets up canvas, enemies, etc.)
+        if (originalStartShooter) originalStartShooter();
+    };
+
+    // Deactivate when leaving shooter tab (optional, but clean)
+    const originalSwitchTab = window.switchTab;
+    window.switchTab = function(tab, btn) {
+        if (tab !== 'shooter') shooterActive = false;
+        if (originalSwitchTab) originalSwitchTab(tab, btn);
+        if (tab === 'shooter') shooterActive = true;
+    };
+
+    // Attach listeners once
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keyup', onKeyUp);
+
+    // Also ensure that existing global listeners don't block us
+    // (They may call preventDefault but we already set shK)
+    console.log('Shooter keyboard fix installed');
+})();
+</script>
 </body>
 </html>
