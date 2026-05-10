@@ -926,6 +926,9 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
             <div class="si-cost">💰 0.02 $FORGE</div><div class="si-owned">Try your luck!</div>
             <button class="action-btn purple" style="margin-top:6px;width:100%;" onclick="shopBuy('mystery')">Open</button>
           </div>
+          </div><!-- end basic shop-grid -->
+        <div style="margin:18px 0 10px;font-family:var(--font-head);font-size:.72rem;color:var(--cyan);letter-spacing:2px;text-transform:uppercase;text-align:center;">⚔️ Shooter Weapons</div>
+        <div class="shop-grid">
           <div class="shop-item" style="border-color:rgba(0,229,255,.3);background:rgba(0,229,255,.04);">
   <div class="si-icon">🔫</div>
   <div class="si-name">DOUBLE SHOT</div>
@@ -957,7 +960,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
   <div class="si-cost">💰 12.00 $FORGE</div>
   <div class="si-owned" id="s-w-plasma">Not owned</div>
   <button class="action-btn purple" style="margin-top:6px;width:100%;" onclick="buyWeapon('plasma')">Buy</button>
-</div>
+</div><!-- end weapons-grid -->
         </div>
       </div>
     </div>
@@ -2260,19 +2263,20 @@ function openMysteryBox(){
 
 function updateShopUI(){
   const g=(id)=>document.getElementById(id);
-  if(g('s-autominer'))g('s-autominer').textContent='Owned: '+S.shop.autominer;
-  if(g('s-shield'))g('s-shield').textContent='Owned: '+S.shop.shield;
-  if(g('s-xp'))g('s-xp').textContent=Date.now()<S.xpBoostUntil?'⏰ ACTIVE!':'Inactive';
-  if(g('s-mult'))g('s-mult').textContent='Actions left: '+S.multLeft;
-  if(g('shop-shield-nav'))g('shop-shield-nav').textContent=S.shop.shield;
+  if(g('s-autominer'))g('s-autominer').textContent='Owned: '+(S.shop.autominer||0);
+  if(g('s-shield'))g('s-shield').textContent='Owned: '+(S.shop.shield||0);
+  if(g('s-energy'))g('s-energy').textContent='Buy to refill';
+  if(g('s-xp'))g('s-xp').textContent=Date.now()<(S.xpBoostUntil||0)?'⏰ ACTIVE!':'Inactive';
+  if(g('s-mult'))g('s-mult').textContent='Actions left: '+(S.multLeft||0);
+  if(g('shop-shield-nav'))g('shop-shield-nav').textContent=(S.shop.shield||0);
   // Weapons
-  const wnames = {double:'Double Shot',spread:'Spread Shot',laser:'Laser Beam',plasma:'Plasma Cannon'};
   ['double','spread','laser','plasma'].forEach(w=>{
-    const el = g('s-w-'+w);
-    if(el) el.textContent = S.weapons[w] ? '✅ Owned' : 'Not owned';
-    // Disable buy button if owned
-    const btn = el ? el.nextElementSibling : null;
-    if(btn && S.weapons[w]){ btn.textContent = '✅ Unlocked'; btn.disabled = true; }
+    const el=g('s-w-'+w);
+    if(!el)return;
+    el.textContent=(S.weapons&&S.weapons[w])?'✅ Owned':'Not owned';
+    const btn=el.nextElementSibling;
+    if(btn&&S.weapons&&S.weapons[w]){btn.textContent='✅ Unlocked';btn.disabled=true;}
+    else if(btn){btn.disabled=false;btn.textContent='Buy';}
   });
 }
 
@@ -3270,10 +3274,11 @@ init();
   let gameActive = false;
 
 window.addEventListener('keydown', function(e) {
-  if (!gameActive) return;
   const gameKeys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Space'];
   if (gameKeys.includes(e.key) || gameKeys.includes(e.code)) {
+    // Only block scroll — do NOT stop propagation (let shK/pong etc. still receive events)
     e.preventDefault();
+    // Do NOT call e.stopPropagation()
   }
 }, { passive: false });
 </script>
@@ -3289,10 +3294,11 @@ window.addEventListener('keydown', function(e) {
     let activeGame = null;
     document.addEventListener('keydown', function(e) {
         const gameKeys = ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '];
-        if (gameKeys.includes(e.key) && activeGame && ['snake','shooter','tetris','pong','breakout'].includes(activeGame)) {
+        if (gameKeys.includes(e.key) && activeGame) {
             e.preventDefault();
+            // Do NOT stopPropagation — shK and pong handlers must still receive the event
         }
-    }, { capture: true, passive: false });
+    }, { capture: false, passive: false });
 
     // ----- 2. Wait for global S object -----
     function waitForS(cb) { if (typeof S !== 'undefined') cb(); else setTimeout(() => waitForS(cb), 50); }
@@ -3427,76 +3433,74 @@ window.addEventListener('keydown', function(e) {
     const origPong = window.startPong;
     window.startPong = function() {
         activeGame = 'pong';
-        if (origPong) origPong();
-        // enhance Pong with stage-based CPU speed and mobile buttons
-        const stage = getStage('pong');
-        const cpuMax = Math.min(2.8 + stage*0.35, 6.0);
-        // The original pong loop uses variables cy, by; we modify the tick function via replacement
-        if (pongLoop) clearInterval(pongLoop);
         const cv = document.getElementById('pong-canvas'); if (!cv) return;
         const W = cv.width, H = cv.height;
         pongCtx = cv.getContext('2d');
         const pd = {w:10, h:60};
+        const stage = typeof getStage === 'function' ? getStage('pong') : 1;
         let py = H/2-pd.h/2, cy = H/2-pd.h/2, bx = W/2, by = H/2;
         let bvx = 4+stage*0.25, bvy = 3, ps = 0, cs = 0;
+        let upK = false, dnK = false;
+        const pp = document.getElementById('pong-p'); if(pp) pp.textContent = 0;
+        const pc2 = document.getElementById('pong-c'); if(pc2) pc2.textContent = 0;
+        const cpuMax = Math.min(2.8 + stage*0.35, 6.0);
+
         const tick = () => {
             pongCtx.fillStyle='#000'; pongCtx.fillRect(0,0,W,H);
             for(let y=0; y<H; y+=20) { pongCtx.fillStyle='rgba(255,255,255,.12)'; pongCtx.fillRect(W/2-1, y, 2, 11); }
-            if(pongUp && py>0) py -= 5;
-            if(pongDn && py<H-pd.h) py += 5;
+            if(upK && py>0) py -= 5;
+            if(dnK && py<H-pd.h) py += 5;
             if(cy+pd.h/2 < by) cy = Math.min(cy+cpuMax, H-pd.h);
             else if(cy+pd.h/2 > by) cy = Math.max(cy-cpuMax, 0);
             bx += bvx; by += bvy;
             if(by<=0 || by>=H) bvy *= -1;
-            if(bx<=20+pd.w && by>=py && by<=py+pd.h){ bvx = Math.abs(bvx)*1.02; bvy += ((by-py-pd.h/2)/pd.h)*2.5; }
-            if(bx>=W-20-pd.w && by>=cy && by<=cy+pd.h){ bvx = -Math.abs(bvx)*1.02; bvy += ((by-cy-pd.h/2)/pd.h)*2.5; }
-            bvx = Math.max(-13, Math.min(13, bvx)); bvy = Math.max(-10, Math.min(10, bvy));
-            if(bx<0){ cs++; bx=W/2; by=H/2; bvx=4+stage*0.25; bvy=(Math.random()-.5)*5; }
-            if(bx>W){ ps++; bx=W/2; by=H/2; bvx=-(4+stage*0.25); bvy=(Math.random()-.5)*5; }
+            if(bx<=20+pd.w && by>=py && by<=py+pd.h){ bvx=Math.abs(bvx)*1.02; bvy+=((by-py-pd.h/2)/pd.h)*2.5; }
+            if(bx>=W-20-pd.w && by>=cy && by<=cy+pd.h){ bvx=-Math.abs(bvx)*1.02; bvy+=((by-cy-pd.h/2)/pd.h)*2.5; }
+            bvx=Math.max(-13,Math.min(13,bvx)); bvy=Math.max(-10,Math.min(10,bvy));
+            if(bx<0){ cs++; if(pc2)pc2.textContent=cs; bx=W/2; by=H/2; bvx=4+stage*0.25; bvy=(Math.random()-.5)*5; }
+            if(bx>W){ ps++; if(pp)pp.textContent=ps; bx=W/2; by=H/2; bvx=-(4+stage*0.25); bvy=(Math.random()-.5)*5; }
             pongCtx.fillStyle='#f5c842'; pongCtx.fillRect(10,py,pd.w,pd.h);
             pongCtx.fillStyle='#00e5ff'; pongCtx.fillRect(W-20,cy,pd.w,pd.h);
             pongCtx.fillStyle='#fff'; pongCtx.beginPath(); pongCtx.arc(bx,by,6,0,Math.PI*2); pongCtx.fill();
             pongCtx.fillStyle='#fff'; pongCtx.font='26px Orbitron,monospace'; pongCtx.textAlign='center';
-            pongCtx.fillText(ps, W/4, 34); pongCtx.fillText(cs, 3*W/4, 34);
+            pongCtx.fillText(ps,W/4,34); pongCtx.fillText(cs,3*W/4,34);
             if(ps>=7 || cs>=7) {
                 clearInterval(pongLoop); activeGame = null;
+                if(_pongKD) document.removeEventListener('keydown',_pongKD);
+                if(_pongKU) document.removeEventListener('keyup',_pongKU);
                 const won=ps>=7; const r=(won?0.025:0.006).toFixed(4);
-                earn(parseFloat(r), '🏓 Pong', won?40:10);
-                if(won) incrementStage('pong');
-                toast(`🏓 ${won?'You Win!':'CPU Wins...'} → +${r} $FORGE`, won?'success':'');
+                earn(parseFloat(r),'🏓 Pong',won?40:10);
+                if(won && typeof incrementStage==='function') incrementStage('pong');
+                toast(`🏓 ${won?'You Win!':'CPU Wins...'} → +${r} $FORGE`,won?'success':'');
             }
         };
-        if (pongLoop) clearInterval(pongLoop);
+        if(pongLoop) clearInterval(pongLoop);
+        if(_pongKD) document.removeEventListener('keydown',_pongKD);
+        if(_pongKU) document.removeEventListener('keyup',_pongKU);
+        py=H/2-pd.h/2; cy=H/2-pd.h/2; bx=W/2; by=H/2; bvx=4+stage*0.25; bvy=3; ps=0; cs=0;
         pongLoop = setInterval(tick, 1000/60);
-        // mobile buttons
+        _pongKD = function(e){ if(e.key==='ArrowUp'||e.key==='w'){upK=true;e.preventDefault();} if(e.key==='ArrowDown'||e.key==='s'){dnK=true;e.preventDefault();} };
+        _pongKU = function(e){ if(e.key==='ArrowUp'||e.key==='w')upK=false; if(e.key==='ArrowDown'||e.key==='s')dnK=false; };
+        document.addEventListener('keydown',_pongKD);
+        document.addEventListener('keyup',_pongKU);
+        // Mobile buttons
         const pb = document.querySelector('#tab-pong .game-body');
-        if (pb && !document.getElementById('pong-mobile-btns')) {
+        if(pb && !document.getElementById('pong-mobile-btns')) {
             const d = document.createElement('div'); d.id = 'pong-mobile-btns';
             d.style.cssText = 'display:flex;gap:8px;justify-content:center;margin-top:6px;';
-            d.innerHTML = '<button class="dpad-btn" style="width:80px;height:38px;" onpointerdown="pongUp=true" onpointerup="pongUp=false" ontouchstart="pongUp=true;event.preventDefault()" ontouchend="pongUp=false">▲ UP</button>' +
-                          '<button class="dpad-btn" style="width:80px;height:38px;" onpointerdown="pongDn=true" onpointerup="pongDn=false" ontouchstart="pongDn=true;event.preventDefault()" ontouchend="pongDn=false">▼ DN</button>';
+            d.innerHTML = '<button class="dpad-btn" style="width:80px;height:38px;" onpointerdown="if(_pongKD)_pongKD({key:\'ArrowUp\',preventDefault:()=>{}})" onpointerup="if(_pongKU)_pongKU({key:\'ArrowUp\'})">▲ UP</button>' +
+                          '<button class="dpad-btn" style="width:80px;height:38px;" onpointerdown="if(_pongKD)_pongKD({key:\'ArrowDown\',preventDefault:()=>{}})" onpointerup="if(_pongKU)_pongKU({key:\'ArrowDown\'})">▼ DN</button>';
             pb.appendChild(d);
         }
     };
 
     // ----- 7. Tetris – stage-based speed -----
+    // Tetris: stage-based speed patch (safe version — no tick reference)
     const origTetris = window.startTetris;
     window.startTetris = function() {
         activeGame = 'tetris';
-        if (origTetris) {
-            origTetris();
-            // Modify the speed inside the existing tetris loop
-            const stage = getStage('tetris');
-            if (tetLoop) {
-                const originalInterval = tetLoop;
-                clearInterval(tetLoop);
-                const baseSpeed = Math.max(100, 600 - stage * 30);
-                tetLoop = setInterval(() => {
-                    // call the same tick function from the original context
-                    if (tetState && tetState.tick) tetState.tick();
-                }, baseSpeed);
-            }
-        }
+        if (origTetris) origTetris();
+        // Speed is controlled inside startTetris via S.level already — no extra override needed
     };
 
     // ----- 8. Minesweeper – stage-based mine count -----
@@ -3580,18 +3584,15 @@ window.addEventListener('keydown', function(e) {
         if (shLoop) { clearInterval(shLoop); shLoop = null; }
         if (tetLoop) { clearInterval(tetLoop); tetLoop = null; }
         if (pongLoop) { clearInterval(pongLoop); pongLoop = null; }
-        if (boLoop) { clearInterval(boLoop); boLoop = null; }
+        if (typeof boLoop !== 'undefined' && boLoop) { clearInterval(boLoop); boLoop = null; }
         if (S && S.scTimerInterval) { clearInterval(S.scTimerInterval); S.scTimerInterval = null; }
         if (S && S.memTimer && tab !== 'memory') { clearInterval(S.memTimer); S.memTimer = null; }
         if (S && S.reactTimer) { clearTimeout(S.reactTimer); S.reactTimer = null; S.reactState = 'idle'; }
-        if (S && S.mbTimerInterval && tab !== 'mathblitz') { clearInterval(S.mbTimerInterval); S.mbTimerInterval = null; S.mbActive = false; }
+        if (typeof mbInterval !== 'undefined' && mbInterval && tab !== 'mathblitz') { clearInterval(mbInterval); mbInterval = null; mbActive = false; }
         activeGame = null;
+        // Call origSwitch ONLY — it already handles initMemory/startReaction/loadScramble etc.
+        // Do NOT call them again here to avoid double initialization
         if (origSwitch) origSwitch(tab, btn);
-        if (tab === 'memory') initMemory();
-        if (tab === 'reaction') startReaction();
-        if (tab === 'scramble') { if (S) S.scIndex = Math.floor(Math.random() * SC_EXTENDED.length); loadScramble(); }
-        if (tab === 'minesweeper') initMinesweeper();
-        if (tab === 'numguess') resetGuess();
     };
 
     // ----- Final: force refresh stats and game modes count -----
