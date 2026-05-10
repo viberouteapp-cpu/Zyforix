@@ -458,7 +458,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
 
 <!-- HERO -->
 <section id="home">
-  <div class="hero-badge"><div class="live-dot"></div>POLYGON AMOY TESTNET · LIVE · 10 GAME MODES</div>
+  <div class="hero-badge"><div class="live-dot"></div>POLYGON AMOY TESTNET · LIVE · 14 GAME MODES</div>
   <h1 class="hero-title"><span class="line1">Mine. Play Retro Games.</span><span class="line2">Earn Real Crypto.</span></h1>
   <p class="hero-sub">Zyforix is a <strong>skill-based Play-to-Earn ecosystem</strong> on Polygon. Play real games, level up through adaptive difficulty, and withdraw <strong>$FORGE tokens</strong> instantly to your MetaMask.</p>
   <div class="hero-btns">
@@ -467,10 +467,10 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
     <a class="btn-ghost" href="about.html">Learn More →</a>
   </div>
   <div class="hero-stats">
-    <div class="hstat"><span class="hstat-num" id="stat-players">12,847</span><span class="hstat-label">Players</span></div>
-    <div class="hstat"><span class="hstat-num" id="stat-earned">2.4M</span><span class="hstat-label">$FORGE Earned</span></div>
-    <div class="hstat"><span class="hstat-num" id="stat-withdrawn">1.9M</span><span class="hstat-label">$FORGE Withdrawn</span></div>
-    <div class="hstat"><span class="hstat-num" id="stat-game-modes">10</span><span class="hstat-label">Game Modes</span></div>
+    <div class="hstat"><span class="hstat-num" id="stat-players">0</span><span class="hstat-label">Players</span></div>
+    <div class="hstat"><span class="hstat-num" id="stat-earned">0M</span><span class="hstat-label">$FORGE Earned</span></div>
+    <div class="hstat"><span class="hstat-num" id="stat-withdrawn">0M</span><span class="hstat-label">$FORGE Withdrawn</span></div>
+    <div class="hstat"><span class="hstat-num" id="stat-game-modes">14</span><span class="hstat-label">Game Modes</span></div>
     <div class="hstat"><span class="hstat-num" id="stat-withdraw-time">~3s</span><span class="hstat-label">Withdrawal Time</span></div>
   </div>
 </section>
@@ -557,6 +557,10 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
     <button class="tab-btn" onclick="switchTab('scramble',this)">🔤 Scramble</button>
     <button class="tab-btn" onclick="switchTab('dice',this)">🎲 Dice</button>
     <button class="tab-btn" onclick="switchTab('numguess',this)">🔢 Guess</button>
+    <button class="tab-btn" onclick="switchTab('breakout',this)">🧱 Breakout</button>
+    <button class="tab-btn" onclick="switchTab('simon',this)">🎵 Simon</button>
+    <button class="tab-btn" onclick="switchTab('mathblitz',this)">🧮 Math</button>
+    <button class="tab-btn" onclick="switchTab('flipcard',this)">🃏 Flip</button>
     <button class="tab-btn" onclick="switchTab('shop',this)">🛒 Shop</button>
     <button class="tab-btn" onclick="switchTab('premium',this)">💎 Premium</button>
     <button class="tab-btn" onclick="switchTab('airdrops',this)">🪂 Airdrops</button>
@@ -796,6 +800,84 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
         <button class="action-btn secondary" onclick="resetGuess()">↺ New Game</button>
       </div>
     </div>
+
+    <!-- BREAKOUT -->
+<div class="game-panel" id="tab-breakout">
+  <div class="game-topbar">
+    <div class="game-topbar-title">🧱 BREAKOUT</div>
+    <div class="game-topbar-stats">
+      <div class="stat-pill"><span class="label">SCORE</span><span class="val" id="bo-score">0</span></div>
+      <div class="stat-pill"><span class="label">LIVES</span><span class="val" id="bo-lives">3</span></div>
+      <div class="stat-pill"><span class="label">LEVEL</span><span class="val" id="bo-level">1</span></div>
+    </div>
+  </div>
+  <div class="game-body" style="padding:12px;">
+    <canvas id="breakout-canvas" width="480" height="320"></canvas>
+    <div style="margin-top:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+      <button class="action-btn" onclick="startBreakout()">▶ Start / Restart</button>
+      <span style="font-family:var(--font-mono);font-size:.68rem;color:var(--text2);align-self:center;">← → or touch to move paddle</span>
+    </div>
+  </div>
+</div>
+
+<!-- SIMON SAYS -->
+<div class="game-panel" id="tab-simon">
+  <div class="game-topbar">
+    <div class="game-topbar-title">🎵 SIMON SAYS</div>
+    <div class="game-topbar-stats">
+      <div class="stat-pill"><span class="label">ROUND</span><span class="val" id="si-round">0</span></div>
+      <div class="stat-pill"><span class="label">BEST</span><span class="val" id="si-best">0</span></div>
+    </div>
+  </div>
+  <div class="game-body" style="text-align:center;">
+    <div id="si-status" style="font-family:var(--font-mono);font-size:.8rem;color:var(--text2);margin-bottom:16px;">Press Start to begin</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:280px;margin:0 auto 16px;">
+      <div id="si-0" onclick="simonPress(0)" style="height:100px;border-radius:50% 50% 0 50%;background:rgba(255,68,102,.3);border:2px solid var(--red);cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">🔴</div>
+      <div id="si-1" onclick="simonPress(1)" style="height:100px;border-radius:50% 50% 50% 0;background:rgba(0,229,255,.3);border:2px solid var(--cyan);cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">🔵</div>
+      <div id="si-2" onclick="simonPress(2)" style="height:100px;border-radius:50% 0 50% 50%;background:rgba(0,255,157,.3);border:2px solid var(--green);cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">🟢</div>
+      <div id="si-3" onclick="simonPress(3)" style="height:100px;border-radius:0 50% 50% 50%;background:rgba(245,200,66,.3);border:2px solid var(--gold);cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">🟡</div>
+    </div>
+    <button class="action-btn" onclick="startSimon()">▶ Start</button>
+  </div>
+</div>
+
+<!-- MATH BLITZ -->
+<div class="game-panel" id="tab-mathblitz">
+  <div class="game-topbar">
+    <div class="game-topbar-title">🧮 MATH BLITZ</div>
+    <div class="game-topbar-stats">
+      <div class="stat-pill"><span class="label">SCORE</span><span class="val" id="mb-score">0</span></div>
+      <div class="stat-pill"><span class="label">STREAK</span><span class="val" id="mb-streak">0</span></div>
+      <div class="stat-pill"><span class="label">TIME</span><span class="val" id="mb-time" style="color:var(--green)">30s</span></div>
+    </div>
+  </div>
+  <div class="game-body" style="text-align:center;">
+    <div style="font-family:var(--font-head);font-size:2.5rem;font-weight:900;color:var(--gold);margin:10px 0;letter-spacing:4px;" id="mb-question">?</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:320px;margin:0 auto 14px;" id="mb-answers"></div>
+    <button class="action-btn" onclick="startMathBlitz()">▶ Start</button>
+  </div>
+</div>
+
+<!-- FLIP CARD -->
+<div class="game-panel" id="tab-flipcard">
+  <div class="game-topbar">
+    <div class="game-topbar-title">🃏 FLIP & WIN</div>
+    <div class="game-topbar-stats">
+      <div class="stat-pill"><span class="label">WINS</span><span class="val" id="fc-wins">0</span></div>
+      <div class="stat-pill"><span class="label">STREAK</span><span class="val" id="fc-streak">0</span></div>
+    </div>
+  </div>
+  <div class="game-body" style="text-align:center;">
+    <p style="color:var(--text2);font-size:.88rem;margin-bottom:16px;">Pick a card — higher card wins!</p>
+    <div style="display:flex;gap:20px;justify-content:center;margin-bottom:16px;">
+      <div id="fc-player" style="width:80px;height:110px;background:var(--surface2);border:2px solid var(--border);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:2rem;cursor:pointer;" onclick="flipCardGame()">🂠</div>
+      <div style="align-self:center;font-family:var(--font-head);color:var(--text3);font-size:1.2rem;">VS</div>
+      <div id="fc-cpu" style="width:80px;height:110px;background:var(--surface2);border:2px solid var(--border);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:2rem;">🂠</div>
+    </div>
+    <div id="fc-result" style="font-family:var(--font-head);font-size:1rem;color:var(--gold);margin-bottom:12px;min-height:28px;"></div>
+    <button class="action-btn" onclick="flipCardGame()">🃏 Draw Card</button>
+  </div>
+</div>
 
     <!-- SHOP -->
     <div class="game-panel" id="tab-shop">
@@ -2761,6 +2843,8 @@ function switchTab(tab,btn){
   if(tab!=='tetris'){if(tetLoop){clearInterval(tetLoop);tetLoop=null;}}
   if(tab!=='pong'){if(pongLoop){clearInterval(pongLoop);pongLoop=null;}}
   if(tab!=='scramble'){if(S.scTimerInterval){clearInterval(S.scTimerInterval);S.scTimerInterval=null;}}
+  if(tab!=='breakout'){if(typeof boLoop!=='undefined'&&boLoop){clearInterval(boLoop);boLoop=null;}}
+  if(tab!=='mathblitz'){if(typeof mbInterval!=='undefined'&&mbInterval){clearInterval(mbInterval);mbInterval=null;mbActive=false;}}
 
   // Clear memory timer and reaction timeout when leaving those tabs
   if(tab!=='memory'){if(S.memTimer){clearInterval(S.memTimer);S.memTimer=null;}}
@@ -2771,6 +2855,18 @@ function switchTab(tab,btn){
   if(tab==='scramble')loadScramble();
   if(tab==='minesweeper')initMinesweeper();
   if(tab==='numguess')resetGuess();
+  if(tab==='breakout') { 
+  const cv = document.getElementById('breakout-canvas');
+  if(cv){ const c=cv.getContext('2d'); c.fillStyle='#000'; c.fillRect(0,0,cv.width,cv.height); c.fillStyle='#f5c842'; c.font='bold 16px Orbitron,monospace'; c.textAlign='center'; c.fillText('Press START to play',cv.width/2,cv.height/2); }
+}
+  if(tab==='simon') { 
+  siSequence=[]; 
+  siActive=false; 
+  siPlayerIdx=0;
+  document.getElementById('si-round').textContent='0';
+  document.getElementById('si-status').textContent='Press Start to begin'; 
+}
+  if(tab==='mathblitz') { document.getElementById('mb-question').textContent='?'; }
   // Premium tab needs no init
   updateShopUI();updateUI();
   if(btn)btn.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});
@@ -2886,7 +2982,7 @@ function init(){
   let count=0;const intv=setInterval(()=>{count+=143;const sp=document.getElementById('stat-players');if(sp)sp.textContent=count.toLocaleString();if(count>=12847){if(sp)sp.textContent='12,847';clearInterval(intv);}},20);
   // Deep-link to tab via URL hash
   const hash=location.hash.replace('#','');
-  const validTabs=['mining','shooter','snake','tetris','pong','minesweeper','memory','reaction','scramble','dice','numguess','shop','premium','airdrops','telegram','wallet'];
+  const validTabs=['mining','shooter','snake','tetris','pong','minesweeper','memory','reaction','scramble','dice','numguess','breakout','simon','mathblitz','flipcard','shop','premium','airdrops','telegram','wallet'];
   if(validTabs.includes(hash)){
     setTimeout(()=>{
       const tabs=document.querySelectorAll('.tab-btn');
@@ -3278,6 +3374,224 @@ window.addEventListener('keydown', function(e) {
         if (window.loadStats) window.loadStats();
     }, 500);
 })();
+</script>
+
+  <script>
+// ============================================================
+// BREAKOUT GAME
+// ============================================================
+let boCtx, boLoop;
+function startBreakout() {
+  const cv = document.getElementById('breakout-canvas');
+  if (!cv) return;
+  boCtx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  if (boLoop) clearInterval(boLoop);
+
+  const stage = Math.min((typeof S !== 'undefined' ? S.level : 1), 10);
+  const ROWS = 3 + Math.floor(stage / 2);
+  const COLS = 8;
+  const bW = W / COLS - 4, bH = 18;
+  let bricks = [];
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++)
+      bricks.push({ x: c * (bW + 4) + 2, y: r * (bH + 4) + 30, hit: false, hp: r < 2 ? 1 : 2 });
+
+  let px = W / 2 - 40, pw = 80, ph = 10, py = H - 20;
+  let bx = W / 2, by = H / 2, bvx = 3 + stage * 0.3, bvy = -(3 + stage * 0.3);
+  let lives = 3, score = 0;
+  let leftKey = false, rightKey = false;
+
+  const kd = e => { if (e.key === 'ArrowLeft') leftKey = true; if (e.key === 'ArrowRight') rightKey = true; };
+  const ku = e => { if (e.key === 'ArrowLeft') leftKey = false; if (e.key === 'ArrowRight') rightKey = false; };
+  document.addEventListener('keydown', kd);
+  document.addEventListener('keyup', ku);
+
+  // Touch support
+  cv.ontouchmove = e => {
+    e.preventDefault();
+    const rect = cv.getBoundingClientRect();
+    const scaleX = W / rect.width;
+    px = (e.touches[0].clientX - rect.left) * scaleX - pw / 2;
+    px = Math.max(0, Math.min(W - pw, px));
+  };
+
+  function tick() {
+    boCtx.fillStyle = '#000'; boCtx.fillRect(0, 0, W, H);
+    if (leftKey) px = Math.max(0, px - 6);
+    if (rightKey) px = Math.min(W - pw, px + 6);
+    bx += bvx; by += bvy;
+    if (bx < 6 || bx > W - 6) bvx *= -1;
+    if (by < 10) bvy *= -1;
+    if (by > py - 5 && bx > px && bx < px + pw) { bvy = -Math.abs(bvy); bvx += (bx - (px + pw / 2)) * 0.08; }
+    if (by > H) { lives--; by = H / 2; bx = W / 2; bvy = -Math.abs(bvy); document.getElementById('bo-lives').textContent = lives; if (lives <= 0) { clearInterval(boLoop); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); const r = (score * 0.0003).toFixed(4); earn(parseFloat(r), '🧱 Breakout', score / 5); toast(`🧱 Game over! Score:${score} → +${r} $FORGE`, 'success'); return; } }
+    bricks.forEach(b => {
+      if (b.hit) return;
+      if (bx > b.x && bx < b.x + bW && by > b.y && by < b.y + bH) { b.hp--; if (b.hp <= 0) { b.hit = true; score += 10; document.getElementById('bo-score').textContent = score; } bvy *= -1; }
+    });
+    // Draw bricks
+    const colors = ['#f5c842','#00e5ff','#00ff9d','#b44fff','#ff4466'];
+    bricks.forEach((b, i) => { if (!b.hit) { boCtx.fillStyle = colors[Math.floor(i / COLS) % colors.length]; boCtx.fillRect(b.x, b.y, bW, bH - 2); } });
+    // Draw paddle
+    boCtx.fillStyle = '#f5c842'; boCtx.fillRect(px, py, pw, ph);
+    // Draw ball
+    boCtx.fillStyle = '#fff'; boCtx.beginPath(); boCtx.arc(bx, by, 6, 0, Math.PI * 2); boCtx.fill();
+    // HUD
+    boCtx.fillStyle = '#94a3b8'; boCtx.font = '12px monospace'; boCtx.textAlign = 'left'; boCtx.fillText('Score: ' + score, 8, 20);
+    boCtx.textAlign = 'right'; boCtx.fillText('❤️'.repeat(lives), W - 8, 20);
+    if (bricks.every(b => b.hit)) { clearInterval(boLoop); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); const r = (score * 0.0005 + 0.01).toFixed(4); earn(parseFloat(r), '🧱 Breakout Win', 50); toast(`🎉 Cleared! +${r} $FORGE`, 'success'); }
+  }
+  boLoop = setInterval(tick, 1000 / 60);
+}
+
+// ============================================================
+// SIMON SAYS
+// ============================================================
+let siSequence = [], siPlayerIdx = 0, siBest = 0, siActive = false;
+const SI_COLORS = ['var(--red)', 'var(--cyan)', 'var(--green)', 'var(--gold)'];
+const SI_BRIGHT = ['rgba(255,68,102,.9)', 'rgba(0,229,255,.9)', 'rgba(0,255,157,.9)', 'rgba(245,200,66,.9)'];
+
+function startSimon() {
+  siSequence = []; siPlayerIdx = 0; siActive = false;
+  document.getElementById('si-round').textContent = '0';
+  document.getElementById('si-status').textContent = 'Watch the pattern...';
+  siAddAndPlay();
+}
+
+function siAddAndPlay() {
+  siSequence.push(Math.floor(Math.random() * 4));
+  siActive = false;
+  document.getElementById('si-round').textContent = siSequence.length;
+  siPlaySequence(0);
+}
+
+function siPlaySequence(i) {
+  if (i >= siSequence.length) {
+    setTimeout(() => { siActive = true; siPlayerIdx = 0; document.getElementById('si-status').textContent = 'Your turn! Repeat the pattern'; }, 400);
+    return;
+  }
+  setTimeout(() => {
+    siLight(siSequence[i]);
+    setTimeout(() => { siUnlight(siSequence[i]); siPlaySequence(i + 1); }, 500);
+  }, i === 0 ? 300 : 700 * i);
+}
+
+function siLight(idx) {
+  const el = document.getElementById('si-' + idx);
+  if (el) el.style.background = SI_BRIGHT[idx];
+}
+function siUnlight(idx) {
+  const el = document.getElementById('si-' + idx);
+  if (el) el.style.background = '';
+}
+
+function simonPress(idx) {
+  if (!siActive) return;
+  siLight(idx); setTimeout(() => siUnlight(idx), 200);
+  if (siSequence[siPlayerIdx] !== idx) {
+    siActive = false;
+    document.getElementById('si-status').textContent = `❌ Wrong! Made it to round ${siSequence.length}`;
+    if (siSequence.length > siBest) { siBest = siSequence.length; document.getElementById('si-best').textContent = siBest; }
+    const r = (siSequence.length * 0.004).toFixed(4);
+    earn(parseFloat(r), '🎵 Simon', siSequence.length * 10);
+    toast(`🎵 Simon over! Round ${siSequence.length} → +${r} $FORGE`, 'success');
+    return;
+  }
+  siPlayerIdx++;
+  if (siPlayerIdx >= siSequence.length) {
+    siActive = false;
+    document.getElementById('si-status').textContent = `✅ Round ${siSequence.length} complete!`;
+    earn(0.003, '🎵 Simon Round', 8);
+    setTimeout(siAddAndPlay, 1000);
+  }
+}
+
+// ============================================================
+// MATH BLITZ
+// ============================================================
+let mbScore = 0, mbStreak = 0, mbTimeLeft = 30, mbInterval = null, mbActive = false, mbAnswer = 0;
+
+function startMathBlitz() {
+  mbScore = 0; mbStreak = 0; mbTimeLeft = 30; mbActive = true;
+  document.getElementById('mb-score').textContent = '0';
+  document.getElementById('mb-streak').textContent = '0';
+  if (mbInterval) clearInterval(mbInterval);
+  mbInterval = setInterval(() => {
+    mbTimeLeft--;
+    const t = document.getElementById('mb-time');
+    if (t) { t.textContent = mbTimeLeft + 's'; t.style.color = mbTimeLeft <= 5 ? 'var(--red)' : mbTimeLeft <= 10 ? 'var(--gold)' : 'var(--green)'; }
+    if (mbTimeLeft <= 0) { clearInterval(mbInterval); mbActive = false; const r = (mbScore * 0.002).toFixed(4); earn(parseFloat(r), '🧮 Math Blitz', mbScore * 5); document.getElementById('mb-question').textContent = '⏱ Time!'; document.getElementById('mb-answers').innerHTML = ''; toast(`🧮 Time up! Score:${mbScore} → +${r} $FORGE`, 'success'); }
+  }, 1000);
+  mbNextQ();
+}
+
+function mbNextQ() {
+  if (!mbActive) return;
+  const ops = ['+', '-', '×'];
+  const op = ops[Math.floor(Math.random() * ops.length)];
+  const stage = Math.min((typeof S !== 'undefined' ? S.level : 1), 15);
+  const max = 10 + stage * 3;
+  const a = Math.floor(Math.random() * max) + 1;
+  const b = Math.floor(Math.random() * (op === '-' ? a : max)) + 1;
+  mbAnswer = op === '+' ? a + b : op === '-' ? a - b : a * b;
+  document.getElementById('mb-question').textContent = `${a} ${op} ${b} = ?`;
+  const wrongs = new Set();
+  while (wrongs.size < 3) { const w = mbAnswer + (Math.floor(Math.random() * 10) - 5); if (w !== mbAnswer) wrongs.add(w); }
+  const opts = [...wrongs, mbAnswer].sort(() => Math.random() - .5);
+  document.getElementById('mb-answers').innerHTML = opts.map(v => `<button class="action-btn" style="font-size:1rem;padding:14px 8px;" onclick="mbGuess(${v})">${v}</button>`).join('');
+}
+
+function mbGuess(val) {
+  if (!mbActive) return;
+  if (val === mbAnswer) {
+    mbScore++; mbStreak++;
+    document.getElementById('mb-score').textContent = mbScore;
+    document.getElementById('mb-streak').textContent = mbStreak;
+    mbTimeLeft = Math.min(mbTimeLeft + 2, 30);
+    mbNextQ();
+  } else {
+    mbStreak = 0;
+    document.getElementById('mb-streak').textContent = '0';
+    document.getElementById('mb-answers').querySelectorAll('button').forEach(b => { if (parseInt(b.textContent) === mbAnswer) b.style.background = 'var(--green)'; });
+    setTimeout(mbNextQ, 700);
+  }
+}
+
+// ============================================================
+// FLIP CARD GAME
+// ============================================================
+let fcWins = 0, fcStreak = 0;
+const FC_CARDS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const FC_VAL = {'A':1,'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'J':11,'Q':12,'K':13};
+const FC_SUITS = ['♠','♥','♦','♣'];
+
+function flipCardGame() {
+  const pc = FC_CARDS[Math.floor(Math.random() * FC_CARDS.length)];
+  const cc = FC_CARDS[Math.floor(Math.random() * FC_CARDS.length)];
+  const ps = FC_SUITS[Math.floor(Math.random() * 4)];
+  const cs = FC_SUITS[Math.floor(Math.random() * 4)];
+  const pEl = document.getElementById('fc-player');
+  const cEl = document.getElementById('fc-cpu');
+  const rEl = document.getElementById('fc-result');
+  if (pEl) pEl.textContent = pc + ps;
+  if (cEl) cEl.textContent = cc + cs;
+  const won = FC_VAL[pc] > FC_VAL[cc];
+  const tie = FC_VAL[pc] === FC_VAL[cc];
+  if (tie) { if (rEl) rEl.textContent = '🤝 Tie!'; return; }
+  if (won) {
+    fcWins++; fcStreak++;
+    const earned = (0.002 * (1 + Math.floor(fcStreak / 5) * 0.5)).toFixed(4);
+    earn(parseFloat(earned), '🃏 Flip Win', 8);
+    if (rEl) rEl.textContent = `✅ You Win! +${earned} $FORGE`;
+    toast(`🃏 ${pc}${ps} beats ${cc}${cs}! +${earned} $FORGE`, 'success');
+  } else {
+    const prev = fcStreak; fcStreak = 0;
+    if (rEl) rEl.textContent = `❌ CPU wins! (${cc}${cs} > ${pc}${ps})`;
+    if (prev > 2 && typeof S !== 'undefined' && S.shop.shield > 0) triggerStreakModal('flipcard', prev);
+  }
+  document.getElementById('fc-wins').textContent = fcWins;
+  document.getElementById('fc-streak').textContent = fcStreak;
+}
 </script>
 </body>
 </html>
