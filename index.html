@@ -926,6 +926,38 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
             <div class="si-cost">💰 0.02 $FORGE</div><div class="si-owned">Try your luck!</div>
             <button class="action-btn purple" style="margin-top:6px;width:100%;" onclick="shopBuy('mystery')">Open</button>
           </div>
+          <div class="shop-item" style="border-color:rgba(0,229,255,.3);background:rgba(0,229,255,.04);">
+  <div class="si-icon">🔫</div>
+  <div class="si-name">DOUBLE SHOT</div>
+  <div class="si-desc">Fire two bullets at once. 2x damage per trigger pull. Permanent unlock.</div>
+  <div class="si-cost">💰 2.00 $FORGE</div>
+  <div class="si-owned" id="s-w-double">Not owned</div>
+  <button class="action-btn secondary" style="margin-top:6px;width:100%;" onclick="buyWeapon('double')">Buy</button>
+</div>
+<div class="shop-item" style="border-color:rgba(0,255,157,.3);background:rgba(0,255,157,.04);">
+  <div class="si-icon">💚</div>
+  <div class="si-name">SPREAD SHOT</div>
+  <div class="si-desc">Fire 3 bullets in a spread pattern. Hits multiple enemies per shot.</div>
+  <div class="si-cost">💰 3.50 $FORGE</div>
+  <div class="si-owned" id="s-w-spread">Not owned</div>
+  <button class="action-btn secondary" style="margin-top:6px;width:100%;" onclick="buyWeapon('spread')">Buy</button>
+</div>
+<div class="shop-item" style="border-color:rgba(255,68,102,.3);background:rgba(255,68,102,.04);">
+  <div class="si-icon">🔴</div>
+  <div class="si-name">LASER BEAM</div>
+  <div class="si-desc">Continuous laser that pierces through all enemies in a line. Devastating.</div>
+  <div class="si-cost">💰 6.00 $FORGE</div>
+  <div class="si-owned" id="s-w-laser">Not owned</div>
+  <button class="action-btn danger" style="margin-top:6px;width:100%;" onclick="buyWeapon('laser')">Buy</button>
+</div>
+<div class="shop-item" style="border-color:rgba(180,79,255,.5);background:rgba(180,79,255,.06);">
+  <div class="si-icon">💜</div>
+  <div class="si-name">PLASMA CANNON</div>
+  <div class="si-desc">Explosive plasma ball that detonates on contact, damaging all nearby enemies.</div>
+  <div class="si-cost">💰 12.00 $FORGE</div>
+  <div class="si-owned" id="s-w-plasma">Not owned</div>
+  <button class="action-btn purple" style="margin-top:6px;width:100%;" onclick="buyWeapon('plasma')">Buy</button>
+</div>
         </div>
       </div>
     </div>
@@ -1426,8 +1458,25 @@ const S={
   reactState:'idle', reactTimer:null, reactStart:0, reactTimes:[], reactBest:Infinity,
   ngTarget:50, ngAttempts:10, ngWins:0, ngRange:[1,100],
   pendingStreakType:null, pendingStreakVal:0,
-  txLog:[]
+  txLog:[],
+  weapons: { double: false, spread: false, laser: false, plasma: false }
 };
+  // Track scores per game for leaderboard
+function submitLeaderboardScore(game, score, earned) {
+  if (!S.walletAddress && !TG_USER_ID) return;
+  const userId = TG_USER_ID ? String(TG_USER_ID) : S.walletAddress;
+  fetch(`${API_URL}/api/earn`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      user_id: userId,
+      amount: earned,
+      game: game,
+      xp: Math.floor(score / 10),
+      score: score
+    })
+  }).catch(() => {});
+}
 
 // ============================================================
 // CONSTANTS — single declarations (FIX #1: removed duplicate API_URL)
@@ -1490,7 +1539,11 @@ let _activeProvider = null;
   }
 })();
 // ── Load user state from DB on startup ──────────────────────
-async function loadUserFromDB() {
+  // ── Load DB on page ready ─────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(loadUserFromDB, 500);
+});
+  async function loadUserFromDB() {
   if (!TG_USER_ID) return;
   try {
     const res = await fetch(`${API_URL}/api/user/${TG_USER_ID}`);
@@ -1504,30 +1557,75 @@ async function loadUserFromDB() {
     S.shop.autominer = data.shop?.autominer || 0;
     S.shop.shield    = data.shop?.shield   || 0;
     S.multLeft       = data.shop?.multiplier_actions_left || 0;
-    // xp_boost_until is an ISO string from backend
-if (data.shop?.xp_boost_until) {
-    const expiry = new Date(data.shop.xp_boost_until);
-    if (expiry > new Date()) {
-        S.xpBoostUntil = expiry.getTime();
-    } else {
-        S.xpBoostUntil = 0;
-    }
-} else {
-    S.xpBoostUntil = 0;
-}
+    if (data.shop?.xp_boost_until) {
+      const expiry = new Date(data.shop.xp_boost_until);
+      S.xpBoostUntil = expiry > new Date() ? expiry.getTime() : 0;
+    } else { S.xpBoostUntil = 0; }
     if (data.wallet_address) {
       TG_WALLET = data.wallet_address;
       S.walletAddress   = data.wallet_address;
       S.walletConnected = true;
-      // Small delay ensures DOM is ready before updating wallet UI
       setTimeout(() => showConnectedWallet(data.wallet_address), 300);
     }
-    updateUI();
-    updateMineUpgradeUI();
-    updateShopUI();
+    updateUI(); updateMineUpgradeUI(); updateShopUI();
     toast(`💎 Balance synced: ${S.balance.toFixed(4)} $FORGE`, 'info');
-  } catch (e) {
-    console.warn('DB sync failed:', e);
+  } catch (e) { console.warn('DB sync failed:', e); }
+}
+async function loadWebUserBalance(walletAddress) {
+  try {
+    const res = await fetch(`${API_URL}/api/web-user?wallet_address=${encodeURIComponent(walletAddress)}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    // ONLY take DB values if they are STRICTLY higher — never let DB zero out local
+    if (data.balance !== undefined) {
+      const dbBal = parseFloat(data.balance) || 0;
+      if (dbBal > S.balance) {
+        S.balance = dbBal;
+      }
+      // If DB is 0 but we have local balance, push local balance to DB
+      if (dbBal === 0 && S.balance > 0) {
+        fetch(`${API_URL}/api/earn`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            user_id: walletAddress,
+            amount: S.balance,
+            game: 'balance_restore',
+            xp: 0
+          })
+        }).catch(() => {});
+      }
+    }
+    if (data.xp !== undefined) {
+      const dbXp = parseInt(data.xp) || 0;
+      if (dbXp > S.xp) S.xp = dbXp;
+    }
+    if (data.level !== undefined) {
+      const dbLvl = parseInt(data.level) || 1;
+      if (dbLvl > S.level) S.level = dbLvl;
+    }
+    if (data.energy !== undefined && data.energy > 0) S.energy = parseFloat(data.energy);
+    if (data.upgrades) {
+      S.upgrades.pickaxe = Math.max(S.upgrades.pickaxe, data.upgrades.pickaxe || 0);
+      S.upgrades.drill = Math.max(S.upgrades.drill, data.upgrades.drill || 0);
+      S.upgrades.laser = Math.max(S.upgrades.laser, data.upgrades.laser || 0);
+    }
+    if (data.shop) {
+      S.shop.autominer = Math.max(S.shop.autominer, data.shop.autominer || 0);
+      S.shop.shield = Math.max(S.shop.shield, data.shop.shield || 0);
+      S.multLeft = Math.max(S.multLeft, data.shop.multiplier_actions_left || 0);
+      if (data.shop.xp_boost_until) {
+        const expiry = new Date(data.shop.xp_boost_until);
+        if (expiry > new Date()) S.xpBoostUntil = Math.max(S.xpBoostUntil, expiry.getTime());
+      }
+    }
+    updateUI(); updateMineUpgradeUI(); updateShopUI();
+    const wb = document.getElementById('wallet-balance-display');
+    if (wb) wb.textContent = fmt(S.balance);
+    saveLocalState();
+    toast(`💎 Balance: ${S.balance.toFixed(4)} $FORGE`, 'info');
+  } catch (err) {
+    console.warn('Failed to load user state:', err);
   }
 }
 
@@ -1601,55 +1699,6 @@ function showConnectedWallet(address) {
   if (wb) wb.textContent = fmt(S.balance);
 }
 
-// ── Load DB on page ready ─────────────────────────────────────
-document.addEventListener('DOMContentLoaded', () => {
-  setTimeout(loadUserFromDB, 500);
-});
-
-async function loadWebUserBalance(walletAddress) {
-  try {
-    const res = await fetch(`${API_URL}/api/web-user?wallet_address=${encodeURIComponent(walletAddress)}`);
-    if (!res.ok) return;
-    const data = await res.json();
-    // Only overwrite local state if DB value is HIGHER (prevents stale DB from wiping local progress)
-    if (data.balance !== undefined) {
-      const dbBal = parseFloat(data.balance) || 0;
-      if (dbBal > S.balance) S.balance = dbBal;
-    }
-    if (data.xp !== undefined) {
-      const dbXp = parseInt(data.xp) || 0;
-      if (dbXp > S.xp) S.xp = dbXp;
-    }
-    if (data.level !== undefined) {
-      const dbLvl = parseInt(data.level) || 1;
-      if (dbLvl > S.level) S.level = dbLvl;
-    }
-    if (data.energy !== undefined) S.energy = parseFloat(data.energy) || 100;
-    if (data.upgrades) {
-      S.upgrades.pickaxe = data.upgrades.pickaxe || 0;
-      S.upgrades.drill = data.upgrades.drill || 0;
-      S.upgrades.laser = data.upgrades.laser || 0;
-    }
-    if (data.shop) {
-      S.shop.autominer = data.shop.autominer || 0;
-      S.shop.shield = data.shop.shield || 0;
-      S.multLeft = data.shop.multiplier_actions_left || 0;
-      if (data.shop.xp_boost_until) {
-        const expiry = new Date(data.shop.xp_boost_until);
-        S.xpBoostUntil = expiry > new Date() ? expiry.getTime() : 0;
-      }
-    }
-    updateUI();
-    updateMineUpgradeUI();
-    updateShopUI();
-    const wb = document.getElementById('wallet-balance-display');
-    if (wb) wb.textContent = fmt(S.balance);
-    toast(`💎 Balance: ${S.balance.toFixed(4)} $FORGE`, 'info');
-  } catch (err) {
-    console.warn('Failed to load user state after wallet connection:', err);
-  }
-}
-
 // ============================================================
 // LOCAL STATE PERSISTENCE (web users)
 // ============================================================
@@ -1683,6 +1732,11 @@ function loadLocalState() {
     S.shop.shield = snap.shop?.shield || 0;
     S.multLeft = snap.multLeft || 0;
     S.xpBoostUntil = snap.xpBoostUntil || 0;
+    // Load purchased weapons
+try {
+  const savedWeapons = localStorage.getItem('zyforix_weapons');
+  if (savedWeapons) S.weapons = { ...S.weapons, ...JSON.parse(savedWeapons) };
+} catch(e) {}
     // Restore auto-miner if it hasn't expired yet
     if (snap.autoMiningUntil && snap.autoMiningUntil > Date.now()) {
       S.autoMining = true;
@@ -2070,13 +2124,29 @@ const tx = await contract.claimReward(amountBN, data.signature, {
     await tx.wait();
 
     // Update local balance
-    S.balance = Math.max(0, S.balance - amt);
-    updateUI();
-    addTx('💸 Withdrawal', `-${amt.toFixed(4)}`);
-    const wb = document.getElementById('wallet-balance-display');
-    if (wb) wb.textContent = S.balance.toFixed(4);
-    toast(`✅ ${amt.toFixed(4)} $FORGE sent! TX: ${tx.hash.slice(0,14)}...`, 'success');
-  } catch (err) {
+    // Update local balance
+S.balance = Math.max(0, S.balance - amt);
+updateUI();
+saveLocalState();
+addTx('💸 Withdrawal', `-${amt.toFixed(4)}`);
+const wb = document.getElementById('wallet-balance-display');
+if (wb) wb.textContent = S.balance.toFixed(4);
+// Tell backend to deduct
+try {
+  await fetch(`${API_URL}/api/spend`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      user_id: S.walletAddress,
+      amount: amt,
+      reason: 'withdrawal',
+      item: 'on_chain_withdrawal'
+    })
+  });
+} catch(e) { console.warn('DB deduct failed', e); }
+toast(`✅ ${amt.toFixed(4)} $FORGE sent! TX: ${tx.hash.slice(0,14)}...`, 'success');
+  } 
+  catch (err) {
     console.error('[Withdraw]', err);
     let msg = err.reason || err.data?.message || err.message || 'Transaction failed';
     msg = msg.slice(0, 150);
@@ -2195,6 +2265,38 @@ function updateShopUI(){
   if(g('s-xp'))g('s-xp').textContent=Date.now()<S.xpBoostUntil?'⏰ ACTIVE!':'Inactive';
   if(g('s-mult'))g('s-mult').textContent='Actions left: '+S.multLeft;
   if(g('shop-shield-nav'))g('shop-shield-nav').textContent=S.shop.shield;
+  // Weapons
+  const wnames = {double:'Double Shot',spread:'Spread Shot',laser:'Laser Beam',plasma:'Plasma Cannon'};
+  ['double','spread','laser','plasma'].forEach(w=>{
+    const el = g('s-w-'+w);
+    if(el) el.textContent = S.weapons[w] ? '✅ Owned' : 'Not owned';
+    // Disable buy button if owned
+    const btn = el ? el.nextElementSibling : null;
+    if(btn && S.weapons[w]){ btn.textContent = '✅ Unlocked'; btn.disabled = true; }
+  });
+}
+
+async function buyWeapon(type) {
+  const costs = {double:2.0, spread:3.5, laser:6.0, plasma:12.0};
+  const cost = costs[type];
+  if (!cost) return;
+  if (S.weapons[type]) return toast(`${type} already owned!`, 'info');
+  if (S.balance < cost) return toast(`Need ${cost} $FORGE to buy this weapon`, 'err');
+
+  if (TG_USER_ID) {
+    try { await spendDB(cost, 'weapon_'+type, 'weapon'); }
+    catch(e) { return toast('❌ '+e.message, 'err'); }
+  } else {
+    S.balance -= cost;
+    saveLocalState();
+  }
+
+  S.weapons[type] = true;
+  // Save weapons to localStorage
+  localStorage.setItem('zyforix_weapons', JSON.stringify(S.weapons));
+  addTx(`🔫 Weapon: ${type}`, '-'+fmt(cost));
+  updateUI(); updateShopUI();
+  toast(`✅ ${type.toUpperCase()} weapon unlocked! Equip it in the Shooter game.`, 'success');
 }
 
 // ============================================================
@@ -2344,11 +2446,53 @@ function startShooter(){
   const W=cv.width,H=cv.height,diff=getDiffMult();
   let player={x:W/2-18,y:H-46,w:36,h:22,speed:4.5+diff};
   let bullets=[],enemies=[],score=0,lives=3,wave=1,frame=0,lastFire=0;
+ // Use selected weapon if owned, else auto-select highest
+let activeWeapon = S._selectedWeapon || 'single';
+if (!S.weapons[activeWeapon] && activeWeapon !== 'single') {
+  activeWeapon = 'single';
+  if(S.weapons.plasma) activeWeapon = 'plasma';
+  else if(S.weapons.laser) activeWeapon = 'laser';
+  else if(S.weapons.spread) activeWeapon = 'spread';
+  else if(S.weapons.double) activeWeapon = 'double';
+}
+  // Update weapon display
+  const wd = document.getElementById('sh-weapon');
+  if(wd) wd.textContent = activeWeapon.toUpperCase();
 
   function spawnWave(){
     const cols=Math.min(6+wave,10),rows=Math.min(2+Math.floor(wave/2),5);
     for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
-      enemies.push({x:50+c*(W-100)/cols,y:28+r*34,w:22,h:16,hp:1+Math.floor(wave/4),maxHp:1+Math.floor(wave/4),speed:0.35+wave*0.12,dir:1,icon:['👾','🛸','💀','🔺','☠️'][Math.min(Math.floor((r+wave)/2),4)]});
+      enemies.push({x:50+c*(W-100)/cols,y:28+r*34,w:22,h:16,
+        hp:1+Math.floor(wave/4),maxHp:1+Math.floor(wave/4),
+        speed:0.35+wave*0.12,dir:1,
+        icon:['👾','🛸','💀','🔺','☠️'][Math.min(Math.floor((r+wave)/2),4)]});
+    }
+  }
+
+  function fireBullets(){
+    const cx = player.x+player.w/2;
+    const by = player.y;
+    const spd = 8+diff*0.4;
+    switch(activeWeapon){
+      case 'double':
+        bullets.push({x:cx-8,y:by,w:4,h:10,speed:spd,vx:0,laser:false});
+        bullets.push({x:cx+4,y:by,w:4,h:10,speed:spd,vx:0,laser:false});
+        break;
+      case 'spread':
+        bullets.push({x:cx-2,y:by,w:4,h:10,speed:spd,vx:0,laser:false});
+        bullets.push({x:cx-14,y:by,w:4,h:10,speed:spd*0.9,vx:-1.5,laser:false});
+        bullets.push({x:cx+10,y:by,w:4,h:10,speed:spd*0.9,vx:1.5,laser:false});
+        break;
+      case 'laser':
+        // Laser: tall instant line bullet
+        bullets.push({x:cx-3,y:0,w:6,h:by,speed:0,vx:0,laser:true,life:6});
+        break;
+      case 'plasma':
+        // Plasma: big slow explosive
+        bullets.push({x:cx-8,y:by,w:16,h:16,speed:spd*0.6,vx:0,laser:false,plasma:true});
+        break;
+      default: // single
+        bullets.push({x:cx-2,y:by,w:4,h:10,speed:spd,vx:0,laser:false});
     }
   }
 
@@ -2358,26 +2502,75 @@ function startShooter(){
     if(frame%4===0){shCtx.fillStyle='rgba(255,255,255,.4)';shCtx.fillRect(Math.random()*W,Math.random()*H,1,1);}
     if(shK['ArrowLeft']&&player.x>0)player.x-=player.speed;
     if(shK['ArrowRight']&&player.x<W-player.w)player.x+=player.speed;
-    if(shK[' ']&&Date.now()-lastFire>180){bullets.push({x:player.x+player.w/2-2,y:player.y,w:4,h:10,speed:8+diff*0.4});lastFire=Date.now();}
+
+    const fireRate = activeWeapon==='laser'?400:activeWeapon==='plasma'?500:180;
+    if(shK[' ']&&Date.now()-lastFire>fireRate){ fireBullets(); lastFire=Date.now(); }
+
     shCtx.font='34px serif';shCtx.textAlign='center';shCtx.fillText('🚀',player.x+player.w/2,player.y+player.h);
     let wallHit=false;
     enemies.forEach(e=>{e.x+=e.speed*e.dir;if(e.x>W-42||e.x<8)wallHit=true;});
-    if(wallHit){enemies.forEach(e=>{e.dir*=-1;e.y+=12;});
-      if(enemies.some(e=>e.y>H-70)){lives--;enemies=[];if(lives<=0){endShooter(score,wave);return;}spawnWave();}}
+    if(wallHit){
+      enemies.forEach(e=>{e.dir*=-1;e.y+=12;});
+      if(enemies.some(e=>e.y>H-70)){
+        lives--;enemies=[];
+        if(lives<=0){endShooter(score,wave);return;}
+        spawnWave();
+      }
+    }
     enemies.forEach(e=>{shCtx.font='20px serif';shCtx.fillText(e.icon,e.x+e.w/2,e.y+e.h);});
+
     bullets=bullets.filter(b=>{
-      b.y-=b.speed;shCtx.fillStyle='#f5c842';shCtx.fillRect(b.x,b.y,b.w,b.h);
+      // Laser handling
+      if(b.laser){
+        b.life--;
+        shCtx.strokeStyle='#ff4466';shCtx.lineWidth=b.w;
+        shCtx.beginPath();shCtx.moveTo(b.x+b.w/2,0);shCtx.lineTo(b.x+b.w/2,H);shCtx.stroke();
+        shCtx.lineWidth=1;
+        // Laser hits all enemies in column
+        enemies=enemies.filter(e=>{
+          if(Math.abs((b.x+b.w/2)-(e.x+e.w/2))<e.w){
+            e.hp-=2;score+=5*wave;
+            if(e.hp<=0){score+=10*wave;return false;}
+          }
+          return true;
+        });
+        return b.life>0;
+      }
+      // Plasma: draw big circle
+      if(b.plasma){
+        shCtx.fillStyle='rgba(180,79,255,.8)';
+        shCtx.beginPath();shCtx.arc(b.x+b.w/2,b.y,b.w/2,0,Math.PI*2);shCtx.fill();
+      } else {
+        shCtx.fillStyle=activeWeapon==='spread'?'#00ff9d':activeWeapon==='double'?'#00e5ff':'#f5c842';
+        shCtx.fillRect(b.x,b.y,b.w,b.h);
+      }
+      b.y-=b.speed; if(b.vx) b.x+=b.vx;
       let hit=false;
       enemies=enemies.filter(e=>{
-        if(b.x<e.x+e.w&&b.x+b.w>e.x&&b.y<e.y+e.h&&b.y+b.h>e.y){e.hp--;if(e.hp<=0){score+=10*(wave);hit=true;return false;}hit=true;}
+        if(b.x<e.x+e.w&&b.x+b.w>e.x&&b.y<e.y+e.h&&b.y+b.h>e.y){
+          const dmg=b.plasma?3:1;
+          e.hp-=dmg;score+=5*wave;
+          if(e.hp<=0){score+=10*wave;hit=true;return false;}
+          if(!b.plasma)hit=true;
+        }
         return true;
       });
-      return b.y>0&&!hit;
+      // Plasma explode: also hit nearby
+      if(b.plasma&&hit){
+        enemies=enemies.filter(e=>{
+          const dist=Math.hypot((b.x+b.w/2)-(e.x+e.w/2),(b.y+b.h/2)-(e.y+e.h/2));
+          if(dist<60){e.hp-=2;score+=5*wave;if(e.hp<=0){score+=10*wave;return false;}}
+          return true;
+        });
+      }
+      return b.y>-20&&b.x>-20&&b.x<W+20&&!hit;
     });
+
     if(!enemies.length){wave++;spawnWave();toast('🌊 Wave '+wave+'! Enemies faster...','info');}
     shCtx.fillStyle='#e2e8f0';shCtx.font='13px monospace';shCtx.textAlign='left';
     shCtx.fillText('Score: '+score,8,18);
     shCtx.textAlign='right';shCtx.fillText('❤️'.repeat(lives),W-8,18);
+    shCtx.textAlign='left';shCtx.fillText('⚡ '+activeWeapon.toUpperCase(),8,H-8);
     const shs=document.getElementById('sh-score');if(shs)shs.textContent=score;
     const shl=document.getElementById('sh-lives');if(shl)shl.textContent='❤️'.repeat(lives);
     const shw=document.getElementById('sh-wave');if(shw)shw.textContent=wave;
@@ -2399,8 +2592,6 @@ function startShooter(){
   enemies=[];bullets=[];score=0;lives=3;wave=1;frame=0;
   spawnWave();shLoop=setInterval(tick,1000/60);
 }
-document.addEventListener('keydown',e=>{shK[e.key]=true;if(e.key===' '&&document.activeElement.tagName!=='INPUT')e.preventDefault();});
-document.addEventListener('keyup',e=>{shK[e.key]=false;});
 
 // ============================================================
 // SNAKE
@@ -2795,35 +2986,56 @@ function makeGuess(){
 async function buildLeaderboard() {
   const tbody = document.getElementById('lb-body');
   if (!tbody) return;
-  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center">Loading leaderboard...</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:20px;">Loading...</td></tr>';
   try {
     const res = await fetch(`${API_URL}/api/leaderboard`);
     if (!res.ok) throw new Error('Network error');
     const players = await res.json();
+
+    // Inject current local player if not in list
+    const myId = TG_USER_ID ? String(TG_USER_ID) : (S.walletAddress || '');
+    const myShortId = myId ? ('Web_' + myId.slice(-6)) : '';
+    const inList = players.some(p => 
+      String(p.user_id) === myId || 
+      (p.username && p.username === myShortId)
+    );
+    if (!inList && S.balance > 0 && myId) {
+      players.push({
+        user_id: myId,
+        username: myShortId,
+        total_mined: S.balance,
+        _local: true
+      });
+      // Sort by balance descending
+      players.sort((a,b) => parseFloat(b.total_mined||0) - parseFloat(a.total_mined||0));
+    }
+
     if (!players.length) {
-      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center">No players yet – be the first!</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:20px;">No players yet!</td></tr>';
       return;
     }
     tbody.innerHTML = '';
     players.slice(0, 10).forEach((p, idx) => {
       const rank = idx + 1;
       const rankClass = rank === 1 ? 'gold' : rank === 2 ? 'silver' : rank === 3 ? 'bronze' : '';
-      const medal = rank <= 3 ? ['🥇', '🥈', '🥉'][rank - 1] : `#${rank}`;
-      const avatar = p.username ? p.username.charAt(0).toUpperCase() : '👤';
+      const medal = rank <= 3 ? ['🥇','🥈','🥉'][rank-1] : `#${rank}`;
+      const name = p.username || `User_${String(p.user_id).slice(-6)}`;
+      const avatar = name.charAt(0).toUpperCase();
       const earned = parseFloat(p.total_mined || 0).toFixed(2);
+      const score = Math.floor(parseFloat(p.total_mined || 0) * 1000);
+      const isMe = p._local ? ' style="background:rgba(245,200,66,.08)"' : '';
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td><div class="lb-rank ${rankClass}">${medal}</div></td>
-        <td><div class="lb-name"><div class="lb-avatar">${avatar}</div>${p.username || `User_${p.user_id}`}</div></td>
-        <td style="color:var(--text2);font-size:.82rem">⛏️ Mining</td>
-        <td><div class="lb-score">${Math.floor(p.total_mined * 1000)}</div></td>
-        <td><div class="lb-earned">+${earned} $F</div></td>
+        <td${isMe}><div class="lb-rank ${rankClass}">${medal}</div></td>
+        <td${isMe}><div class="lb-name"><div class="lb-avatar">${avatar}</div>${name}${p._local?' 👤':''}</div></td>
+        <td${isMe} style="color:var(--text2);font-size:.82rem">⛏️ Mining</td>
+        <td${isMe}><div class="lb-score">${score}</div></td>
+        <td${isMe}><div class="lb-earned">+${earned} $F</div></td>
       `;
       tbody.appendChild(tr);
     });
   } catch (err) {
-    console.error('Leaderboard fetch failed:', err);
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center">⚠️ Could not load leaderboard</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:20px;">⚠️ Could not load leaderboard</td></tr>';
   }
 }
 
@@ -2855,10 +3067,10 @@ function switchTab(tab,btn){
   if(tab==='scramble')loadScramble();
   if(tab==='minesweeper')initMinesweeper();
   if(tab==='numguess')resetGuess();
-  if(tab==='breakout') { 
-  const cv = document.getElementById('breakout-canvas');
-  if(cv){ const c=cv.getContext('2d'); c.fillStyle='#000'; c.fillRect(0,0,cv.width,cv.height); c.fillStyle='#f5c842'; c.font='bold 16px Orbitron,monospace'; c.textAlign='center'; c.fillText('Press START to play',cv.width/2,cv.height/2); }
-}
+ if(tab==='breakout') { 
+    const cv = document.getElementById('breakout-canvas');
+    if(cv){ const c=cv.getContext('2d'); c.fillStyle='#000'; c.fillRect(0,0,cv.width,cv.height); c.fillStyle='#f5c842'; c.font='bold 16px Orbitron,monospace'; c.textAlign='center'; c.fillText('Press START to play',cv.width/2,cv.height/2); }
+  }
   if(tab==='simon') { 
   siSequence=[]; 
   siActive=false; 
@@ -2992,6 +3204,8 @@ function init(){
     },300);
   }
 }
+  // Refresh leaderboard every 30 seconds
+setInterval(buildLeaderboard, 30000);
 init();
 </script>
 <div id="wc-overlay" style="display:none;position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.9);align-items:center;justify-content:center;backdrop-filter:blur(8px);">
@@ -3129,11 +3343,24 @@ window.addEventListener('keydown', function(e) {
     // ----- 4. Space Shooter: weapon UI + stage-based difficulty -----
     const WEAPONS = ['SINGLE','DOUBLE','SPREAD','LASER'];
     window.cycleWeapon = function() {
-        const maxW = Math.min(getStage('shooter') - 1, 3);
-        S.shWeapon = (S.shWeapon + 1) % (maxW + 1);
-        const wd = document.getElementById('sh-weapon'); if (wd) wd.textContent = WEAPONS[S.shWeapon];
-        toast(`🔫 Weapon: ${WEAPONS[S.shWeapon]}`, 'info');
-    };
+  const owned = ['single'];
+  if(S.weapons.double) owned.push('double');
+  if(S.weapons.spread) owned.push('spread');
+  if(S.weapons.laser) owned.push('laser');
+  if(S.weapons.plasma) owned.push('plasma');
+  if(owned.length <= 1) {
+    toast('Buy weapons in the Shop to unlock more!', 'info');
+    return;
+  }
+  const current = document.getElementById('sh-weapon')?.textContent?.toLowerCase() || 'single';
+  const idx = owned.indexOf(current);
+  const next = owned[(idx + 1) % owned.length];
+  // Store selection for next startShooter call
+  S._selectedWeapon = next;
+  const wd = document.getElementById('sh-weapon');
+  if(wd) wd.textContent = next.toUpperCase();
+  toast(`🔫 Weapon: ${next.toUpperCase()}`, 'info');
+};
     // Inject weapon UI
     const injectWeaponUI = function() {
         const topbar = document.querySelector('#tab-shooter .game-topbar-stats');
