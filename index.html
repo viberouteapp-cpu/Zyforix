@@ -3888,5 +3888,262 @@ function flipCardGame() {
     console.log('Shooter keyboard fix installed');
 })();
 </script>
+  <script>
+// ============================================================
+// FIX: Shooter keyboard controls (global shK)
+// ============================================================
+// Ensure global shK exists
+if (typeof window.shK === 'undefined') window.shK = {};
+
+// Override startShooter with a version that uses window.shK
+window.startShooter = function() {
+    // Store active game flag for tab switching
+    window._activeGame = 'shooter';
+    const cv = document.getElementById('shooter-canvas');
+    if (!cv) return;
+    const ctx = cv.getContext('2d');
+    const W = cv.width, H = cv.height;
+    const diff = (typeof getDiffMult === 'function') ? getDiffMult() : 1;
+    
+    let player = { x: W/2 - 18, y: H - 46, w: 36, h: 22, speed: 4.5 + diff };
+    let bullets = [], enemies = [], score = 0, lives = 3, wave = 1, frame = 0, lastFire = 0;
+    
+    // Weapon selection (from S.weapons if available)
+    let activeWeapon = 'single';
+    if (typeof S !== 'undefined' && S.weapons) {
+        if (S._selectedWeapon && S.weapons[S._selectedWeapon]) activeWeapon = S._selectedWeapon;
+        else if (S.weapons.plasma) activeWeapon = 'plasma';
+        else if (S.weapons.laser) activeWeapon = 'laser';
+        else if (S.weapons.spread) activeWeapon = 'spread';
+        else if (S.weapons.double) activeWeapon = 'double';
+    }
+    const weaponDisplay = document.getElementById('sh-weapon');
+    if (weaponDisplay) weaponDisplay.textContent = activeWeapon.toUpperCase();
+    
+    function spawnWave() {
+        const cols = Math.min(6 + wave, 10), rows = Math.min(2 + Math.floor(wave/2), 5);
+        for(let r = 0; r < rows; r++) {
+            for(let c = 0; c < cols; c++) {
+                enemies.push({
+                    x: 50 + c * (W-100)/cols, y: 28 + r * 34, w: 22, h: 16,
+                    hp: 1 + Math.floor(wave/4), maxHp: 1 + Math.floor(wave/4),
+                    speed: 0.35 + wave * 0.12, dir: 1,
+                    icon: ['👾','🛸','💀','🔺','☠️'][Math.min(Math.floor((r+wave)/2),4)]
+                });
+            }
+        }
+    }
+    
+    function fireBullets() {
+        const cx = player.x + player.w/2;
+        const by = player.y;
+        const spd = 8 + diff * 0.4;
+        switch(activeWeapon) {
+            case 'double':
+                bullets.push({x:cx-8,y:by,w:4,h:10,speed:spd});
+                bullets.push({x:cx+4,y:by,w:4,h:10,speed:spd});
+                break;
+            case 'spread':
+                bullets.push({x:cx-2,y:by,w:4,h:10,speed:spd});
+                bullets.push({x:cx-14,y:by,w:4,h:10,speed:spd*0.9, vx:-1.5});
+                bullets.push({x:cx+10,y:by,w:4,h:10,speed:spd*0.9, vx:1.5});
+                break;
+            case 'laser':
+                bullets.push({x:cx-3,y:0,w:6,h:by,speed:0, laser:true, life:6});
+                break;
+            case 'plasma':
+                bullets.push({x:cx-8,y:by,w:16,h:16,speed:spd*0.6, plasma:true});
+                break;
+            default: // single
+                bullets.push({x:cx-2,y:by,w:4,h:10,speed:spd});
+        }
+    }
+    
+    function tick() {
+        frame++;
+        ctx.fillStyle = 'rgba(0,0,0,.82)';
+        ctx.fillRect(0, 0, W, H);
+        if (frame % 4 === 0) {
+            ctx.fillStyle = 'rgba(255,255,255,.4)';
+            ctx.fillRect(Math.random()*W, Math.random()*H, 1, 1);
+        }
+        
+        // Use global shK (window.shK)
+        if (window.shK['ArrowLeft'] && player.x > 0) player.x -= player.speed;
+        if (window.shK['ArrowRight'] && player.x < W - player.w) player.x += player.speed;
+        if (window.shK[' '] && Date.now() - lastFire > (activeWeapon === 'laser' ? 400 : 180)) {
+            fireBullets();
+            lastFire = Date.now();
+        }
+        
+        ctx.font = '34px serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🚀', player.x + player.w/2, player.y + player.h);
+        
+        let wallHit = false;
+        enemies.forEach(e => { e.x += e.speed * e.dir; if (e.x > W-42 || e.x < 8) wallHit = true; });
+        if (wallHit) {
+            enemies.forEach(e => { e.dir *= -1; e.y += 12; });
+            if (enemies.some(e => e.y > H-70)) {
+                lives--;
+                if (lives <= 0) { endShooter(score, wave); return; }
+                enemies = [];
+                spawnWave();
+            }
+        }
+        
+        enemies.forEach(e => { ctx.font = '20px serif'; ctx.fillText(e.icon, e.x + e.w/2, e.y + e.h); });
+        
+        bullets = bullets.filter(b => {
+            if (b.laser) {
+                b.life--;
+                ctx.strokeStyle = '#ff4466';
+                ctx.lineWidth = b.w;
+                ctx.beginPath();
+                ctx.moveTo(b.x + b.w/2, 0);
+                ctx.lineTo(b.x + b.w/2, H);
+                ctx.stroke();
+                ctx.lineWidth = 1;
+                enemies = enemies.filter(e => {
+                    if (Math.abs((b.x + b.w/2) - (e.x + e.w/2)) < e.w) {
+                        e.hp -= 2;
+                        score += 5 * wave;
+                        if (e.hp <= 0) { score += 10 * wave; return false; }
+                    }
+                    return true;
+                });
+                return b.life > 0;
+            }
+            if (b.plasma) {
+                ctx.fillStyle = 'rgba(180,79,255,.8)';
+                ctx.beginPath();
+                ctx.arc(b.x + b.w/2, b.y, b.w/2, 0, Math.PI*2);
+                ctx.fill();
+            } else {
+                ctx.fillStyle = (activeWeapon === 'spread') ? '#00ff9d' : (activeWeapon === 'double') ? '#00e5ff' : '#f5c842';
+                ctx.fillRect(b.x, b.y, b.w, b.h);
+            }
+            b.y -= b.speed;
+            if (b.vx) b.x += b.vx;
+            let hit = false;
+            enemies = enemies.filter(e => {
+                if (b.x < e.x + e.w && b.x + b.w > e.x && b.y < e.y + e.h && b.y + b.h > e.y) {
+                    const dmg = b.plasma ? 3 : 1;
+                    e.hp -= dmg;
+                    score += 5 * wave;
+                    if (e.hp <= 0) { score += 10 * wave; hit = true; return false; }
+                    if (!b.plasma) hit = true;
+                }
+                return true;
+            });
+            if (b.plasma && hit) {
+                enemies = enemies.filter(e => {
+                    const dist = Math.hypot((b.x + b.w/2) - (e.x + e.w/2), (b.y + b.h/2) - (e.y + e.h/2));
+                    if (dist < 60) { e.hp -= 2; score += 5 * wave; if (e.hp <= 0) { score += 10 * wave; return false; } }
+                    return true;
+                });
+            }
+            return b.y > -20 && b.x > -20 && b.x < W+20 && !hit;
+        });
+        
+        if (!enemies.length) { wave++; spawnWave(); if (window.toast) window.toast('🌊 Wave ' + wave + '!', 'info'); }
+        
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '13px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('Score: ' + score, 8, 18);
+        ctx.textAlign = 'right';
+        ctx.fillText('❤️'.repeat(lives), W-8, 18);
+        ctx.textAlign = 'left';
+        ctx.fillText('⚡ ' + activeWeapon.toUpperCase(), 8, H-8);
+        
+        const shScore = document.getElementById('sh-score');
+        if (shScore) shScore.textContent = score;
+        const shLives = document.getElementById('sh-lives');
+        if (shLives) shLives.textContent = '❤️'.repeat(lives);
+        const shWave = document.getElementById('sh-wave');
+        if (shWave) shWave.textContent = wave;
+    }
+    
+    function endShooter(sc, wv) {
+        if (window.shLoop) clearInterval(window.shLoop);
+        window._activeGame = null;
+        ctx.fillStyle = 'rgba(0,0,0,.8)';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#f5c842';
+        ctx.font = 'bold 22px Orbitron,monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('GAME OVER', W/2, H/2-18);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '14px monospace';
+        ctx.fillText('Score: ' + sc + ' | Wave: ' + wv, W/2, H/2+12);
+        const r = (sc * 0.0001 * (wv * 0.5 + 0.5)).toFixed(4);
+        if (window.earn) window.earn(parseFloat(r), '🎯 Shooter Wave ' + wv, sc/10);
+        if (window.toast) window.toast('🎯 Game over! Score:' + sc + ' → +' + r + ' $FORGE', 'success');
+    }
+    
+    if (window.shLoop) clearInterval(window.shLoop);
+    enemies = [];
+    bullets = [];
+    score = 0;
+    lives = 3;
+    wave = 1;
+    frame = 0;
+    spawnWave();
+    window.shLoop = setInterval(tick, 1000/60);
+};
+
+// ============================================================
+// FIX: Expand shop grid – make it scrollable and ensure all items visible
+// ============================================================
+(function() {
+    const style = document.createElement('style');
+    style.textContent = `
+        .shop-grid {
+            max-height: 420px;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+        .shop-grid::-webkit-scrollbar {
+            width: 4px;
+        }
+        .shop-grid::-webkit-scrollbar-track {
+            background: var(--surface2);
+        }
+        .shop-grid::-webkit-scrollbar-thumb {
+            background: var(--cyan2);
+        }
+        #tab-shop .game-body {
+            overflow-y: auto;
+            max-height: 500px;
+        }
+        .upgrade-grid {
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+    `;
+    document.head.appendChild(style);
+})();
+
+// ============================================================
+// Ensure global key listeners update window.shK (not local)
+// ============================================================
+document.addEventListener('keydown', function(e) {
+    const key = e.key;
+    if (key === 'ArrowLeft' || key === 'ArrowRight' || key === ' ' || key === 'Space') {
+        window.shK[key === ' ' ? ' ' : key] = true;
+        if (document.activeElement && document.activeElement.tagName !== 'INPUT') e.preventDefault();
+    }
+});
+document.addEventListener('keyup', function(e) {
+    const key = e.key;
+    if (key === 'ArrowLeft' || key === 'ArrowRight' || key === ' ' || key === 'Space') {
+        window.shK[key === ' ' ? ' ' : key] = false;
+        if (document.activeElement && document.activeElement.tagName !== 'INPUT') e.preventDefault();
+    }
+});
+
+console.log('Shooter controls fixed & shop grid expanded');
+</script>
 </body>
 </html>
