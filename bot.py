@@ -81,6 +81,27 @@ SHOP_ITEMS = {
     "mystery":    0.02,
 }
 
+# ──────────────────────────────────────────────────────────────
+# NEW SHOP ITEMS
+# ──────────────────────────────────────────────────────────────
+NEW_SHOP_ITEMS = {
+    "extralife":   0.06,
+    "timewarp":    0.05,
+    "earnpass":    1.00,
+    "snakeslow":   0.30,
+    "paddleboost": 0.40,
+    "padwide":     0.35,
+    "mempeek":     0.80,
+    "mathhint":    0.50,
+    "simonslow":   0.40,
+    "loadeddice":  0.60,
+}
+ALL_SHOP_ITEMS = {**SHOP_ITEMS, **NEW_SHOP_ITEMS}
+
+# Weapon unlock prices and names
+WEAPON_COSTS = {1: 0.5, 2: 1.2, 3: 2.5, 4: 5.0}
+WEAPON_NAMES = {0: "Single", 1: "Double", 2: "Spread", 3: "Laser", 4: "Plasma"}
+
 PREMIUM_ITEMS = {
     "starter": {
         "name":               "Forge Starter Pack",
@@ -176,8 +197,13 @@ def init_db():
                     referred_by BIGINT,
                     last_claim TIMESTAMP,
                     streak INTEGER DEFAULT 0,
+                    weapons_owned INTEGER DEFAULT 1,
                     created_at TIMESTAMP DEFAULT NOW()
                 )
+            """)
+            # Add weapons_owned column if it doesn't exist (for existing DBs)
+            cur.execute("""
+                ALTER TABLE users ADD COLUMN IF NOT EXISTS weapons_owned INTEGER DEFAULT 1
             """)
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS user_upgrades (
@@ -193,9 +219,36 @@ def init_db():
                     autominer INTEGER DEFAULT 0,
                     shield INTEGER DEFAULT 0,
                     xp_boost_until TIMESTAMP,
-                    multiplier_actions_left INTEGER DEFAULT 0
+                    multiplier_actions_left INTEGER DEFAULT 0,
+                    extralife INTEGER DEFAULT 0,
+                    timewarp INTEGER DEFAULT 0,
+                    earn_pass_until TIMESTAMP,
+                    snakeslow INTEGER DEFAULT 0,
+                    paddleboost INTEGER DEFAULT 0,
+                    padwide INTEGER DEFAULT 0,
+                    mempeek INTEGER DEFAULT 0,
+                    mathhint INTEGER DEFAULT 0,
+                    simonslow INTEGER DEFAULT 0,
+                    loadeddice INTEGER DEFAULT 0
                 )
             """)
+            # Add new columns to user_shop if they don't exist (for existing DBs)
+            new_shop_cols = [
+                ("extralife",   "INTEGER DEFAULT 0"),
+                ("timewarp",    "INTEGER DEFAULT 0"),
+                ("earn_pass_until", "TIMESTAMP"),
+                ("snakeslow",   "INTEGER DEFAULT 0"),
+                ("paddleboost", "INTEGER DEFAULT 0"),
+                ("padwide",     "INTEGER DEFAULT 0"),
+                ("mempeek",     "INTEGER DEFAULT 0"),
+                ("mathhint",    "INTEGER DEFAULT 0"),
+                ("simonslow",   "INTEGER DEFAULT 0"),
+                ("loadeddice",  "INTEGER DEFAULT 0"),
+            ]
+            for col, col_type in new_shop_cols:
+                cur.execute(f"""
+                    ALTER TABLE user_shop ADD COLUMN IF NOT EXISTS {col} {col_type}
+                """)
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS airdrop_cooldowns (
                     user_id BIGINT,
@@ -220,7 +273,6 @@ def init_db():
                     reward_earned DOUBLE PRECISION DEFAULT 0
                 )
             """)
-            # FIX: reward_claims table was missing — caused /api/stats to crash
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS reward_claims (
                     id SERIAL PRIMARY KEY,
@@ -262,12 +314,23 @@ def get_upgrades(user_id):
 def get_shop(user_id):
     with get_db_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT * FROM user_shop WHERE user_id = %s", (user_id,))
+            cur.execute("""
+                SELECT autominer, shield, xp_boost_until, multiplier_actions_left,
+                       extralife, timewarp, earn_pass_until, snakeslow, paddleboost,
+                       padwide, mempeek, mathhint, simonslow, loadeddice
+                FROM user_shop WHERE user_id = %s
+            """, (user_id,))
             row = cur.fetchone()
-            return dict(row) if row else {
-                "autominer": 0, "shield": 0,
-                "xp_boost_until": None, "multiplier_actions_left": 0,
-            }
+            if row:
+                return dict(row)
+            else:
+                return {
+                    "autominer": 0, "shield": 0, "xp_boost_until": None,
+                    "multiplier_actions_left": 0, "extralife": 0, "timewarp": 0,
+                    "earn_pass_until": None, "snakeslow": 0, "paddleboost": 0,
+                    "padwide": 0, "mempeek": 0, "mathhint": 0, "simonslow": 0,
+                    "loadeddice": 0,
+                }
 
 
 def update_balance(user_id, delta, reason):
@@ -473,6 +536,52 @@ def web_earn(web_id: str, amount: float, game: str, xp: int = 10) -> dict:
             return {"balance": float(row["balance"]), "xp": new_xp, "level": new_level}
 
 
+def _apply_shop_item(cur, uid, item):
+    """Shared helper: apply a shop item effect to user_shop/users rows."""
+    if item == "autominer":
+        cur.execute("UPDATE user_shop SET autominer = autominer + 1 WHERE user_id = %s", (uid,))
+    elif item == "shield":
+        cur.execute("UPDATE user_shop SET shield = shield + 1 WHERE user_id = %s", (uid,))
+    elif item == "energy":
+        cur.execute("UPDATE users SET energy = %s WHERE user_id = %s", (ENERGY_CAP, uid))
+    elif item == "xpboost":
+        until = datetime.utcnow() + timedelta(minutes=30)
+        cur.execute("UPDATE user_shop SET xp_boost_until = %s WHERE user_id = %s", (until, uid))
+    elif item == "multiplier":
+        cur.execute(
+            "UPDATE user_shop SET multiplier_actions_left = multiplier_actions_left + 50 WHERE user_id = %s",
+            (uid,),
+        )
+    elif item == "extralife":
+        cur.execute("UPDATE user_shop SET extralife = extralife + 3 WHERE user_id = %s", (uid,))
+    elif item == "timewarp":
+        cur.execute("UPDATE user_shop SET timewarp = timewarp + 10 WHERE user_id = %s", (uid,))
+    elif item == "earnpass":
+        until = datetime.utcnow() + timedelta(hours=1)
+        cur.execute("UPDATE user_shop SET earn_pass_until = %s WHERE user_id = %s", (until, uid))
+    elif item == "snakeslow":
+        cur.execute("UPDATE user_shop SET snakeslow = LEAST(snakeslow + 1, 5) WHERE user_id = %s", (uid,))
+    elif item == "paddleboost":
+        cur.execute("UPDATE user_shop SET paddleboost = LEAST(paddleboost + 1, 3) WHERE user_id = %s", (uid,))
+    elif item == "padwide":
+        cur.execute("UPDATE user_shop SET padwide = LEAST(padwide + 1, 4) WHERE user_id = %s", (uid,))
+    elif item == "mempeek":
+        cur.execute("UPDATE user_shop SET mempeek = mempeek + 10 WHERE user_id = %s", (uid,))
+    elif item == "mathhint":
+        cur.execute("UPDATE user_shop SET mathhint = mathhint + 20 WHERE user_id = %s", (uid,))
+    elif item == "simonslow":
+        cur.execute("UPDATE user_shop SET simonslow = simonslow + 15 WHERE user_id = %s", (uid,))
+    elif item == "loadeddice":
+        cur.execute("UPDATE user_shop SET loadeddice = loadeddice + 20 WHERE user_id = %s", (uid,))
+    elif item.startswith("upgrade_"):
+        utype = item.replace("upgrade_", "")
+        if utype in ("pickaxe", "drill", "laser"):
+            cur.execute(
+                f"UPDATE user_upgrades SET {utype} = {utype} + 1 WHERE user_id = %s",
+                (uid,),
+            )
+
+
 def web_spend(web_id: str, amount: float, reason: str, item: str = "") -> float:
     user = web_get_or_create(web_id)
     uid  = user["user_id"]
@@ -486,29 +595,7 @@ def web_spend(web_id: str, amount: float, reason: str, item: str = "") -> float:
             if not row:
                 raise ValueError("Insufficient balance")
             new_bal = float(row["balance"])
-
-            if item == "autominer":
-                cur.execute("UPDATE user_shop SET autominer = autominer + 1 WHERE user_id = %s", (uid,))
-            elif item == "shield":
-                cur.execute("UPDATE user_shop SET shield = shield + 1 WHERE user_id = %s", (uid,))
-            elif item == "energy":
-                cur.execute("UPDATE users SET energy = %s WHERE user_id = %s", (ENERGY_CAP, uid))
-            elif item == "xpboost":
-                until = datetime.utcnow() + timedelta(minutes=30)
-                cur.execute("UPDATE user_shop SET xp_boost_until = %s WHERE user_id = %s", (until, uid))
-            elif item == "multiplier":
-                cur.execute(
-                    "UPDATE user_shop SET multiplier_actions_left = multiplier_actions_left + 50 WHERE user_id = %s",
-                    (uid,),
-                )
-            elif item.startswith("upgrade_"):
-                utype = item.replace("upgrade_", "")
-                if utype in ("pickaxe", "drill", "laser"):
-                    cur.execute(
-                        f"UPDATE user_upgrades SET {utype} = {utype} + 1 WHERE user_id = %s",
-                        (uid,),
-                    )
-
+            _apply_shop_item(cur, uid, item)
             cur.execute(
                 "INSERT INTO game_stats (user_id, game, score, earned) VALUES (%s, %s, 0, %s)",
                 (uid, reason, -amount),
@@ -525,6 +612,9 @@ def web_full_state(web_id: str) -> dict:
             cur.execute(
                 """SELECT u.*,
                           s.autominer, s.shield, s.xp_boost_until, s.multiplier_actions_left,
+                          s.extralife, s.timewarp, s.earn_pass_until,
+                          s.snakeslow, s.paddleboost, s.padwide,
+                          s.mempeek, s.mathhint, s.simonslow, s.loadeddice,
                           ug.pickaxe, ug.drill, ug.laser
                    FROM users u
                    LEFT JOIN user_shop     s  ON s.user_id  = u.user_id
@@ -533,6 +623,8 @@ def web_full_state(web_id: str) -> dict:
                 (uid,),
             )
             row = dict(cur.fetchone())
+    wmask        = row.get("weapons_owned", 1) or 1
+    weapons_list = [(wmask >> i) & 1 for i in range(5)]
     return {
         "user_id":        row["user_id"],
         "balance":        float(row["balance"] or 0),
@@ -541,6 +633,7 @@ def web_full_state(web_id: str) -> dict:
         "level":          int(row["level"] or 1),
         "energy":         float(row["energy"] or 100),
         "wallet_address": row.get("wallet_address"),
+        "weapons_owned":  weapons_list,
         "upgrades": {
             "pickaxe": int(row.get("pickaxe") or 0),
             "drill":   int(row.get("drill")   or 0),
@@ -551,6 +644,16 @@ def web_full_state(web_id: str) -> dict:
             "shield":                  int(row.get("shield")    or 0),
             "multiplier_actions_left": int(row.get("multiplier_actions_left") or 0),
             "xp_boost_until":          row["xp_boost_until"].isoformat() if row.get("xp_boost_until") else None,
+            "extralife":               int(row.get("extralife")   or 0),
+            "timewarp":                int(row.get("timewarp")    or 0),
+            "earn_pass_until":         row["earn_pass_until"].isoformat() if row.get("earn_pass_until") else None,
+            "snakeslow":               int(row.get("snakeslow")   or 0),
+            "paddleboost":             int(row.get("paddleboost") or 0),
+            "padwide":                 int(row.get("padwide")     or 0),
+            "mempeek":                 int(row.get("mempeek")     or 0),
+            "mathhint":                int(row.get("mathhint")    or 0),
+            "simonslow":               int(row.get("simonslow")   or 0),
+            "loadeddice":              int(row.get("loadeddice")  or 0),
         },
     }
 
@@ -625,6 +728,8 @@ class APIHandler(BaseHTTPRequestHandler):
                 u    = dict(user)
                 ups  = get_upgrades(u["user_id"])
                 shop = get_shop(u["user_id"])
+                wmask        = u.get("weapons_owned", 1) or 1
+                weapons_list = [(wmask >> i) & 1 for i in range(5)]
                 send_json(self, {
                     "user_id":        u["user_id"],
                     "username":       u["username"],
@@ -637,12 +742,23 @@ class APIHandler(BaseHTTPRequestHandler):
                     "session_active": u["session_active"],
                     "referral_code":  u["referral_code"],
                     "streak":         u["streak"],
+                    "weapons_owned":  weapons_list,
                     "upgrades": {k: v for k, v in ups.items() if k != "user_id"},
                     "shop": {
                         "autominer":               shop["autominer"],
                         "shield":                  shop["shield"],
                         "multiplier_actions_left": shop["multiplier_actions_left"],
                         "xp_boost_until":          shop["xp_boost_until"].isoformat() if shop["xp_boost_until"] else None,
+                        "extralife":               shop.get("extralife", 0),
+                        "timewarp":                shop.get("timewarp", 0),
+                        "earn_pass_until":         shop["earn_pass_until"].isoformat() if shop.get("earn_pass_until") else None,
+                        "snakeslow":               shop.get("snakeslow", 0),
+                        "paddleboost":             shop.get("paddleboost", 0),
+                        "padwide":                 shop.get("padwide", 0),
+                        "mempeek":                 shop.get("mempeek", 0),
+                        "mathhint":                shop.get("mathhint", 0),
+                        "simonslow":               shop.get("simonslow", 0),
+                        "loadeddice":              shop.get("loadeddice", 0),
                     },
                 })
             except Exception as e:
@@ -676,14 +792,11 @@ class APIHandler(BaseHTTPRequestHandler):
                         cur.execute("SELECT COALESCE(SUM(total_mined), 0) as total_earned FROM users")
                         total_earned = float(cur.fetchone()["total_earned"])
 
-                        # FIX: reward_claims table now exists (created in init_db)
                         cur.execute("SELECT COALESCE(SUM(amount), 0) as total_withdrawn FROM reward_claims")
                         total_withdrawn = float(cur.fetchone()["total_withdrawn"])
 
                         cur.execute("SELECT COUNT(DISTINCT game) as game_modes FROM game_stats")
                         raw_modes = cur.fetchone()["game_modes"] or 0
-
-                        # FIX: always show at least 14 (actual game count)
                         game_modes = max(int(raw_modes), 14)
 
                 send_json(self, {
@@ -826,27 +939,7 @@ class APIHandler(BaseHTTPRequestHandler):
                 new_bal = deduct_balance(user_id, amount)
                 with get_db_connection() as conn:
                     with conn.cursor() as cur:
-                        if item == "autominer":
-                            cur.execute("UPDATE user_shop SET autominer = autominer + 1 WHERE user_id = %s", (user_id,))
-                        elif item == "shield":
-                            cur.execute("UPDATE user_shop SET shield = shield + 1 WHERE user_id = %s", (user_id,))
-                        elif item == "energy":
-                            cur.execute("UPDATE users SET energy = %s WHERE user_id = %s", (ENERGY_CAP, user_id))
-                        elif item == "xpboost":
-                            until = datetime.utcnow() + timedelta(minutes=30)
-                            cur.execute("UPDATE user_shop SET xp_boost_until = %s WHERE user_id = %s", (until, user_id))
-                        elif item == "multiplier":
-                            cur.execute(
-                                "UPDATE user_shop SET multiplier_actions_left = multiplier_actions_left + 50 WHERE user_id = %s",
-                                (user_id,),
-                            )
-                        elif item.startswith("upgrade_"):
-                            utype = item.replace("upgrade_", "")
-                            if utype in ("pickaxe", "drill", "laser"):
-                                cur.execute(
-                                    f"UPDATE user_upgrades SET {utype} = {utype} + 1 WHERE user_id = %s",
-                                    (user_id,),
-                                )
+                        _apply_shop_item(cur, user_id, item)
                         conn.commit()
                 send_json(self, {"ok": True, "balance": new_bal})
             except ValueError as e:
@@ -875,6 +968,47 @@ class APIHandler(BaseHTTPRequestHandler):
                 send_json(self, {"error": str(e)}, 402)
             except Exception as e:
                 logger.error(f"web-spend error: {e}")
+                send_json(self, {"error": str(e)}, 500)
+
+        # ── Unlock weapon ──────────────────────────────────────
+        elif path == "/api/unlock-weapon":
+            try:
+                body       = read_body(self)
+                user_id    = body.get("user_id")
+                web_id     = extract_web_id(body)
+                if user_id is None and web_id is None:
+                    send_json(self, {"error": "Missing user_id or wallet_address/web_uuid"}, 400)
+                    return
+                weapon_idx = int(body["weapon_idx"])
+                if weapon_idx not in WEAPON_COSTS:
+                    send_json(self, {"error": "Invalid weapon index"}, 400)
+                    return
+                cost = WEAPON_COSTS[weapon_idx]
+
+                if user_id is not None:
+                    new_bal = deduct_balance(int(user_id), cost)
+                    uid     = int(user_id)
+                else:
+                    new_bal = web_spend(web_id, cost, "weapon_unlock", f"weapon_{weapon_idx}")
+                    uid     = web_user_id(web_id)
+
+                with get_db_connection() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            "UPDATE users SET weapons_owned = weapons_owned | %s WHERE user_id = %s",
+                            (1 << weapon_idx, uid),
+                        )
+                        conn.commit()
+
+                send_json(self, {
+                    "ok":     True,
+                    "balance": new_bal,
+                    "weapon": WEAPON_NAMES[weapon_idx],
+                })
+            except ValueError as e:
+                send_json(self, {"error": str(e)}, 400)
+            except Exception as e:
+                logger.error(f"unlock-weapon error: {e}")
                 send_json(self, {"error": str(e)}, 500)
 
         # ── Sign withdrawal ────────────────────────────────────
@@ -910,7 +1044,6 @@ class APIHandler(BaseHTTPRequestHandler):
                     send_json(self, {"error": "SIGNING_PRIVATE_KEY not set"}, 503)
                     return
 
-                # Deduct balance, with client_balance fallback for legacy balances
                 if user_id not in ("web_user", "", None):
                     try:
                         with get_db_connection() as conn:
@@ -942,7 +1075,6 @@ class APIHandler(BaseHTTPRequestHandler):
                                 uid        = row["user_id"]
                                 db_balance = float(row["balance"])
 
-                                # Seed DB from client balance if behind (legacy local-only earnings)
                                 if db_balance < amount and client_balance >= amount:
                                     logger.info(f"Seeding legacy balance {client_balance} for user {uid}")
                                     cur.execute(
@@ -969,7 +1101,6 @@ class APIHandler(BaseHTTPRequestHandler):
                         send_json(self, {"error": "Balance check failed: " + str(e)}, 500)
                         return
 
-                # Sign: keccak256(abi.encodePacked(address, uint256))
                 wallet_bytes = bytes.fromhex(wallet[2:])
                 amount_bytes = amount_wei_int.to_bytes(32, "big")
                 packed       = wallet_bytes + amount_bytes
@@ -1254,7 +1385,8 @@ def main_keyboard(user):
          InlineKeyboardButton("👥 Referral",      callback_data="referral")],
         [InlineKeyboardButton("🏆 Leaderboard",   callback_data="leaderboard"),
          InlineKeyboardButton("🪂 Airdrop",       callback_data="airdrop")],
-        [InlineKeyboardButton("💸 Withdraw",      callback_data="withdraw")],
+        [InlineKeyboardButton("🔫 Weapons",       callback_data="weapons"),
+         InlineKeyboardButton("💸 Withdraw",      callback_data="withdraw")],
         [InlineKeyboardButton("🌐 Open Web Game", web_app=WebAppInfo(url=WEBAPP_URL))],
     ])
 
@@ -1411,12 +1543,26 @@ async def shop_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
 Balance: `{u['balance']:.6f} FORGE`
 
 Use `/buy <item>`:
-• `autominer` – 0.05 FORGE (auto-mines 1h)
-• `shield`    – 0.03 FORGE (protects streak)
-• `energy`    – 0.01 FORGE (full refill)
-• `xpboost`   – 0.04 FORGE (2x XP 30min)
-• `multiplier`– 0.08 FORGE (1.5x earnings, 50 actions)
-• `mystery`   – 0.02 FORGE (random prize)
+
+*⚙️ Core Items:*
+• `autominer`   – 0.05 FORGE (auto-mines 1h)
+• `shield`      – 0.03 FORGE (protects streak)
+• `energy`      – 0.01 FORGE (full refill)
+• `xpboost`     – 0.04 FORGE (2x XP 30min)
+• `multiplier`  – 0.08 FORGE (1.5x earnings, 50 actions)
+• `mystery`     – 0.02 FORGE (random prize)
+
+*🎮 Game Power-Ups:*
+• `extralife`   – 0.06 FORGE (+3 extra lives)
+• `timewarp`    – 0.05 FORGE (+10 time bonuses)
+• `earnpass`    – 1.00 FORGE (earn pass 1h)
+• `snakeslow`   – 0.30 FORGE (slow snake speed)
+• `paddleboost` – 0.40 FORGE (faster paddle)
+• `padwide`     – 0.35 FORGE (wider paddle)
+• `mempeek`     – 0.80 FORGE (+10 memory peeks)
+• `mathhint`    – 0.50 FORGE (+20 math hints)
+• `simonslow`   – 0.40 FORGE (+15 Simon slow rounds)
+• `loadeddice`  – 0.60 FORGE (+20 loaded dice rolls)
 """
     await safe_reply(update, text, parse_mode="Markdown", reply_markup=back_keyboard())
 
@@ -1426,12 +1572,12 @@ async def buy_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("Usage: /buy <item>")
         return
     item = context.args[0].lower()
-    if item not in SHOP_ITEMS:
+    if item not in ALL_SHOP_ITEMS:
         await update.message.reply_text(
-            "Invalid item. Choose: autominer, shield, energy, xpboost, multiplier, mystery"
+            "Invalid item. Use /shop to see all available items."
         )
         return
-    cost    = SHOP_ITEMS[item]
+    cost    = ALL_SHOP_ITEMS[item]
     user_id = update.effective_user.id
     try:
         deduct_balance(user_id, cost)
@@ -1442,26 +1588,7 @@ async def buy_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     with get_db_connection() as conn:
         with conn.cursor() as cur:
             msg = ""
-            if item == "autominer":
-                cur.execute("UPDATE user_shop SET autominer = autominer + 1 WHERE user_id = %s", (user_id,))
-                msg = "🤖 Auto-miner added!"
-            elif item == "shield":
-                cur.execute("UPDATE user_shop SET shield = shield + 1 WHERE user_id = %s", (user_id,))
-                msg = "🛡️ Streak Shield added!"
-            elif item == "energy":
-                cur.execute("UPDATE users SET energy = %s WHERE user_id = %s", (ENERGY_CAP, user_id))
-                msg = "⚡ Energy refilled to 100!"
-            elif item == "xpboost":
-                until = datetime.utcnow() + timedelta(minutes=30)
-                cur.execute("UPDATE user_shop SET xp_boost_until = %s WHERE user_id = %s", (until, user_id))
-                msg = "🚀 2x XP active for 30 minutes!"
-            elif item == "multiplier":
-                cur.execute(
-                    "UPDATE user_shop SET multiplier_actions_left = multiplier_actions_left + 50 WHERE user_id = %s",
-                    (user_id,),
-                )
-                msg = "💎 1.5x earnings for next 50 actions!"
-            elif item == "mystery":
+            if item == "mystery":
                 roll = random.random()
                 reward = 0
                 if roll < 0.04:
@@ -1479,6 +1606,26 @@ async def buy_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 if reward > 0:
                     update_balance(user_id, reward, "mystery")
                     msg += f" +{reward:.4f} FORGE"
+            else:
+                _apply_shop_item(cur, user_id, item)
+                item_msgs = {
+                    "autominer":   "🤖 Auto-miner added!",
+                    "shield":      "🛡️ Streak Shield added!",
+                    "energy":      "⚡ Energy refilled to 100!",
+                    "xpboost":     "🚀 2x XP active for 30 minutes!",
+                    "multiplier":  "💎 1.5x earnings for next 50 actions!",
+                    "extralife":   "❤️ +3 Extra Lives added!",
+                    "timewarp":    "⏱️ +10 Time Warps added!",
+                    "earnpass":    "🎟️ Earn Pass active for 1 hour!",
+                    "snakeslow":   "🐍 Snake speed reduced!",
+                    "paddleboost": "🏓 Paddle speed boosted!",
+                    "padwide":     "📏 Paddle widened!",
+                    "mempeek":     "👁️ +10 Memory Peeks added!",
+                    "mathhint":    "🧮 +20 Math Hints added!",
+                    "simonslow":   "🎵 +15 Simon Slow rounds added!",
+                    "loadeddice":  "🎲 +20 Loaded Dice rolls added!",
+                }
+                msg = item_msgs.get(item, f"✅ {item} purchased!")
             conn.commit()
     await update.message.reply_text(msg)
 
@@ -1504,7 +1651,6 @@ async def do_airdrop(update: Update, context: ContextTypes.DEFAULT_TYPE, airdrop
     if airdrop_type not in AIRDROP_COSTS:
         await safe_reply(update, "Invalid airdrop. Use spin, wave, tester, champion")
         return
-    # Check cooldown
     with get_db_connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -1515,7 +1661,6 @@ async def do_airdrop(update: Update, context: ContextTypes.DEFAULT_TYPE, airdrop
             if row and (datetime.utcnow() - row["last_claim"]).total_seconds() < 86400:
                 await safe_reply(update, "⏰ This airdrop already claimed today!")
                 return
-    # Tester: one-time only
     if airdrop_type == "tester":
         with get_db_connection() as conn:
             with conn.cursor() as cur:
@@ -1662,6 +1807,68 @@ async def withdraw_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await safe_reply(update, "❌ Withdrawal service temporarily unavailable. Balance restored.")
 
 
+# ======================== WEAPONS =========================
+async def weapons_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_id = update.effective_user.id
+    u = get_user(user_id)
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT weapons_owned FROM users WHERE user_id = %s", (user_id,))
+            wmask = (cur.fetchone()["weapons_owned"] or 1)
+
+    owned = [(wmask >> i) & 1 for i in range(5)]
+
+    text = f"🔫 *Shooter Weapons*\nBalance: `{u['balance']:.4f} $FORGE`\n\n"
+    buttons = []
+    for i in range(5):
+        name = WEAPON_NAMES[i]
+        if i == 0:
+            text += f"✅ {name} — Default (free)\n"
+        else:
+            status = "✅ OWNED" if owned[i] else f"🔒 {WEAPON_COSTS[i]} $FORGE"
+            text += f"{'✅' if owned[i] else '🔒'} {name} — {status}\n"
+            if not owned[i] and u['balance'] >= WEAPON_COSTS[i]:
+                buttons.append([InlineKeyboardButton(
+                    f"Unlock {name} ({WEAPON_COSTS[i]} $F)",
+                    callback_data=f"unlock_weapon_{i}"
+                )])
+    text += "\nUnlock via buttons below or `/buy_weapon <1-4>`"
+    kb = InlineKeyboardMarkup(buttons + [[InlineKeyboardButton("« Menu", callback_data="menu")]])
+    if update.callback_query:
+        await update.callback_query.edit_message_text(text, parse_mode="Markdown", reply_markup=kb)
+    else:
+        await update.message.reply_text(text, parse_mode="Markdown", reply_markup=kb)
+
+
+async def buy_weapon_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not context.args:
+        await update.message.reply_text("Usage: /buy_weapon <1-4>\n1=Double, 2=Spread, 3=Laser, 4=Plasma")
+        return
+    try:
+        idx = int(context.args[0])
+    except ValueError:
+        await update.message.reply_text("Enter a number 1-4")
+        return
+    if idx not in WEAPON_COSTS:
+        await update.message.reply_text("Invalid weapon index (1-4)")
+        return
+    user_id = update.effective_user.id
+    cost = WEAPON_COSTS[idx]
+    try:
+        deduct_balance(user_id, cost)
+    except ValueError:
+        await update.message.reply_text("❌ Insufficient balance")
+        return
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE users SET weapons_owned = weapons_owned | %s WHERE user_id = %s",
+                (1 << idx, user_id),
+            )
+            conn.commit()
+    await update.message.reply_text(f"✅ Unlocked {WEAPON_NAMES[idx]} weapon!")
+
+
 # ======================== MINI-GAMES =========================
 async def game_tap(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
@@ -1797,6 +2004,32 @@ async def callback_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     data    = query.data
     user_id = query.from_user.id
 
+    # Weapon unlock callback
+    if data.startswith("unlock_weapon_"):
+        idx = int(data.split("_")[-1])
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT weapons_owned FROM users WHERE user_id = %s", (user_id,))
+                wmask = cur.fetchone()["weapons_owned"] or 1
+                if (wmask >> idx) & 1:
+                    await query.edit_message_text("Weapon already unlocked!")
+                    return
+        try:
+            deduct_balance(user_id, WEAPON_COSTS[idx])
+        except ValueError:
+            await query.edit_message_text("❌ Insufficient balance")
+            return
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE users SET weapons_owned = weapons_owned | %s WHERE user_id = %s",
+                    (1 << idx, user_id),
+                )
+                conn.commit()
+        await query.answer(f"✅ Unlocked {WEAPON_NAMES[idx]}!", show_alert=True)
+        await weapons_cmd(update, context)
+        return
+
     if data == "menu":
         u    = get_user(user_id)
         text = f"⚒️ *Main Menu*\nBalance: `{u['balance']:.4f} FORGE`"
@@ -1819,6 +2052,8 @@ async def callback_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await leaderboard_cmd(update, context)
     elif data == "airdrop":
         await airdrop_cmd(update, context)
+    elif data == "weapons":
+        await weapons_cmd(update, context)
     elif data == "withdraw":
         await withdraw_cmd(update, context)
     elif data == "game_tap":
@@ -1835,16 +2070,12 @@ async def callback_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 # ======================== MAIN =========================
 def main():
-    # Validate required environment variables at startup
     required = ["BOT_TOKEN", "DATABASE_URL", "SIGNING_PRIVATE_KEY"]
     missing  = [e for e in required if not os.getenv(e)]
     if missing:
         raise EnvironmentError(f"Missing required env vars: {missing}")
 
-    # Start HTTP API server in background thread
     threading.Thread(target=run_health_server, daemon=True).start()
-
-    # Initialise database tables
     init_db()
 
     async def post_init(application):
@@ -1871,6 +2102,8 @@ def main():
     app.add_handler(CommandHandler("withdraw",    withdraw_cmd))
     app.add_handler(CommandHandler("guess",       guess_cmd))
     app.add_handler(CommandHandler("unscramble",  unscramble_cmd))
+    app.add_handler(CommandHandler("weapons",     weapons_cmd))
+    app.add_handler(CommandHandler("buy_weapon",  buy_weapon_cmd))
     app.add_handler(CallbackQueryHandler(callback_handler))
 
     logger.info("🤖 Zyforix Bot is running...")
