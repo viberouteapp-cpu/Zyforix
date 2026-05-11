@@ -537,7 +537,6 @@ def web_earn(web_id: str, amount: float, game: str, xp: int = 10) -> dict:
 
 
 def _apply_shop_item(cur, uid, item):
-    """Shared helper: apply a shop item effect to user_shop/users rows."""
     if item == "autominer":
         cur.execute("UPDATE user_shop SET autominer = autominer + 1 WHERE user_id = %s", (uid,))
     elif item == "shield":
@@ -573,13 +572,14 @@ def _apply_shop_item(cur, uid, item):
         cur.execute("UPDATE user_shop SET simonslow = simonslow + 15 WHERE user_id = %s", (uid,))
     elif item == "loadeddice":
         cur.execute("UPDATE user_shop SET loadeddice = loadeddice + 20 WHERE user_id = %s", (uid,))
+    elif item.startswith("use_"):
+        col = item.replace("use_", "")
+        if col in ["snakeslow", "paddleboost", "padwide", "mempeek", "mathhint", "simonslow", "loadeddice"]:
+            cur.execute(f"UPDATE user_shop SET {col} = GREATEST({col} - 1, 0) WHERE user_id = %s", (uid,))
     elif item.startswith("upgrade_"):
         utype = item.replace("upgrade_", "")
         if utype in ("pickaxe", "drill", "laser"):
-            cur.execute(
-                f"UPDATE user_upgrades SET {utype} = {utype} + 1 WHERE user_id = %s",
-                (uid,),
-            )
+            cur.execute(f"UPDATE user_upgrades SET {utype} = {utype} + 1 WHERE user_id = %s", (uid,))
 
 
 def web_spend(web_id: str, amount: float, reason: str, item: str = "") -> float:
@@ -947,13 +947,7 @@ class APIHandler(BaseHTTPRequestHandler):
             except Exception as e:
                 logger.error(f"spend error: {e}")
                 send_json(self, {"error": str(e)}, 500)
-                elif item.startswith("use_"):
-    # No balance deduction – just a consumption marker
-    # Actual decrement already done in frontend; we just need to sync DB
-    col = item.replace("use_", "")
-    if col in ["snakeslow", "paddleboost", "padwide", "mempeek", "mathhint", "simonslow", "loadeddice"]:
-        cur.execute(f"UPDATE user_shop SET {col} = GREATEST({col} - 1, 0) WHERE user_id = %s", (user_id,))
-
+                
         # ── Spend (web user) ───────────────────────────────────
         elif path == "/api/web-spend":
             try:
