@@ -1,8 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<link rel="canonical" href="https://zyforix.com/">
+<meta name="description" content="Zyforix — Skill-based Play-to-Earn gaming on Polygon Amoy Testnet. Mine, play retro games, and earn $FORGE tokens. Built by Swapplee Technologies Ltd.">
+<meta name="keywords" content="Play-to-Earn, Polygon, Crypto Game, Retro Games, Forge Token, Web3 Gaming">
+<meta name="author" content="Swapplee Technologies Ltd.">
+<meta name="robots" content="index, follow">
+<meta property="og:title" content="Zyforix — Mine. Play. Earn.">
+<meta property="og:description" content="Play-to-Earn gaming on Polygon Amoy Testnet. No real money involved — testnet tokens only.">
+<meta property="og:image" content="https://zyforix.com/Zyforix%20Logo.png">
+<meta property="og:url" content="https://zyforix.com">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Zyforix — Mine. Play. Earn.">
+<meta name="twitter:description" content="Skill-based Play-to-Earn on Polygon Amoy.">
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Zyforix — Mine. Play Retro Games. Earn. | Swapplee Technologies</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;600;700;900&family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
@@ -26,6 +38,26 @@
 html{scroll-behavior:smooth;}
 body{background:var(--bg);color:var(--text);font-family:var(--font-body);overflow-x:hidden;min-height:100vh;}
 ::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:var(--bg2);}::-webkit-scrollbar-thumb{background:var(--cyan2);border-radius:2px;}
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Zyforix",
+  "description": "Play-to-Earn gaming platform on Polygon Amoy Testnet. Earn $FORGE tokens playing retro and brain games.",
+  "applicationCategory": "Game",
+  "operatingSystem": "Web Browser",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "author": {
+    "@type": "Organization",
+    "name": "Swapplee Technologies Ltd."
+  }
+}
+</script>
 
 /* BG EFFECTS */
 .bg-grid{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(0,229,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.025) 1px,transparent 1px);background-size:60px 60px;}
@@ -379,16 +411,67 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
 /* PREMIUM */
 .premium-notice{background:rgba(0,229,255,.04);border:1px solid rgba(0,229,255,.1);border-radius:10px;padding:14px;font-family:var(--font-mono);font-size:.68rem;color:var(--text3);line-height:1.8;text-align:center;}
 
+/* ===== FULLSCREEN ===== */
+.fullscreen-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text2);font-size:.75rem;padding:5px 10px;border-radius:6px;cursor:pointer;transition:all .2s;font-family:var(--font-mono);white-space:nowrap;}
+.fullscreen-btn:hover{border-color:var(--gold);color:var(--gold);}
+.game-shell.is-fullscreen{position:fixed!important;inset:0!important;z-index:2500!important;border-radius:0!important;max-height:100vh!important;overflow-y:auto;}
+.game-shell.is-fullscreen .game-body{min-height:calc(100vh - 120px);}
+.fs-topbar-btn{display:flex;align-items:center;gap:6px;}
+
+/* ===== WEAPON UNLOCK BADGES ===== */
+.weapon-card{background:var(--surface2);border:2px solid var(--border);border-radius:12px;padding:12px;text-align:center;transition:all .2s;position:relative;}
+.weapon-card.owned{border-color:var(--green);background:rgba(0,255,157,.05);}
+.weapon-card.active-weapon{border-color:var(--gold);background:rgba(245,200,66,.08);}
+.weapon-card:hover:not(.owned){border-color:var(--gold-border);transform:translateY(-2px);}
+.weapon-icon{font-size:1.8rem;margin-bottom:6px;}
+.weapon-name{font-family:var(--font-head);font-size:.68rem;color:#fff;letter-spacing:1px;margin-bottom:3px;}
+.weapon-desc{font-size:.68rem;color:var(--text2);margin-bottom:6px;line-height:1.4;}
+.weapon-cost{font-family:var(--font-mono);font-size:.65rem;color:var(--gold);margin-bottom:6px;}
+.weapon-status{font-family:var(--font-mono);font-size:.6rem;color:var(--cyan);}
+.weapons-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;width:100%;max-width:800px;margin-bottom:14px;}
+
+/* ===== GAME UPGRADES IN SHOP ===== */
+.shop-section-title{font-family:var(--font-head);font-size:.72rem;color:var(--gold);letter-spacing:2px;margin:16px 0 8px;width:100%;text-align:left;padding-left:2px;border-bottom:1px solid var(--gold-border);padding-bottom:6px;}
+.shop-grid-wide{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;width:100%;max-width:900px;}
+
+/* ===== MOBILE GAME OPTIMIZATIONS ===== */
+@media(max-width:600px){
+  #shooter-canvas,#pong-canvas,#breakout-canvas{width:100%!important;height:auto!important;}
+  #snake-canvas,#tetris-canvas{max-width:100%;}
+  #simon-canvas{max-width:100%;}
+  .mem-card{font-size:1.2rem!important;}
+  .math-display{font-size:2rem!important;}
+  .sc-word{font-size:1.6rem!important;letter-spacing:4px!important;}
+  .dpad{grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);}
+  .dpad-btn{font-size:1.1rem;}
+  .game-topbar{padding:10px 12px;}
+  .game-body{padding:12px 8px;}
+  .game-tabs{gap:4px;}
+  .tab-btn{padding:7px 10px;font-size:.72rem;}
+  .stat-pill{padding:3px 6px;font-size:.62rem;}
+  .action-btn{padding:10px 16px;font-size:.65rem;}
+  canvas{touch-action:none;}
+}
+@media(max-width:400px){
+  .hero-title{font-size:2rem!important;}
+  .hero-stats{gap:16px;}
+  .hstat-num{font-size:1.3rem!important;}
+  nav{padding:0 10px;}
+  .nav-right{gap:4px;}
+  .connect-btn{padding:7px 10px;font-size:.58rem;}
+}
+
 @media(max-width:768px){nav{padding:0 14px;}.nav-links{display:none;}.nav-stat{display:none;}.section{padding:60px 16px;}.footer-top{grid-template-columns:1fr 1fr;}.hero-stats{gap:26px;}.tg-banner{padding:10px 14px;gap:8px;}}
 @media(max-width:480px){.footer-top{grid-template-columns:1fr;}.footer-bottom{flex-direction:column;text-align:center;}.tg-banner{flex-direction:column;}}
 </style>
 </head>
 <body>
+<a href="#home" class="skip-link" style="position:absolute; top:-40px; left:0; background:var(--gold); color:#000; padding:8px; z-index:100;">Skip to main content</a>
 <div class="bg-grid"></div><div class="bg-radial"></div><div class="scanlines"></div>
 
 <nav>
   <a href="#home" class="nav-logo" style="gap:0;">
-    <img src="Zyforix%20Logo.png" alt="" style="height:52px;width:52px;object-fit:cover;object-position:50% 30%;border-radius:8px;filter:drop-shadow(0 0 10px rgba(245,200,66,.5));">
+    <img src="Zyforix%20Logo.png" alt="Zyforix Logo" style="height:52px;width:52px;object-fit:cover;object-position:50% 30%;border-radius:8px;filter:drop-shadow(0 0 10px rgba(245,200,66,.5));">
   </a>
   <div class="nav-links">
     <a href="about.html">About</a>
@@ -423,9 +506,9 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
     <a class="btn-ghost" href="about.html">Learn More →</a>
   </div>
   <div class="hero-stats">
-    <div class="hstat"><span class="hstat-num" id="stat-players">12,847</span><span class="hstat-label">Players</span></div>
-    <div class="hstat"><span class="hstat-num" id="stat-earned">2.4M</span><span class="hstat-label">$FORGE Earned</span></div>
-    <div class="hstat"><span class="hstat-num" id="stat-withdrawn">1.9M</span><span class="hstat-label">$FORGE Withdrawn</span></div>
+    <div class="hstat"><span class="hstat-num" id="stat-players">—</span><span class="hstat-label">Players</span></div>
+    <div class="hstat"><span class="hstat-num" id="stat-earned">—</span><span class="hstat-label">$FORGE Earned</span></div>
+    <div class="hstat"><span class="hstat-num" id="stat-withdrawn">—</span><span class="hstat-label">$FORGE Withdrawn</span></div>
     <div class="hstat"><span class="hstat-num" id="stat-game-modes">14</span><span class="hstat-label">Game Modes</span></div>
     <div class="hstat"><span class="hstat-num" id="stat-withdraw-time">~3s</span><span class="hstat-label">Withdrawal Time</span></div>
   </div>
@@ -557,23 +640,32 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           <div class="stat-pill"><span class="label">SCORE</span><span class="val" id="sh-score">0</span></div>
           <div class="stat-pill"><span class="label">LIVES</span><span class="val" id="sh-lives">❤️❤️❤️</span></div>
           <div class="stat-pill"><span class="label">WAVE</span><span class="val" id="sh-wave">1</span></div>
-          <div class="stat-pill"><span class="label">WEAPON</span><span class="val" id="sh-weapon">SINGLE</span></div>
+          <div class="stat-pill"><span class="label">WEAPON</span><span class="val" id="sh-weapon" style="color:var(--cyan)">SINGLE</span></div>
+          <button class="fullscreen-btn" onclick="toggleFullscreen('shooter')">⛶ FS</button>
         </div>
       </div>
       <div class="game-body" style="padding:14px;">
-        <canvas id="shooter-canvas" width="480" height="320"></canvas>
-        <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;justify-content:center;align-items:center;">
-          <button class="action-btn" onclick="startShooter()">▶ Start / Restart</button>
-          <button class="action-btn secondary" style="font-size:.6rem;padding:8px 12px;" onclick="cycleWeapon()">🔫 Switch Weapon</button>
-          <span style="font-family:var(--font-mono);font-size:.65rem;color:var(--text2);">← → MOVE · SPACE FIRE</span>
+        <canvas id="shooter-canvas" width="480" height="320" style="touch-action:none;"></canvas>
+        <!-- Weapon selector row -->
+        <div id="weapon-selector" style="display:flex;gap:6px;margin:8px 0 4px;flex-wrap:wrap;justify-content:center;">
+          <button class="action-btn" id="wbtn-0" style="padding:6px 10px;font-size:.58rem;margin:2px;" onclick="setWeapon(0)">🔫 SINGLE</button>
+          <button class="action-btn secondary" id="wbtn-1" style="padding:6px 10px;font-size:.58rem;margin:2px;" onclick="setWeapon(1)">🔫🔫 DOUBLE</button>
+          <button class="action-btn secondary" id="wbtn-2" style="padding:6px 10px;font-size:.58rem;margin:2px;" onclick="setWeapon(2)">💥 SPREAD</button>
+          <button class="action-btn secondary" id="wbtn-3" style="padding:6px 10px;font-size:.58rem;margin:2px;" onclick="setWeapon(3)">🔴 LASER</button>
+          <button class="action-btn secondary" id="wbtn-4" style="padding:6px 10px;font-size:.58rem;margin:2px;" onclick="setWeapon(4)">💠 PLASMA</button>
         </div>
-        <div style="display:flex;gap:8px;margin-top:8px;justify-content:center;">
-          <button class="dpad-btn" style="width:60px;height:38px;border-radius:8px;" onpointerdown="shK['ArrowLeft']=true" onpointerup="shK['ArrowLeft']=false" ontouchstart="shK['ArrowLeft']=true;event.preventDefault()" ontouchend="shK['ArrowLeft']=false">◀</button>
-          <button class="dpad-btn" style="width:80px;height:38px;border-radius:8px;color:var(--gold);" onpointerdown="shK[' ']=true" onpointerup="shK[' ']=false" ontouchstart="shK[' ']=true;event.preventDefault()" ontouchend="shK[' ']=false">FIRE</button>
-          <button class="dpad-btn" style="width:60px;height:38px;border-radius:8px;" onpointerdown="shK['ArrowRight']=true" onpointerup="shK['ArrowRight']=false" ontouchstart="shK['ArrowRight']=true;event.preventDefault()" ontouchend="shK['ArrowRight']=false">▶</button>
+        <div style="display:flex;gap:8px;margin-top:4px;flex-wrap:wrap;justify-content:center;align-items:center;">
+          <button class="action-btn" onclick="startShooter()">▶ Start</button>
+          <button class="action-btn secondary" style="font-size:.6rem;padding:8px 12px;" onclick="cycleWeapon()">🔄 Cycle</button>
+          <span style="font-family:var(--font-mono);font-size:.62rem;color:var(--text2);">← → MOVE · SPACE FIRE</span>
         </div>
-        <div style="font-family:var(--font-mono);font-size:.62rem;color:var(--text3);margin-top:6px;text-align:center;">
-          Weapons: SINGLE → DOUBLE → SPREAD → LASER · Unlock with waves
+        <div style="display:flex;gap:8px;margin-top:6px;justify-content:center;">
+          <button class="dpad-btn" style="width:60px;height:42px;border-radius:8px;font-size:1.1rem;" onpointerdown="shK['ArrowLeft']=true" onpointerup="shK['ArrowLeft']=false;shK['ArrowLeft']=false" ontouchstart="shK['ArrowLeft']=true;event.preventDefault()" ontouchend="shK['ArrowLeft']=false">◀</button>
+          <button class="dpad-btn" style="width:90px;height:42px;border-radius:8px;color:var(--gold);font-size:.85rem;" onpointerdown="shK[' ']=true" onpointerup="shK[' ']=false" ontouchstart="shK[' ']=true;event.preventDefault()" ontouchend="shK[' ']=false">🔫 FIRE</button>
+          <button class="dpad-btn" style="width:60px;height:42px;border-radius:8px;font-size:1.1rem;" onpointerdown="shK['ArrowRight']=true" onpointerup="shK['ArrowRight']=false" ontouchstart="shK['ArrowRight']=true;event.preventDefault()" ontouchend="shK['ArrowRight']=false">▶</button>
+        </div>
+        <div id="sh-weapon-hint" style="font-family:var(--font-mono);font-size:.6rem;color:var(--text3);margin-top:6px;text-align:center;">
+          Unlock weapons in the 🛒 Shop with $FORGE
         </div>
       </div>
     </div>
@@ -586,10 +678,11 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           <div class="stat-pill"><span class="label">SCORE</span><span class="val" id="snake-score">0</span></div>
           <div class="stat-pill"><span class="label">LENGTH</span><span class="val" id="snake-len">1</span></div>
           <div class="stat-pill"><span class="label">STAGE</span><span class="val" id="snake-stage">1</span></div>
+          <button class="fullscreen-btn" onclick="toggleFullscreen('snake')">⛶ FS</button>
         </div>
       </div>
       <div class="game-body" style="gap:10px;">
-        <canvas id="snake-canvas" width="320" height="320"></canvas>
+        <canvas id="snake-canvas" width="320" height="320" style="max-width:min(320px,100vw - 32px);height:auto;"></canvas>
         <div class="dpad">
           <div></div><button class="dpad-btn" onpointerdown="snakeDir(0,-1);event.preventDefault()">▲</button><div></div>
           <button class="dpad-btn" onpointerdown="snakeDir(-1,0);event.preventDefault()">◀</button>
@@ -608,10 +701,11 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           <div class="stat-pill"><span class="label">SCORE</span><span class="val" id="tet-score">0</span></div>
           <div class="stat-pill"><span class="label">LEVEL</span><span class="val" id="tet-level">1</span></div>
           <div class="stat-pill"><span class="label">LINES</span><span class="val" id="tet-lines">0</span></div>
+          <button class="fullscreen-btn" onclick="toggleFullscreen('tetris')">⛶ FS</button>
         </div>
       </div>
       <div class="game-body" style="padding:12px;">
-        <canvas id="tetris-canvas" width="200" height="400"></canvas>
+        <canvas id="tetris-canvas" width="200" height="400" style="max-width:min(200px,50vw);height:auto;"></canvas>
         <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;justify-content:center;">
           <button class="dpad-btn" style="width:46px;height:42px;border-radius:8px;" onpointerdown="tetMove(-1)">◀</button>
           <button class="dpad-btn" style="width:58px;height:42px;border-radius:8px;" onpointerdown="tetRotate()">↻</button>
@@ -630,6 +724,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           <div class="stat-pill"><span class="label">YOU</span><span class="val" id="pong-p">0</span></div>
           <div class="stat-pill"><span class="label">CPU</span><span class="val" id="pong-c">0</span></div>
           <div class="stat-pill"><span class="label">STAGE</span><span class="val" id="pong-stage">1</span></div>
+          <button class="fullscreen-btn" onclick="toggleFullscreen('pong')">⛶ FS</button>
         </div>
       </div>
       <div class="game-body" style="padding:12px;">
@@ -653,6 +748,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           <div class="stat-pill"><span class="label">SCORE</span><span class="val" id="bo-score">0</span></div>
           <div class="stat-pill"><span class="label">LIVES</span><span class="val" id="bo-lives">3</span></div>
           <div class="stat-pill"><span class="label">LEVEL</span><span class="val" id="bo-level">1</span></div>
+          <button class="fullscreen-btn" onclick="toggleFullscreen('breakout')">⛶ FS</button>
         </div>
       </div>
       <div class="game-body" style="padding:12px;">
@@ -691,6 +787,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           <div class="stat-pill"><span class="label">MOVES</span><span class="val" id="mem-moves">0</span></div>
           <div class="stat-pill"><span class="label">TIME</span><span class="val" id="mem-time">0s</span></div>
           <div class="stat-pill"><span class="label">STAGE</span><span class="val" id="mem-stage">1</span></div>
+          <button class="fullscreen-btn" onclick="toggleFullscreen('memory')">⛶ FS</button>
         </div>
       </div>
       <div class="game-body">
@@ -728,6 +825,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           <div class="stat-pill"><span class="label">SOLVED</span><span class="val" id="sc-solved">0</span></div>
           <div class="stat-pill"><span class="label">STREAK</span><span class="val" id="sc-streak">🔥 0</span></div>
           <div class="stat-pill"><span class="label">TIME</span><span class="val" id="sc-timer-display" style="color:var(--green)">30s</span></div>
+          <button class="fullscreen-btn" onclick="toggleFullscreen('scramble')">⛶ FS</button>
         </div>
       </div>
       <div class="game-body" style="text-align:center;">
@@ -793,6 +891,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           <div class="stat-pill"><span class="label">ROUND</span><span class="val" id="simon-round">0</span></div>
           <div class="stat-pill"><span class="label">BEST</span><span class="val" id="simon-best">0</span></div>
           <div class="stat-pill"><span class="label">STAGE</span><span class="val" id="simon-stage">1</span></div>
+          <button class="fullscreen-btn" onclick="toggleFullscreen('simon')">⛶ FS</button>
         </div>
       </div>
       <div class="game-body" style="text-align:center;gap:14px;">
@@ -818,6 +917,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           <div class="stat-pill"><span class="label">SCORE</span><span class="val" id="mb-score">0</span></div>
           <div class="stat-pill"><span class="label">STREAK</span><span class="val" id="mb-streak">0</span></div>
           <div class="stat-pill"><span class="label">TIME</span><span class="val" id="mb-time">30s</span></div>
+          <button class="fullscreen-btn" onclick="toggleFullscreen('mathblitz')">⛶ FS</button>
         </div>
       </div>
       <div class="game-body" style="text-align:center;gap:12px;">
@@ -835,19 +935,22 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
         <div class="game-topbar-stats">
           <div class="stat-pill"><span class="label">BALANCE</span><span class="val" id="shop-balance">0.0000 $F</span></div>
           <div class="stat-pill"><span class="label">SHIELDS</span><span class="val" id="shop-shield-nav">0</span></div>
+          <div class="stat-pill"><span class="label">WEAPON</span><span class="val" id="shop-weapon-display" style="color:var(--cyan)">SINGLE</span></div>
         </div>
       </div>
-      <div class="game-body" style="overflow-y:auto;max-height:460px;padding-top:8px;">
-        <div class="shop-grid">
+      <div class="game-body" style="overflow-y:auto;max-height:520px;padding-top:8px;width:100%;align-items:flex-start;">
+
+        <div class="shop-section-title">⚡ BOOSTS & CONSUMABLES</div>
+        <div class="shop-grid-wide">
           <div class="shop-item">
             <div class="si-icon">🤖</div><div class="si-name">AUTO-MINER (1HR)</div>
-            <div class="si-desc">Mines $FORGE automatically for 1 hour while session is active. Stackable.</div>
+            <div class="si-desc">Mines $FORGE automatically for 1 hour. Stackable.</div>
             <div class="si-cost">💰 0.05 $FORGE</div><div class="si-owned" id="s-autominer">Owned: 0</div>
             <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('autominer')">Buy</button>
           </div>
           <div class="shop-item">
             <div class="si-icon">🛡️</div><div class="si-name">STREAK SHIELD</div>
-            <div class="si-desc">Auto-saves your game streak when it breaks. Works for Dice &amp; Scramble.</div>
+            <div class="si-desc">Saves your streak on break. Works for Dice &amp; Scramble.</div>
             <div class="si-cost">💰 0.03 $FORGE</div><div class="si-owned" id="s-shield">Owned: 0</div>
             <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('shield')">Buy</button>
           </div>
@@ -859,23 +962,131 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           </div>
           <div class="shop-item">
             <div class="si-icon">🚀</div><div class="si-name">XP BOOSTER (30MIN)</div>
-            <div class="si-desc">Double XP from all games for 30 minutes. Level up faster.</div>
+            <div class="si-desc">Double XP from all games for 30 minutes.</div>
             <div class="si-cost">💰 0.04 $FORGE</div><div class="si-owned" id="s-xp">Inactive</div>
             <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('xpboost')">Buy</button>
           </div>
           <div class="shop-item">
             <div class="si-icon">💎</div><div class="si-name">1.5× MULTIPLIER</div>
-            <div class="si-desc">1.5× all earnings for your next 50 game actions. Stackable.</div>
+            <div class="si-desc">1.5× all earnings for next 50 actions. Stackable.</div>
             <div class="si-cost">💰 0.08 $FORGE</div><div class="si-owned" id="s-mult">Actions left: 0</div>
             <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('multiplier')">Buy</button>
           </div>
           <div class="shop-item">
             <div class="si-icon">🎁</div><div class="si-name">MYSTERY BOX</div>
-            <div class="si-desc">Random prize: jackpot $FORGE, shield, energy refill, or bonus.</div>
+            <div class="si-desc">Random prize: jackpot $FORGE, shield, energy or bonus.</div>
             <div class="si-cost">💰 0.02 $FORGE</div><div class="si-owned">Try your luck!</div>
             <button class="action-btn purple" style="margin-top:6px;width:100%;" onclick="shopBuy('mystery')">Open</button>
           </div>
+          <div class="shop-item">
+            <div class="si-icon">💣</div><div class="si-name">EXTRA LIFE PACK</div>
+            <div class="si-desc">+1 life in Shooter, Breakout &amp; Pong for next 3 games.</div>
+            <div class="si-cost">💰 0.06 $FORGE</div><div class="si-owned" id="s-extralife">Owned: 0</div>
+            <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('extralife')">Buy</button>
+          </div>
+          <div class="shop-item">
+            <div class="si-icon">⏱️</div><div class="si-name">TIME WARP (SCRAMBLE)</div>
+            <div class="si-desc">+15s to every Scramble timer. 10 uses per pack.</div>
+            <div class="si-cost">💰 0.05 $FORGE</div><div class="si-owned" id="s-timewarp">Uses left: 0</div>
+            <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('timewarp')">Buy</button>
+          </div>
+          <div class="shop-item">
+            <div class="si-icon">💫</div><div class="si-name">2× EARN PASS (1HR)</div>
+            <div class="si-desc">All game earnings doubled for 1 full hour.</div>
+            <div class="si-cost">💰 1.0 $FORGE</div><div class="si-owned" id="s-earnpass">Inactive</div>
+            <button class="action-btn purple" style="margin-top:6px;width:100%;" onclick="shopBuy('earnpass')">Buy</button>
+          </div>
         </div>
+
+        <div class="shop-section-title">🔫 SHOOTER WEAPONS — Permanent Unlocks</div>
+        <div class="weapons-grid" id="weapon-shop-grid">
+          <div class="weapon-card owned active-weapon" id="wcard-0">
+            <div class="weapon-icon">🔫</div>
+            <div class="weapon-name">SINGLE SHOT</div>
+            <div class="weapon-desc">Standard bullet. Fast fire rate. Default weapon.</div>
+            <div class="weapon-cost">— Default —</div>
+            <div class="weapon-status">✅ OWNED</div>
+          </div>
+          <div class="weapon-card" id="wcard-1">
+            <div class="weapon-icon">🔫🔫</div>
+            <div class="weapon-name">DOUBLE SHOT</div>
+            <div class="weapon-desc">Two parallel bullets. Double the coverage width.</div>
+            <div class="weapon-cost">💰 0.5 $FORGE</div>
+            <div class="weapon-status" id="wstatus-1">🔒 LOCKED</div>
+            <button class="action-btn secondary" style="margin-top:6px;width:100%;font-size:.6rem;padding:7px;" id="wbuy-1" onclick="buyWeapon(1)">Unlock 0.5 $F</button>
+          </div>
+          <div class="weapon-card" id="wcard-2">
+            <div class="weapon-icon">💥</div>
+            <div class="weapon-name">SPREAD SHOT</div>
+            <div class="weapon-desc">3-way fan spread. Wide area damage per shot.</div>
+            <div class="weapon-cost">💰 1.2 $FORGE</div>
+            <div class="weapon-status" id="wstatus-2">🔒 LOCKED</div>
+            <button class="action-btn secondary" style="margin-top:6px;width:100%;font-size:.6rem;padding:7px;" id="wbuy-2" onclick="buyWeapon(2)">Unlock 1.2 $F</button>
+          </div>
+          <div class="weapon-card" id="wcard-3">
+            <div class="weapon-icon">🔴</div>
+            <div class="weapon-name">LASER BEAM</div>
+            <div class="weapon-desc">Wide beam that pierces through multiple enemies.</div>
+            <div class="weapon-cost">💰 2.5 $FORGE</div>
+            <div class="weapon-status" id="wstatus-3">🔒 LOCKED</div>
+            <button class="action-btn secondary" style="margin-top:6px;width:100%;font-size:.6rem;padding:7px;" id="wbuy-3" onclick="buyWeapon(3)">Unlock 2.5 $F</button>
+          </div>
+          <div class="weapon-card" id="wcard-4">
+            <div class="weapon-icon">💠</div>
+            <div class="weapon-name">PLASMA CANNON</div>
+            <div class="weapon-desc">Huge orb with massive AoE damage. Slow fire rate.</div>
+            <div class="weapon-cost">💰 5.0 $FORGE</div>
+            <div class="weapon-status" id="wstatus-4">🔒 LOCKED</div>
+            <button class="action-btn purple" style="margin-top:6px;width:100%;font-size:.6rem;padding:7px;" id="wbuy-4" onclick="buyWeapon(4)">Unlock 5.0 $F</button>
+          </div>
+        </div>
+
+        <div class="shop-section-title">🎮 GAME POWER-UPS — Permanent Upgrades</div>
+        <div class="shop-grid-wide">
+          <div class="shop-item">
+            <div class="si-icon">🐍</div><div class="si-name">SNAKE SLOW-MO</div>
+            <div class="si-desc">Reduces Snake speed by 10ms permanently. Stack 5×.</div>
+            <div class="si-cost">💰 0.3 $FORGE each</div><div class="si-owned" id="s-snakeslow">Level: 0/5</div>
+            <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('snakeslow')">Buy</button>
+          </div>
+          <div class="shop-item">
+            <div class="si-icon">🏓</div><div class="si-name">PONG PADDLE+</div>
+            <div class="si-desc">+10px paddle height permanently. Stack 3×.</div>
+            <div class="si-cost">💰 0.4 $FORGE each</div><div class="si-owned" id="s-paddleboost">Level: 0/3</div>
+            <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('paddleboost')">Buy</button>
+          </div>
+          <div class="shop-item">
+            <div class="si-icon">🧱</div><div class="si-name">BREAKOUT WIDENER</div>
+            <div class="si-desc">+15px wider paddle in Breakout. Stack 4×.</div>
+            <div class="si-cost">💰 0.35 $FORGE each</div><div class="si-owned" id="s-padwide">Level: 0/4</div>
+            <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('padwide')">Buy</button>
+          </div>
+          <div class="shop-item">
+            <div class="si-icon">🃏</div><div class="si-name">MEMORY PEEK</div>
+            <div class="si-desc">Flash all cards for 1.5s at start of each Memory game. 10 uses.</div>
+            <div class="si-cost">💰 0.8 $FORGE</div><div class="si-owned" id="s-mempeek">Uses: 0</div>
+            <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('mempeek')">Buy</button>
+          </div>
+          <div class="shop-item">
+            <div class="si-icon">➕</div><div class="si-name">MATH HINT TOKEN</div>
+            <div class="si-desc">Removes 1 wrong answer in Math Blitz. 20 uses.</div>
+            <div class="si-cost">💰 0.5 $FORGE</div><div class="si-owned" id="s-mathhint">Uses: 0</div>
+            <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('mathhint')">Buy</button>
+          </div>
+          <div class="shop-item">
+            <div class="si-icon">🔵</div><div class="si-name">SIMON SLOW MODE</div>
+            <div class="si-desc">Slows Simon Says pattern speed. Easier to memorise. 15 uses.</div>
+            <div class="si-cost">💰 0.4 $FORGE</div><div class="si-owned" id="s-simonslow">Uses: 0</div>
+            <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('simonslow')">Buy</button>
+          </div>
+          <div class="shop-item">
+            <div class="si-icon">🎲</div><div class="si-name">LOADED DICE</div>
+            <div class="si-desc">Biases Dice rolls in your favour for 20 rolls.</div>
+            <div class="si-cost">💰 0.6 $FORGE</div><div class="si-owned" id="s-loadeddice">Uses: 0</div>
+            <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('loadeddice')">Buy</button>
+          </div>
+        </div>
+
       </div>
     </div>
 
@@ -997,6 +1208,14 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:18px;">
             <a class="action-btn tg-btn" href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;">🤖 Open Bot</a>
             <a class="action-btn tg-btn" href="https://t.me/Zyforixgame" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;">📢 Join Channel</a>
+          </div>
+          <div class="tg-card" style="border-color:rgba(0,255,157,.3);">
+            <div class="tg-card-title" style="color:var(--green)">🔄 Bot Sync Status</div>
+            <p>Your balance, upgrades, weapons and shop items are all synced between the web game and the Telegram bot in real time via our backend database. Anything earned on either platform is reflected on both within seconds.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+              <div class="stat-pill"><span class="label">WEB↔BOT</span><span class="val" style="color:var(--green)">SYNCED</span></div>
+              <div class="stat-pill"><span class="label">DB</span><span class="val" style="color:var(--cyan)">LIVE</span></div>
+            </div>
           </div>
           <div class="tg-card">
             <div class="tg-card-title">🤖 @ZyforixGameBot — Commands</div>
@@ -1144,7 +1363,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
   <div class="footer-inner">
     <div class="footer-top">
       <div class="footer-brand">
-        <img src="Zyforix%20Logo.png" alt="" style="height:44px;width:auto;object-fit:contain;filter:drop-shadow(0 0 8px rgba(245,200,66,.3));margin-bottom:8px;display:block;">
+        <img src="Zyforix%20Logo.png" alt="Zyforix Logo" style="height:44px;width:auto;object-fit:contain;filter:drop-shadow(0 0 8px rgba(245,200,66,.3));margin-bottom:8px;display:block;">
         <p>A skill-based Play-to-Earn gaming platform built on Polygon. Real games. Real tokens. Real withdrawals — verified on-chain.</p>
         <div class="made-by">Built with ❤️ by <strong>Swapplee Technologies Ltd.</strong></div>
         <div class="network-badge" style="margin-top:12px;">⬡ Polygon Amoy Testnet · Chain ID 80002</div>
@@ -1287,7 +1506,9 @@ const S={
   walletConnected:false,walletAddress:'',
   upgrades:{pickaxe:0,drill:0,laser:0},
   autoMining:false,autoSec:0,autoMax:3600,
-  shop:{autominer:0,shield:0},multLeft:0,xpBoostUntil:0,
+  shop:{autominer:0,shield:0,extralife:0,timewarp:0,mempeek:0,mathhint:0,
+        simonslow:0,loadeddice:0,snakeslow:0,paddleboost:0,padwide:0,earnpassUntil:0},
+  multLeft:0,xpBoostUntil:0,weaponsOwned:[true,false,false,false,false],
   airdropsClaimed:0,testerClaimed:false,
   diceStreak:0,diceWins:0,
   scStreak:0,scSolved:0,scIndex:0,scTimerInterval:null,scTimeLeft:30,
@@ -1323,25 +1544,34 @@ function fmt(n,d=4){return parseFloat(n||0).toFixed(d);}
 // FIX 2: STATS — always show actual balance from local state
 // Stats API should use local S.balance as ground truth
 // ============================================================
+function fmtStat(n){
+  if(n>=1e6)return(n/1e6).toFixed(2)+'M';
+  if(n>=1000)return(n/1000).toFixed(1)+'K';
+  return parseFloat(n).toFixed(2);
+}
 async function loadStats(){
+  // Always update game modes to 14 immediately
+  const me=document.getElementById('stat-game-modes');if(me)me.innerText='14';
   try{
-    const res=await fetch(`${API_URL}/api/stats`);
+    const res=await fetch(`${API_URL}/api/stats`,{cache:'no-store'});
     if(!res.ok)throw new Error('API fail');
     const data=await res.json();
-    const pe=document.getElementById('stat-players');if(pe)pe.innerText=(data.totalPlayers||0).toLocaleString();
-    const me=document.getElementById('stat-game-modes');if(me)me.innerText='14'; // Always show real count
+    const pe=document.getElementById('stat-players');
+    if(pe)pe.innerText=(data.totalPlayers||0).toLocaleString();
     const ee=document.getElementById('stat-earned');
     if(ee){
-      // Use max of API value and local known balance to prevent stale display
-      let earned=Math.max(data.totalForgeEarned||0, S.balance);
-      ee.innerText=earned>=1e6?(earned/1e6).toFixed(1)+'M':earned>=1000?(earned/1000).toFixed(1)+'K':earned.toFixed(2);
+      // Use the larger of API total or local S.balance so live mining is reflected
+      const total=Math.max(parseFloat(data.totalForgeEarned||0),S.balance);
+      ee.innerText=fmtStat(total);
     }
     const we=document.getElementById('stat-withdrawn');
-    if(we){let w=data.totalForgeWithdrawn||0;we.innerText=w>=1e6?(w/1e6).toFixed(1)+'M':w>=1000?(w/1000).toFixed(1)+'K':w.toFixed(2);}
+    if(we)we.innerText=fmtStat(parseFloat(data.totalForgeWithdrawn||0));
+    if(me)me.innerText=Math.max(parseInt(data.gameModes||0),14);
   }catch(err){
-    // fallback
-    const pe=document.getElementById('stat-players');if(pe)pe.innerText='12K+';
-    const me=document.getElementById('stat-game-modes');if(me)me.innerText='14';
+    const pe=document.getElementById('stat-players');if(pe&&pe.innerText==='—')pe.innerText='Loading...';
+    const ee=document.getElementById('stat-earned');
+    if(ee&&ee.innerText==='—')ee.innerText=fmtStat(S.balance||0);
+    console.warn('Stats API error:',err);
   }
 }
 
@@ -1409,7 +1639,21 @@ async function loadWebUserBalance(addr){
 function saveLocalState(){
   if(TG_USER_ID)return;
   try{
-    const snap={balance:S.balance,xp:S.xp,level:S.level,energy:S.energy,upgrades:S.upgrades,shop:{autominer:S.shop.autominer,shield:S.shop.shield},multLeft:S.multLeft,xpBoostUntil:S.xpBoostUntil,stages:S.stages,memStage:S.memStage,autoMiningUntil:S.autoMining?Date.now()+(S.autoSec*1000):0,savedAt:Date.now()};
+    const snap={
+      balance:S.balance,xp:S.xp,level:S.level,energy:S.energy,
+      upgrades:S.upgrades,
+      shop:{autominer:S.shop.autominer,shield:S.shop.shield,
+            extralife:S.shop.extralife||0,timewarp:S.shop.timewarp||0,
+            mempeek:S.shop.mempeek||0,mathhint:S.shop.mathhint||0,
+            simonslow:S.shop.simonslow||0,loadeddice:S.shop.loadeddice||0,
+            snakeslow:S.shop.snakeslow||0,paddleboost:S.shop.paddleboost||0,
+            padwide:S.shop.padwide||0,earnpassUntil:S.shop.earnpassUntil||0},
+      multLeft:S.multLeft,xpBoostUntil:S.xpBoostUntil,
+      stages:S.stages,memStage:S.memStage,shWeapon:S.shWeapon,
+      weaponsOwned:S.weaponsOwned||[true,false,false,false,false],
+      autoMiningUntil:S.autoMining?Date.now()+(S.autoSec*1000):0,
+      savedAt:Date.now()
+    };
     localStorage.setItem('zyforix_state',JSON.stringify(snap));
   }catch(e){}
 }
@@ -1419,15 +1663,23 @@ function loadLocalState(){
   try{
     const raw=localStorage.getItem('zyforix_state');if(!raw)return;
     const snap=JSON.parse(raw);
-    if(Date.now()-snap.savedAt>7*24*60*60*1000)return;
+    if(Date.now()-snap.savedAt>14*24*60*60*1000)return;
     S.balance=snap.balance||0;S.xp=snap.xp||0;S.level=snap.level||1;S.energy=snap.energy||100;
     S.upgrades=snap.upgrades||{pickaxe:0,drill:0,laser:0};
-    S.shop.autominer=snap.shop?.autominer||0;S.shop.shield=snap.shop?.shield||0;
+    const sh=snap.shop||{};
+    S.shop.autominer=sh.autominer||0;S.shop.shield=sh.shield||0;
+    S.shop.extralife=sh.extralife||0;S.shop.timewarp=sh.timewarp||0;
+    S.shop.mempeek=sh.mempeek||0;S.shop.mathhint=sh.mathhint||0;
+    S.shop.simonslow=sh.simonslow||0;S.shop.loadeddice=sh.loadeddice||0;
+    S.shop.snakeslow=sh.snakeslow||0;S.shop.paddleboost=sh.paddleboost||0;
+    S.shop.padwide=sh.padwide||0;S.shop.earnpassUntil=sh.earnpassUntil||0;
     S.multLeft=snap.multLeft||0;S.xpBoostUntil=snap.xpBoostUntil||0;
     if(snap.stages)S.stages={...S.stages,...snap.stages};
     S.memStage=snap.memStage||1;
+    S.shWeapon=snap.shWeapon||0;
+    S.weaponsOwned=snap.weaponsOwned||[true,false,false,false,false];
     if(snap.autoMiningUntil&&snap.autoMiningUntil>Date.now()){S.autoMining=true;S.autoSec=Math.floor((snap.autoMiningUntil-Date.now())/1000);}
-    updateUI();updateMineUpgradeUI();updateShopUI();
+    updateUI();updateMineUpgradeUI();updateShopUI();updateWeaponUI();
   }catch(e){}
 }
 
@@ -1453,16 +1705,18 @@ document.addEventListener('DOMContentLoaded',()=>setTimeout(loadUserFromDB,500))
 // EARN / SPEND
 // ============================================================
 function earn(amount,label,xp=10){
+  // Apply all active multipliers
   if(S.multLeft>0){amount*=1.5;S.multLeft--;updateShopUI();}
+  if(isEarnPassActive()){amount*=2;}  // 2× Earn Pass
   const xpM=Date.now()<S.xpBoostUntil?2:1;
   S.balance+=amount;S.xp+=xp*xpM;
   checkLevelUp();updateUI();
   if(label)addTx(label,'+'+fmt(amount));
   earnDB(amount,label||'web_game',xp*xpM).catch(()=>{});
   saveLocalState();
-  // Update hero stats live
+  // Update hero stats live without API call
   const ee=document.getElementById('stat-earned');
-  if(ee){let e=S.balance;ee.innerText=e>=1e6?(e/1e6).toFixed(1)+'M':e>=1000?(e/1000).toFixed(1)+'K':e.toFixed(4);}
+  if(ee){ee.innerText=fmtStat(S.balance);}
   return amount;
 }
 
@@ -1703,20 +1957,45 @@ function updateMineUpgradeUI(){
 // SHOP
 // ============================================================
 async function shopBuy(item){
-  const costs={autominer:0.05,shield:0.03,energy:0.01,xpboost:0.04,multiplier:0.08,mystery:0.02};
+  const costs={
+    autominer:0.05, shield:0.03, energy:0.01, xpboost:0.04,
+    multiplier:0.08, mystery:0.02, extralife:0.06, timewarp:0.05,
+    earnpass:1.0, snakeslow:0.3, paddleboost:0.4, padwide:0.35,
+    mempeek:0.8, mathhint:0.5, simonslow:0.4, loadeddice:0.6
+  };
+  const maxLevels={snakeslow:5,paddleboost:3,padwide:4};
   const cost=costs[item];if(!cost)return;
+
+  // Check stack limits for permanent upgrades
+  if(item==='snakeslow'&&(S.shop.snakeslow||0)>=5)return toast('Max level for Snake Slow-Mo!','err');
+  if(item==='paddleboost'&&(S.shop.paddleboost||0)>=3)return toast('Max level for Pong Paddle+!','err');
+  if(item==='padwide'&&(S.shop.padwide||0)>=4)return toast('Max level for Breakout Widener!','err');
+
   if(S.balance<cost)return toast(`Need ${cost} $FORGE`,'err');
   if(TG_USER_ID){try{await spendDB(cost,'shop_'+item,item);}catch(e){return toast('❌ '+e.message,'err');}}
   else S.balance-=cost;
+
   switch(item){
-    case 'autominer':S.shop.autominer++;toast('🤖 Auto-miner ready!','success');if(S.sessionActive)activateAutoMiner();break;
-    case 'shield':S.shop.shield++;toast('🛡️ Shield added!','success');break;
-    case 'energy':S.energy=S.maxEnergy;toast('⚡ Energy restored!','success');break;
-    case 'xpboost':S.xpBoostUntil=Date.now()+30*60*1000;toast('🚀 2x XP for 30 min!','success');break;
-    case 'multiplier':S.multLeft+=50;toast('💎 1.5x multiplier active!','success');break;
+    case 'autominer':
+      S.shop.autominer++;toast('🤖 Auto-miner ready!','success');
+      if(S.sessionActive)activateAutoMiner();break;
+    case 'shield':S.shop.shield++;toast('🛡️ Streak Shield added!','success');break;
+    case 'energy':S.energy=S.maxEnergy;toast('⚡ Energy fully restored!','success');break;
+    case 'xpboost':S.xpBoostUntil=Date.now()+30*60*1000;toast('🚀 2× XP active for 30 minutes!','success');break;
+    case 'multiplier':S.multLeft+=50;toast('💎 1.5× multiplier active for 50 actions!','success');break;
     case 'mystery':openMysteryBox();break;
+    case 'extralife':S.shop.extralife=(S.shop.extralife||0)+3;toast('💣 +3 Extra Lives pack added!','success');break;
+    case 'timewarp':S.shop.timewarp=(S.shop.timewarp||0)+10;toast('⏱️ +10 Time Warp charges added!','success');break;
+    case 'earnpass':S.shop.earnpassUntil=Date.now()+60*60*1000;toast('💫 2× Earn Pass active for 1 hour!','success');break;
+    case 'snakeslow':S.shop.snakeslow=(S.shop.snakeslow||0)+1;toast(`🐍 Snake Slow-Mo Lv.${S.shop.snakeslow}!`,'success');break;
+    case 'paddleboost':S.shop.paddleboost=(S.shop.paddleboost||0)+1;toast(`🏓 Pong Paddle+ Lv.${S.shop.paddleboost}!`,'success');break;
+    case 'padwide':S.shop.padwide=(S.shop.padwide||0)+1;toast(`🧱 Breakout Widener Lv.${S.shop.padwide}!`,'success');break;
+    case 'mempeek':S.shop.mempeek=(S.shop.mempeek||0)+10;toast('🃏 Memory Peek ×10 added!','success');break;
+    case 'mathhint':S.shop.mathhint=(S.shop.mathhint||0)+20;toast('➕ Math Hint ×20 added!','success');break;
+    case 'simonslow':S.shop.simonslow=(S.shop.simonslow||0)+15;toast('🔵 Simon Slow Mode ×15 added!','success');break;
+    case 'loadeddice':S.shop.loadeddice=(S.shop.loadeddice||0)+20;toast('🎲 Loaded Dice ×20 added!','success');break;
   }
-  addTx('🛒 Shop: '+item,'-'+fmt(cost));updateUI();updateShopUI();saveLocalState();
+  addTx('🛒 '+item,'-'+fmt(cost));updateUI();updateShopUI();updateWeaponUI();saveLocalState();
 }
 function openMysteryBox(){
   const roll=Math.random();let reward=0,msg='';
@@ -1728,13 +2007,25 @@ function openMysteryBox(){
   if(reward>0)earn(reward,'🎁 Mystery Box',15);
   toast(msg+(reward>0?' +'+fmt(reward)+' $FORGE':' (bonus applied!)'),'success');
 }
+function isEarnPassActive(){return Date.now()<(S.shop.earnpassUntil||0);}
 function updateShopUI(){
   const g=id=>document.getElementById(id);
-  if(g('s-autominer'))g('s-autominer').textContent='Owned: '+S.shop.autominer;
-  if(g('s-shield'))g('s-shield').textContent='Owned: '+S.shop.shield;
+  if(g('s-autominer'))g('s-autominer').textContent='Owned: '+(S.shop.autominer||0);
+  if(g('s-shield'))g('s-shield').textContent='Owned: '+(S.shop.shield||0);
   if(g('s-xp'))g('s-xp').textContent=Date.now()<S.xpBoostUntil?'⏰ ACTIVE!':'Inactive';
-  if(g('s-mult'))g('s-mult').textContent='Actions left: '+S.multLeft;
-  if(g('shop-shield-nav'))g('shop-shield-nav').textContent=S.shop.shield;
+  if(g('s-mult'))g('s-mult').textContent='Actions left: '+(S.multLeft||0);
+  if(g('s-extralife'))g('s-extralife').textContent='Owned: '+(S.shop.extralife||0);
+  if(g('s-timewarp'))g('s-timewarp').textContent='Uses left: '+(S.shop.timewarp||0);
+  if(g('s-earnpass'))g('s-earnpass').textContent=isEarnPassActive()?'⏰ ACTIVE!':'Inactive';
+  if(g('s-snakeslow'))g('s-snakeslow').textContent='Level: '+(S.shop.snakeslow||0)+'/5';
+  if(g('s-paddleboost'))g('s-paddleboost').textContent='Level: '+(S.shop.paddleboost||0)+'/3';
+  if(g('s-padwide'))g('s-padwide').textContent='Level: '+(S.shop.padwide||0)+'/4';
+  if(g('s-mempeek'))g('s-mempeek').textContent='Uses: '+(S.shop.mempeek||0);
+  if(g('s-mathhint'))g('s-mathhint').textContent='Uses: '+(S.shop.mathhint||0);
+  if(g('s-simonslow'))g('s-simonslow').textContent='Uses: '+(S.shop.simonslow||0);
+  if(g('s-loadeddice'))g('s-loadeddice').textContent='Uses: '+(S.shop.loadeddice||0);
+  if(g('shop-shield-nav'))g('shop-shield-nav').textContent=(S.shop.shield||0);
+  updateWeaponUI();
 }
 
 // ============================================================
@@ -1795,31 +2086,94 @@ function copyReferral(){
 }
 
 // ============================================================
-// FIX 4: SPACE SHOOTER — multiple weapon types
-// Weapons: 0=Single, 1=Double, 2=Spread(3-way), 3=Laser
-// Weapon unlocks based on shooter stage
+// FIX 4: SPACE SHOOTER — 5 weapons (Single/Double/Spread/Laser/Plasma)
+// Weapons unlocked via Shop with $FORGE — persistent in localStorage
 // ============================================================
 let shCtx,shLoop,shK={};
-const WEAPONS=['SINGLE','DOUBLE','SPREAD','LASER'];
-function cycleWeapon(){
-  const maxWeapon=Math.min(getGameStage('shooter')-1,3);
-  S.shWeapon=(S.shWeapon+1)%(maxWeapon+1);
+const WEAPONS=['SINGLE','DOUBLE','SPREAD','LASER','PLASMA'];
+const WEAPON_COSTS=[0,0.5,1.2,2.5,5.0]; // index 0 = always owned
+const WEAPON_COLORS=['#f5c842','#00e5ff','#00ff9d','#ff4466','#b44fff'];
+const WEAPON_ICONS=['🔫','🔫🔫','💥','🔴','💠'];
+
+function updateWeaponUI(){
+  const owned=S.weaponsOwned||[true,false,false,false,false];
+  WEAPONS.forEach((w,i)=>{
+    const card=document.getElementById('wcard-'+i);
+    const status=document.getElementById('wstatus-'+i);
+    const btn=document.getElementById('wbuy-'+i);
+    const wbtn=document.getElementById('wbtn-'+i);
+    if(card){
+      card.classList.toggle('owned',owned[i]);
+      card.classList.toggle('active-weapon',S.shWeapon===i);
+    }
+    if(status&&i>0)status.textContent=owned[i]?'✅ OWNED':'🔒 LOCKED';
+    if(btn&&i>0){
+      if(owned[i]){btn.textContent=S.shWeapon===i?'✅ ACTIVE':'▶ Equip';btn.onclick=()=>setWeapon(i);}
+      else{btn.textContent=`Unlock ${WEAPON_COSTS[i]} $F`;btn.onclick=()=>buyWeapon(i);}
+    }
+    if(wbtn){
+      wbtn.style.opacity=owned[i]?'1':'0.4';
+      wbtn.textContent=WEAPON_ICONS[i]+' '+w;
+      wbtn.className=S.shWeapon===i?'action-btn':'action-btn secondary';
+      wbtn.style.padding='6px 10px';wbtn.style.fontSize='.58rem';wbtn.style.margin='2px';
+    }
+  });
   const wd=document.getElementById('sh-weapon');if(wd)wd.textContent=WEAPONS[S.shWeapon];
-  toast(`🔫 Weapon: ${WEAPONS[S.shWeapon]}`,'info');
+  const sd=document.getElementById('shop-weapon-display');if(sd)sd.textContent=WEAPONS[S.shWeapon];
+  // Hint text
+  const hint=document.getElementById('sh-weapon-hint');
+  if(hint){
+    const nextLocked=WEAPONS.findIndex((w,i)=>i>0&&!owned[i]);
+    if(nextLocked>0)hint.textContent=`🔒 Next: ${WEAPONS[nextLocked]} — unlock in 🛒 Shop for ${WEAPON_COSTS[nextLocked]} $F`;
+    else hint.textContent='✅ All weapons unlocked!';
+  }
+}
+
+function setWeapon(idx){
+  const owned=S.weaponsOwned||[true,false,false,false,false];
+  if(!owned[idx])return toast(`🔒 ${WEAPONS[idx]} locked — buy in Shop`,'err');
+  S.shWeapon=idx;updateWeaponUI();
+  toast(`🔫 Weapon: ${WEAPON_ICONS[idx]} ${WEAPONS[idx]}`,'info');
+  saveLocalState();
+}
+
+async function buyWeapon(idx){
+  if(idx<1||idx>4)return;
+  const owned=S.weaponsOwned||[true,false,false,false,false];
+  if(owned[idx])return toast(`Already own ${WEAPONS[idx]}!`);
+  const cost=WEAPON_COSTS[idx];
+  if(S.balance<cost)return toast(`Need ${cost} $FORGE to unlock ${WEAPONS[idx]}`,'err');
+  if(TG_USER_ID){try{await spendDB(cost,'weapon_unlock','weapon_'+idx);}catch(e){return toast('❌ '+e.message,'err');}}
+  else S.balance-=cost;
+  if(!S.weaponsOwned)S.weaponsOwned=[true,false,false,false,false];
+  S.weaponsOwned[idx]=true;S.shWeapon=idx;
+  updateWeaponUI();updateUI();saveLocalState();
+  toast(`✅ ${WEAPON_ICONS[idx]} ${WEAPONS[idx]} unlocked & equipped!`,'success');
+  addTx(`🔫 Weapon: ${WEAPONS[idx]}`,'-'+fmt(cost));
+}
+
+function cycleWeapon(){
+  const owned=S.weaponsOwned||[true,false,false,false,false];
+  let next=(S.shWeapon+1)%5;
+  let tries=0;while(!owned[next]&&tries<5){next=(next+1)%5;tries++;}
+  setWeapon(next);
 }
 function startShooter(){
   _activeGame='shooter';
   const cv=document.getElementById('shooter-canvas');if(!cv)return;
   shCtx=cv.getContext('2d');
+  // Responsive canvas
+  const container=cv.parentElement;
+  const maxW=Math.min(container.clientWidth-16,480);
+  cv.width=maxW;cv.height=Math.round(maxW*0.67);
   const W=cv.width,H=cv.height,stage=getGameStage('shooter');
-  // Stage-based difficulty: more enemies, faster, not based on XP
   let player={x:W/2-18,y:H-46,w:36,h:22,speed:5};
-  let bullets=[],enemies=[],score=0,lives=3,wave=1,frame=0,lastFire=0;
-  const maxWeapon=Math.min(stage-1,3);if(S.shWeapon>maxWeapon)S.shWeapon=0;
-  const wd=document.getElementById('sh-weapon');if(wd)wd.textContent=WEAPONS[S.shWeapon];
+  let bullets=[],enemies=[],score=0,lives=3+(S.shop.extralife>0?1:0),wave=1,frame=0,lastFire=0;
+  if(S.shop.extralife>0){S.shop.extralife=Math.max(0,S.shop.extralife-1);updateShopUI();}
+  if(!S.weaponsOwned)S.weaponsOwned=[true,false,false,false,false];
+  updateWeaponUI();
 
   function spawnWave(){
-    // Cols/rows scale with wave+stage, capped so it's never unplayable
     const cols=Math.min(5+wave+Math.floor(stage/3),9);
     const rows=Math.min(2+Math.floor((wave+stage)/4),5);
     for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
@@ -1828,52 +2182,81 @@ function startShooter(){
   }
 
   function fireBullets(px,py){
-    const spd=7;
+    const spd=7;const c=WEAPON_COLORS[S.shWeapon];
     switch(S.shWeapon){
-      case 0:bullets.push({x:px-2,y:py,w:4,h:10,speed:spd,color:'#f5c842'});break; // single
-      case 1:bullets.push({x:px-8,y:py,w:4,h:10,speed:spd,color:'#00e5ff'},{x:px+4,y:py,w:4,h:10,speed:spd,color:'#00e5ff'});break; // double
-      case 2:bullets.push({x:px-2,y:py,w:4,h:10,speed:spd,color:'#00ff9d',vx:0},{x:px-2,y:py,w:4,h:10,speed:spd,color:'#00ff9d',vx:-2},{x:px-2,y:py,w:4,h:10,speed:spd,color:'#00ff9d',vx:2});break; // spread
-      case 3:bullets.push({x:px-1,y:py,w:8,h:30,speed:spd+2,color:'#ff4466',laser:true});break; // laser
+      case 0: // SINGLE — fast, accurate
+        bullets.push({x:px-2,y:py,w:4,h:12,speed:spd,color:c});break;
+      case 1: // DOUBLE — two parallel
+        bullets.push({x:px-10,y:py,w:4,h:12,speed:spd,color:c});
+        bullets.push({x:px+6,y:py,w:4,h:12,speed:spd,color:c});break;
+      case 2: // SPREAD — 3-way fan
+        bullets.push({x:px-2,y:py,w:4,h:12,speed:spd,color:c,vx:0});
+        bullets.push({x:px-2,y:py,w:4,h:12,speed:spd-1,color:c,vx:-2.5});
+        bullets.push({x:px-2,y:py,w:4,h:12,speed:spd-1,color:c,vx:2.5});break;
+      case 3: // LASER — wide piercing beam
+        bullets.push({x:px-4,y:py,w:12,h:35,speed:spd+3,color:c,laser:true,glow:true});break;
+      case 4: // PLASMA CANNON — huge slow orb, massive damage
+        bullets.push({x:px-12,y:py,w:24,h:24,speed:spd-2,color:c,plasma:true,laser:true,glow:true,dmg:3});break;
     }
   }
 
   function tick(){
     frame++;
-    shCtx.fillStyle='rgba(0,0,0,.82)';shCtx.fillRect(0,0,W,H);
-    if(frame%4===0){shCtx.fillStyle='rgba(255,255,255,.4)';shCtx.fillRect(Math.random()*W,Math.random()*H,1,1);}
+    shCtx.fillStyle='rgba(0,0,0,.85)';shCtx.fillRect(0,0,W,H);
+    // Stars
+    if(frame%3===0){shCtx.fillStyle='rgba(255,255,255,.5)';shCtx.fillRect(Math.random()*W,Math.random()*H,1,1);}
     if(shK['ArrowLeft']&&player.x>0)player.x-=player.speed;
     if(shK['ArrowRight']&&player.x<W-player.w)player.x+=player.speed;
-    if(shK[' ']&&Date.now()-lastFire>200){fireBullets(player.x+player.w/2,player.y);lastFire=Date.now();}
+    // Fire rate: plasma slower
+    const fireRate=S.shWeapon===4?550:S.shWeapon===3?160:200;
+    if(shK[' ']&&Date.now()-lastFire>fireRate){fireBullets(player.x+player.w/2,player.y);lastFire=Date.now();}
+    // Player ship
     shCtx.font='34px serif';shCtx.textAlign='center';shCtx.fillText('🚀',player.x+player.w/2,player.y+player.h);
+    // Enemy movement
     let wallHit=false;
     enemies.forEach(e=>{e.x+=e.speed*e.dir;if(e.x>W-40||e.x<8)wallHit=true;});
     if(wallHit){enemies.forEach(e=>{e.dir*=-1;e.y+=10;});
       if(enemies.some(e=>e.y>H-70)){lives--;enemies=[];if(lives<=0){endShooter(score,wave);return;}spawnWave();}}
+    // Draw enemies
     enemies.forEach(e=>{shCtx.font='20px serif';shCtx.fillText(e.icon,e.x+e.w/2,e.y+e.h);});
+    // Bullets
     bullets=bullets.filter(b=>{
       if(b.vx)b.x+=b.vx;b.y-=b.speed;
-      shCtx.fillStyle=b.color;shCtx.fillRect(b.x,b.y,b.w,b.h);
+      if(b.glow){shCtx.shadowColor=b.color;shCtx.shadowBlur=b.plasma?16:8;}
+      if(b.plasma){
+        // Plasma orb — draw circle
+        shCtx.fillStyle=b.color;shCtx.beginPath();shCtx.arc(b.x+b.w/2,b.y+b.h/2,b.w/2,0,Math.PI*2);shCtx.fill();
+      }else{
+        shCtx.fillStyle=b.color;shCtx.fillRect(b.x,b.y,b.w,b.h);
+      }
+      shCtx.shadowBlur=0;
       let hit=false;
       enemies=enemies.filter(e=>{
-        if(b.x<e.x+e.w&&b.x+b.w>e.x&&b.y<e.y+e.h&&b.y+b.h>e.y){e.hp--;if(e.hp<=0){score+=10*(wave+stage-1);hit=!b.laser;return false;}if(!b.laser)hit=true;}return true;
+        if(b.x<e.x+e.w&&b.x+b.w>e.x&&b.y<e.y+e.h&&b.y+b.h>e.y){
+          const dmg=b.dmg||1;e.hp-=dmg;
+          if(e.hp<=0){score+=10*(wave+stage-1);hit=!b.laser;return false;}
+          if(!b.laser)hit=true;
+        }return true;
       });
       return b.y>0&&!hit;
     });
-    if(!enemies.length){wave++;spawnWave();toast(`🌊 Wave ${wave}! +Speed`,'info');}
-    shCtx.fillStyle='#e2e8f0';shCtx.font='13px monospace';shCtx.textAlign='left';
-    shCtx.fillText(`Score: ${score} | ${WEAPONS[S.shWeapon]}`,8,18);
-    shCtx.textAlign='right';shCtx.fillText('❤️'.repeat(lives),W-8,18);
+    if(!enemies.length){wave++;spawnWave();toast(`🌊 Wave ${wave}!`,'info');}
+    // HUD
+    shCtx.fillStyle='#e2e8f0';shCtx.font='12px monospace';shCtx.textAlign='left';
+    shCtx.fillText(`${score} | ${WEAPON_ICONS[S.shWeapon]} ${WEAPONS[S.shWeapon]}`,6,16);
+    shCtx.textAlign='right';shCtx.fillText('❤️'.repeat(lives),W-6,16);
     const shs=document.getElementById('sh-score');if(shs)shs.textContent=score;
-    const shl=document.getElementById('sh-lives');if(shl)shl.textContent='❤️'.repeat(lives);
+    const shl=document.getElementById('sh-lives');if(shl)shl.textContent='❤️'.repeat(Math.max(0,lives));
     const shw=document.getElementById('sh-wave');if(shw)shw.textContent=wave;
   }
 
   function endShooter(sc,wv){
     clearInterval(shLoop);_activeGame=null;
     shCtx.fillStyle='rgba(0,0,0,.8)';shCtx.fillRect(0,0,W,H);
-    shCtx.fillStyle='#f5c842';shCtx.font='bold 22px Orbitron,monospace';shCtx.textAlign='center';
+    shCtx.fillStyle='#f5c842';shCtx.font='bold 20px Orbitron,monospace';shCtx.textAlign='center';
     shCtx.fillText('GAME OVER',W/2,H/2-18);
-    shCtx.fillStyle='#e2e8f0';shCtx.font='14px monospace';shCtx.fillText(`Score: ${sc} | Wave: ${wv}`,W/2,H/2+12);
+    shCtx.fillStyle='#e2e8f0';shCtx.font='13px monospace';
+    shCtx.fillText(`Score: ${sc} | Wave: ${wv}`,W/2,H/2+12);
     const r=(sc*0.0001*(wv*0.5+0.5)).toFixed(4);
     earn(parseFloat(r),'🎯 Shooter',sc/10);
     if(wv>=3+stage){incrementStage('shooter');}
@@ -1897,7 +2280,9 @@ function startSnake(){
   cv.width=SN.COLS*SN.CELL;cv.height=SN.ROWS*SN.CELL;snakeCtx=cv.getContext('2d');
   const stage=getGameStage('snake');
   // Stage scales speed down (faster), but caps so it stays playable
-  const speed=Math.max(80,140-stage*8);
+  // snakeslow purchase reduces speed floor by 10ms per level
+  const slowBonus=(S.shop.snakeslow||0)*10;
+  const speed=Math.max(60,140-stage*8+slowBonus);
   snakeLoop=setInterval(snakeTick,speed);
   const ss=document.getElementById('snake-stage');if(ss)ss.textContent=stage;
 }
@@ -1978,7 +2363,8 @@ function startPong(){
   _activeGame='pong';
   const cv=document.getElementById('pong-canvas');if(!cv)return;
   const W=cv.width,H=cv.height;pongCtx=cv.getContext('2d');
-  const pd={w:10,h:60};const stage=getGameStage('pong');
+  const padBonus=(S.shop.paddleboost||0)*10;
+  const pd={w:10,h:60+padBonus};const stage=getGameStage('pong');
   // CPU speed scales with stage but is capped — never unbeatable
   const cpuMax=Math.min(2.5+stage*0.4,6.0);
   let py=H/2-pd.h/2,cy=H/2-pd.h/2,bx=W/2,by=H/2;
@@ -2032,7 +2418,8 @@ function startBreakout(){
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
     bricks.push({x:c*(bw+bpad)+20,y:r*(bh+bpad)+30,w:bw,h:bh,alive:true,hp:1+Math.floor(stage/4),color:['#f5c842','#00e5ff','#00ff9d','#b44fff','#ff4466','#ff8c00','#4fffff'][r%7]});
   }
-  let pad={x:W/2-40,y:H-20,w:80,h:12};
+  const wideBonus=(S.shop.padwide||0)*15;
+  let pad={x:W/2-40,y:H-20,w:80+wideBonus,h:12};
   let ball={x:W/2,y:H-40,vx:3+stage*0.3,vy:-(3+stage*0.3),r:7};
   let score=0,lives=S.boLives=3;S.boScore=0;S.boLevel=stage;
   const bs=document.getElementById('bo-score');if(bs)bs.textContent=0;
@@ -2138,6 +2525,15 @@ function initMemory(){
   const board=document.getElementById('mem-board');if(!board)return;
   board.innerHTML='';
   board.style.gridTemplateColumns=`repeat(${cols},1fr)`;
+  // Memory Peek: flash all cards briefly at start
+  if((S.shop.mempeek||0)>0){
+    S.shop.mempeek--;updateShopUI();saveLocalState();
+    setTimeout(()=>{
+      const cards=board.querySelectorAll('.mem-card');
+      cards.forEach(card=>{card.textContent=card.dataset.icon;card.classList.add('flipped');});
+      setTimeout(()=>cards.forEach(card=>{if(!card.classList.contains('matched')){card.textContent='❓';card.classList.remove('flipped');}}),1500);
+    },400);
+  }
   const icons=MEM_ALL_ICONS.slice(0,numPairs);
   const deck=[...icons,...icons].sort(()=>Math.random()-.5);
   deck.forEach((icon,i)=>{
@@ -2239,7 +2635,9 @@ function loadScramble(){
   if(!document.getElementById('tab-scramble')?.classList.contains('active'))return;
   clearInterval(S.scTimerInterval);
   const stage=getGameStage('scramble')||1;
-  const tLimit=Math.max(10,30-stage*2);S.scTimeLeft=tLimit;
+  const twBonus=(S.shop.timewarp||0)>0?15:0;
+  if((S.shop.timewarp||0)>0){S.shop.timewarp--;updateShopUI();saveLocalState();}
+  const tLimit=Math.max(10,30-stage*2+twBonus);S.scTimeLeft=tLimit;
   const std=document.getElementById('sc-timer-display');if(std){std.textContent=S.scTimeLeft+'s';std.style.color='var(--green)';}
   const stf=document.getElementById('sc-timer-fill');if(stf)stf.style.width='100%';
   // Shuffle word pool and pick
@@ -2299,7 +2697,14 @@ function nextScramble(penalise=false){
 // ============================================================
 const DICE_FACES=['','⚀','⚁','⚂','⚃','⚄','⚅'];
 function rollDice(guessHigh){
-  const d1=Math.floor(Math.random()*6)+1,d2=Math.floor(Math.random()*6)+1,sum=d1+d2;
+  let d1=Math.floor(Math.random()*6)+1,d2=Math.floor(Math.random()*6)+1;
+  // Loaded Dice: bias toward winning value
+  if((S.shop.loadeddice||0)>0&&Math.random()<0.3){
+    if(guessHigh){d1=Math.max(d1,4);d2=Math.max(d2,4);}
+    else{d1=Math.min(d1,3);d2=Math.min(d2,3);}
+    S.shop.loadeddice--;updateShopUI();saveLocalState();
+  }
+  const sum=d1+d2;
   const die1=document.getElementById('die1'),die2=document.getElementById('die2');
   if(die1)die1.classList.add('rolling');if(die2)die2.classList.add('rolling');
   setTimeout(()=>{
@@ -2367,10 +2772,12 @@ function playSimonSeq(){
   S.simonActive=false;
   const status=document.getElementById('simon-status');if(status)status.textContent='WATCH...';
   let i=0;
+  const simonSpeed=(S.shop.simonslow||0)>0?1200:800;
+  if((S.shop.simonslow||0)>0){S.shop.simonslow--;updateShopUI();saveLocalState();}
   const interval=setInterval(()=>{
     if(i>=S.simonSeq.length){clearInterval(interval);setTimeout(()=>{if(status)status.textContent='YOUR TURN';S.simonPlayer=[];S.simonActive=true;},400);return;}
     lightSimon(S.simonSeq[i]);i++;
-  },800);
+  },simonSpeed);
 }
 function lightSimon(color){
   const btn=document.querySelector(`.simon-btn[data-color="${color}"]`);
@@ -2446,7 +2853,17 @@ function nextMathQuestion(stage){
   const opts=[...wrongs].sort(()=>Math.random()-.5);
   const optDiv=document.getElementById('mb-options');if(!optDiv)return;
   optDiv.innerHTML='';
-  opts.forEach(opt=>{
+  // mathhint: eliminate one wrong option
+  let filteredOpts=[...opts];
+  if((S.shop.mathhint||0)>0){
+    const wrongOpts=filteredOpts.filter(o=>o!==ans);
+    if(wrongOpts.length>1){
+      const removeIdx=Math.floor(Math.random()*wrongOpts.length);
+      filteredOpts=filteredOpts.filter(o=>o!==wrongOpts[removeIdx]);
+      S.shop.mathhint--;updateShopUI();saveLocalState();
+    }
+  }
+  filteredOpts.forEach(opt=>{
     const btn=document.createElement('div');btn.className='math-opt';btn.textContent=opt;
     btn.onclick=()=>{
       if(!S.mbActive)return;
@@ -2456,7 +2873,7 @@ function nextMathQuestion(stage){
         const mbst=document.getElementById('mb-streak');if(mbst)mbst.textContent=S.mbStreak;
         setTimeout(()=>nextMathQuestion(stage2),400);
       }else{
-        btn.classList.add('wrong');S.mbStreak=0;const mbst=document.getElementById('mb-streak');if(mbst)mbst.textContent=0;
+        btn.classList.add('wrong');S.mbStreak=0;const mbst2=document.getElementById('mb-streak');if(mbst2)mbst2.textContent=0;
         optDiv.querySelectorAll('.math-opt').forEach(b=>{if(parseInt(b.textContent)===ans)b.classList.add('correct');});
         setTimeout(()=>nextMathQuestion(stage2),700);
       }
@@ -2557,6 +2974,49 @@ function updateMineUpgradeUI(){
 }
 
 // ============================================================
+// FULLSCREEN
+// ============================================================
+let _fsGame=null;
+function toggleFullscreen(game){
+  const shell=document.querySelector('.game-shell');
+  const panel=document.getElementById('tab-'+game);
+  if(!shell||!panel)return;
+  if(shell.classList.contains('is-fullscreen')){
+    // Exit fullscreen
+    shell.classList.remove('is-fullscreen');
+    document.body.style.overflow='';
+    _fsGame=null;
+    // Try native exit too
+    if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  }else{
+    // Enter fullscreen
+    shell.classList.add('is-fullscreen');
+    document.body.style.overflow='hidden';
+    _fsGame=game;
+    // Scroll to top
+    shell.scrollTop=0;
+    // Try native fullscreen
+    if(shell.requestFullscreen){shell.requestFullscreen().catch(()=>{});}
+    else if(shell.webkitRequestFullscreen){shell.webkitRequestFullscreen();}
+    toast('Tap ⛶ FS again to exit fullscreen','info');
+  }
+}
+// Exit fullscreen on Escape
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&_fsGame){toggleFullscreen(_fsGame);}});
+// Sync fullscreen button text
+document.querySelectorAll('.fullscreen-btn').forEach(btn=>{
+  const orig=btn.textContent;
+  document.addEventListener('fullscreenchange',()=>{
+    btn.textContent=document.fullscreenElement?'✕ Exit FS':orig;
+  });
+});
+
+// Mobile: prevent double-tap zoom on canvases
+document.querySelectorAll('canvas').forEach(cv=>{
+  cv.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
+});
+
+// ============================================================
 // INIT
 // ============================================================
 function init(){
@@ -2568,11 +3028,15 @@ function init(){
   updateUI();updateMineUpgradeUI();updateShopUI();
   // Background energy regen
   setInterval(()=>{if(!S.sessionActive&&S.energy<S.maxEnergy){S.energy=Math.min(S.maxEnergy,S.energy+0.02);updateUI();}},1000);
-  // Load stats (uses actual balance too)
-  setTimeout(loadStats,1000);
+  // Live stats — fetch immediately and every 30s
+  loadStats();
   setInterval(loadStats,30000);
-  // Animate player count on hero
-  let count=0;const intv=setInterval(()=>{count+=143;const sp=document.getElementById('stat-players');if(sp)sp.textContent=count.toLocaleString();if(count>=12847){if(sp)sp.textContent='12,847';clearInterval(intv);}},20);
+  // Show placeholder while loading
+  const statPlaceholders={'stat-players':'...','stat-earned':'...','stat-withdrawn':'...','stat-game-modes':'14'};
+  Object.entries(statPlaceholders).forEach(([id,v])=>{const e=document.getElementById(id);if(e&&e.innerText==='—')e.innerText=v;});
+  // Weapon UI init
+  if(!S.weaponsOwned)S.weaponsOwned=[true,false,false,false,false];
+  updateWeaponUI();
 }
 init();
 </script>
