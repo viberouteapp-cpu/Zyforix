@@ -290,7 +290,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:68px;display:flex;al
 
 /* === FIX: SHOP FULL VISIBILITY === */
 .game-panel#tab-shop .game-body {
-  max-height: 70vh !important;      /* dynamic height, not fixed 520px */
+  max-height: 80vh !important;      /* dynamic height, not fixed 520px */
   min-height: 480px;
   overflow-y: auto;
   align-items: flex-start;
@@ -1823,7 +1823,62 @@ function showConnectedWallet(addr){
   const ca=document.getElementById('connected-addr');if(ca)ca.textContent=addr;
   const wb=document.getElementById('wallet-balance-display');if(wb)wb.textContent=fmt(S.balance);
 }
+// === CONSUMABLE POWER‑UPS ===
+async function useSnakeSlow() {
+  if (S.shop.snakeslow > 0) {
+    S.shop.snakeslow--;
+    // Update shop display directly
+    const el = document.getElementById('s-snakeslow');
+    if (el) el.textContent = 'Uses left: ' + (S.shop.snakeslow || 0);
+    updateShopUI();  // also refreshes other items
+    if (TG_USER_ID) {
+      await fetch(`${API_URL}/api/spend`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: TG_USER_ID, amount: 0, reason: 'use_snakeslow', item: 'use_snakeslow' })
+      });
+    }
+    saveLocalState();
+    return true;
+  }
+  return false;
+}
 
+async function usePaddleBoost() {
+  if (S.shop.paddleboost > 0) {
+    S.shop.paddleboost--;
+    const el = document.getElementById('s-paddleboost');
+    if (el) el.textContent = 'Uses left: ' + (S.shop.paddleboost || 0);
+    updateShopUI();
+    if (TG_USER_ID) await syncShopConsumption('paddleboost');
+    saveLocalState();
+    return true;
+  }
+  return false;
+}
+
+async function usePadWide() {
+  if (S.shop.padwide > 0) {
+    S.shop.padwide--;
+    const el = document.getElementById('s-padwide');
+    if (el) el.textContent = 'Uses left: ' + (S.shop.padwide || 0);
+    updateShopUI();
+    if (TG_USER_ID) await syncShopConsumption('padwide');
+    saveLocalState();
+    return true;
+  }
+  return false;
+}
+
+// Generic sync helper
+async function syncShopConsumption(item) {
+  if (!TG_USER_ID) return;
+  await fetch(`${API_URL}/api/spend`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ user_id: TG_USER_ID, amount: 0, reason: `use_${item}`, item: `use_${item}` })
+  });
+}
 // ============================================================
 // WALLET CONNECT
 // ============================================================
@@ -2061,26 +2116,28 @@ function openMysteryBox(){
   toast(msg+(reward>0?' +'+fmt(reward)+' $FORGE':' (bonus applied!)'),'success');
 }
 function isEarnPassActive(){return Date.now()<(S.shop.earnpassUntil||0);}
-function updateShopUI(){
-  const g=id=>document.getElementById(id);
-  if(g('s-autominer'))g('s-autominer').textContent='Owned: '+(S.shop.autominer||0);
-  if(g('s-shield'))g('s-shield').textContent='Owned: '+(S.shop.shield||0);
-  if(g('s-xp'))g('s-xp').textContent=Date.now()<S.xpBoostUntil?'⏰ ACTIVE!':'Inactive';
-  if(g('s-mult'))g('s-mult').textContent='Actions left: '+(S.multLeft||0);
-  if(g('s-extralife'))g('s-extralife').textContent='Owned: '+(S.shop.extralife||0);
-  if(g('s-timewarp'))g('s-timewarp').textContent='Uses left: '+(S.shop.timewarp||0);
-  if(g('s-earnpass'))g('s-earnpass').textContent=isEarnPassActive()?'⏰ ACTIVE!':'Inactive';
-  if(g('s-snakeslow'))g('s-snakeslow').textContent='Level: '+(S.shop.snakeslow||0)+'/5';
-  if(g('s-paddleboost'))g('s-paddleboost').textContent='Level: '+(S.shop.paddleboost||0)+'/3';
-  if(g('s-padwide'))g('s-padwide').textContent='Level: '+(S.shop.padwide||0)+'/4';
-  if(g('s-mempeek'))g('s-mempeek').textContent='Uses: '+(S.shop.mempeek||0);
-  if(g('s-mathhint'))g('s-mathhint').textContent='Uses: '+(S.shop.mathhint||0);
-  if(g('s-simonslow'))g('s-simonslow').textContent='Uses: '+(S.shop.simonslow||0);
-  if(g('s-loadeddice'))g('s-loadeddice').textContent='Uses: '+(S.shop.loadeddice||0);
-  if(g('shop-shield-nav'))g('shop-shield-nav').textContent=(S.shop.shield||0);
+function updateShopUI() {
+  const g = id => document.getElementById(id);
+  if (g('s-autominer')) g('s-autominer').textContent = 'Owned: ' + (S.shop.autominer || 0);
+  if (g('s-shield')) g('s-shield').textContent = 'Owned: ' + (S.shop.shield || 0);
+  if (g('s-xp')) g('s-xp').textContent = Date.now() < S.xpBoostUntil ? '⏰ ACTIVE!' : 'Inactive';
+  if (g('s-mult')) g('s-mult').textContent = 'Actions left: ' + (S.multLeft || 0);
+  if (g('s-extralife')) g('s-extralife').textContent = 'Owned: ' + (S.shop.extralife || 0);
+  if (g('s-timewarp')) g('s-timewarp').textContent = 'Uses left: ' + (S.shop.timewarp || 0);
+  if (g('s-earnpass')) g('s-earnpass').textContent = isEarnPassActive() ? '⏰ ACTIVE!' : 'Inactive';
+  
+  // 🔁 CHANGED: show uses left, not level
+  if (g('s-snakeslow')) g('s-snakeslow').textContent = 'Uses left: ' + (S.shop.snakeslow || 0);
+  if (g('s-paddleboost')) g('s-paddleboost').textContent = 'Uses left: ' + (S.shop.paddleboost || 0);
+  if (g('s-padwide')) g('s-padwide').textContent = 'Uses left: ' + (S.shop.padwide || 0);
+  
+  if (g('s-mempeek')) g('s-mempeek').textContent = 'Uses: ' + (S.shop.mempeek || 0);
+  if (g('s-mathhint')) g('s-mathhint').textContent = 'Uses: ' + (S.shop.mathhint || 0);
+  if (g('s-simonslow')) g('s-simonslow').textContent = 'Uses: ' + (S.shop.simonslow || 0);
+  if (g('s-loadeddice')) g('s-loadeddice').textContent = 'Uses: ' + (S.shop.loadeddice || 0);
+  if (g('shop-shield-nav')) g('shop-shield-nav').textContent = (S.shop.shield || 0);
   updateWeaponUI();
 }
-
 // ============================================================
 // STREAK MODAL
 // ============================================================
@@ -2325,19 +2382,26 @@ function startShooter(){
 // ============================================================
 let snakeCtx,snakeLoop;
 const SN={snake:[{x:8,y:8}],dir:{x:1,y:0},food:{x:5,y:5},score:0,running:false,CELL:20,COLS:16,ROWS:16};
-function startSnake(){
-  _activeGame='snake';
-  if(snakeLoop)clearInterval(snakeLoop);
-  SN.snake=[{x:8,y:8}];SN.dir={x:1,y:0};SN.score=0;SN.running=true;placeSnakeFood();
-  const cv=document.getElementById('snake-canvas');if(!cv)return;
-  cv.width=SN.COLS*SN.CELL;cv.height=SN.ROWS*SN.CELL;snakeCtx=cv.getContext('2d');
-  const stage=getGameStage('snake');
-  // Stage scales speed down (faster), but caps so it stays playable
-  // snakeslow purchase reduces speed floor by 10ms per level
-  const slowBonus=(S.shop.snakeslow||0)*10;
-  const speed=Math.max(60,140-stage*8+slowBonus);
-  snakeLoop=setInterval(snakeTick,speed);
-  const ss=document.getElementById('snake-stage');if(ss)ss.textContent=stage;
+async function startSnake() {
+  _activeGame = 'snake';
+  if (snakeLoop) clearInterval(snakeLoop);
+  SN.snake = [{ x: 8, y: 8 }];
+  SN.dir = { x: 1, y: 0 };
+  SN.score = 0;
+  SN.running = true;
+  placeSnakeFood();
+  const cv = document.getElementById('snake-canvas');
+  if (!cv) return;
+  cv.width = SN.COLS * SN.CELL;
+  cv.height = SN.ROWS * SN.CELL;
+  snakeCtx = cv.getContext('2d');
+  const stage = getGameStage('snake');
+  const used = await useSnakeSlow();          // ← consumes one use
+  const slowBonus = used ? 10 : 0;
+  const speed = Math.max(60, 140 - stage * 8 + slowBonus);
+  snakeLoop = setInterval(snakeTick, speed);
+  const ss = document.getElementById('snake-stage');
+  if (ss) ss.textContent = stage;
 }
 function placeSnakeFood(){SN.food={x:Math.floor(Math.random()*SN.COLS),y:Math.floor(Math.random()*SN.ROWS)};}
 function snakeTick(){
@@ -2412,108 +2476,243 @@ function tetDrop(){if(!tetState)return;const t=tetState,p=t.getPiece();if(!p)ret
 // PONG — proper mobile buttons, stage-based CPU
 // ============================================================
 let pongCtx,pongLoop,pongUp=false,pongDn=false;
-function startPong(){
-  _activeGame='pong';
-  const cv=document.getElementById('pong-canvas');if(!cv)return;
-  const W=cv.width,H=cv.height;pongCtx=cv.getContext('2d');
-  const padBonus=(S.shop.paddleboost||0)*10;
-  const pd={w:10,h:60+padBonus};const stage=getGameStage('pong');
-  // CPU speed scales with stage but is capped — never unbeatable
-  const cpuMax=Math.min(2.5+stage*0.4,6.0);
-  let py=H/2-pd.h/2,cy=H/2-pd.h/2,bx=W/2,by=H/2;
-  let bvx=4+stage*0.3,bvy=3,ps=0,cs=0;
-  const pp=document.getElementById('pong-p');if(pp)pp.textContent=0;
-  const pc=document.getElementById('pong-c');if(pc)pc.textContent=0;
-  const pst=document.getElementById('pong-stage');if(pst)pst.textContent=stage;
+async function startPong() {
+  _activeGame = 'pong';
+  const cv = document.getElementById('pong-canvas');
+  if (!cv) return;
+  const W = cv.width, H = cv.height;
+  pongCtx = cv.getContext('2d');
+  const stage = getGameStage('pong');
+  const used = await usePaddleBoost();        // ← consumes one use
+  const padBonus = used ? 10 : 0;
+  const pd = { w: 10, h: 60 + padBonus };
+  // CPU speed scales with stage but is capped – never unbeatable
+  const cpuMax = Math.min(2.5 + stage * 0.4, 6.0);
+  let py = H / 2 - pd.h / 2, cy = H / 2 - pd.h / 2, bx = W / 2, by = H / 2;
+  let bvx = 4 + stage * 0.3, bvy = 3, ps = 0, cs = 0;
+  const pp = document.getElementById('pong-p');
+  if (pp) pp.textContent = 0;
+  const pc = document.getElementById('pong-c');
+  if (pc) pc.textContent = 0;
+  const pst = document.getElementById('pong-stage');
+  if (pst) pst.textContent = stage;
 
-  function tick(){
-    pongCtx.fillStyle='#000';pongCtx.fillRect(0,0,W,H);
-    for(let y=0;y<H;y+=20){pongCtx.fillStyle='rgba(255,255,255,.12)';pongCtx.fillRect(W/2-1,y,2,11);}
-    if(pongUp&&py>0)py-=5;if(pongDn&&py<H-pd.h)py+=5;
-    // CPU: predictive but with speed cap
-    if(cy+pd.h/2<by)cy=Math.min(cy+cpuMax,H-pd.h);
-    else if(cy+pd.h/2>by)cy=Math.max(cy-cpuMax,0);
-    bx+=bvx;by+=bvy;
-    if(by<=0||by>=H)bvy*=-1;
-    if(bx<=20+pd.w&&by>=py&&by<=py+pd.h){bvx=Math.abs(bvx)*1.02;bvy+=((by-py-pd.h/2)/pd.h)*2.5;}
-    if(bx>=W-20-pd.w&&by>=cy&&by<=cy+pd.h){bvx=-Math.abs(bvx)*1.02;bvy+=((by-cy-pd.h/2)/pd.h)*2.5;}
-    bvx=Math.max(-14,Math.min(14,bvx));bvy=Math.max(-10,Math.min(10,bvy));
-    if(bx<0){cs++;if(pc)pc.textContent=cs;bx=W/2;by=H/2;bvx=4+stage*0.3;bvy=(Math.random()-.5)*5;}
-    if(bx>W){ps++;if(pp)pp.textContent=ps;bx=W/2;by=H/2;bvx=-(4+stage*0.3);bvy=(Math.random()-.5)*5;}
-    pongCtx.fillStyle='#f5c842';pongCtx.fillRect(10,py,pd.w,pd.h);
-    pongCtx.fillStyle='#00e5ff';pongCtx.fillRect(W-20,cy,pd.w,pd.h);
-    pongCtx.fillStyle='#fff';pongCtx.beginPath();pongCtx.arc(bx,by,6,0,Math.PI*2);pongCtx.fill();
-    pongCtx.fillStyle='#fff';pongCtx.font='26px Orbitron,monospace';pongCtx.textAlign='center';
-    pongCtx.fillText(ps,W/4,34);pongCtx.fillText(cs,3*W/4,34);
-    if(ps>=7||cs>=7){
-      clearInterval(pongLoop);_activeGame=null;
-      const won=ps>=7;const r=(won?0.025:0.006).toFixed(4);earn(parseFloat(r),'🏓 Pong',won?40:10);
-      if(won)incrementStage('pong');
-      toast(`🏓 ${won?'You Win!':'CPU Wins...'} → +${r} $FORGE`,won?'success':'');
+  function tick() {
+    // ... keep the exact same tick function as before ...
+    pongCtx.fillStyle = '#000';
+    pongCtx.fillRect(0, 0, W, H);
+    for (let y = 0; y < H; y += 20) {
+      pongCtx.fillStyle = 'rgba(255,255,255,.12)';
+      pongCtx.fillRect(W / 2 - 1, y, 2, 11);
+    }
+    if (pongUp && py > 0) py -= 5;
+    if (pongDn && py < H - pd.h) py += 5;
+    if (cy + pd.h / 2 < by) cy = Math.min(cy + cpuMax, H - pd.h);
+    else if (cy + pd.h / 2 > by) cy = Math.max(cy - cpuMax, 0);
+    bx += bvx;
+    by += bvy;
+    if (by <= 0 || by >= H) bvy *= -1;
+    if (bx <= 20 + pd.w && by >= py && by <= py + pd.h) {
+      bvx = Math.abs(bvx) * 1.02;
+      bvy += ((by - py - pd.h / 2) / pd.h) * 2.5;
+    }
+    if (bx >= W - 20 - pd.w && by >= cy && by <= cy + pd.h) {
+      bvx = -Math.abs(bvx) * 1.02;
+      bvy += ((by - cy - pd.h / 2) / pd.h) * 2.5;
+    }
+    bvx = Math.max(-14, Math.min(14, bvx));
+    bvy = Math.max(-10, Math.min(10, bvy));
+    if (bx < 0) {
+      cs++;
+      if (pc) pc.textContent = cs;
+      bx = W / 2;
+      by = H / 2;
+      bvx = 4 + stage * 0.3;
+      bvy = (Math.random() - 0.5) * 5;
+    }
+    if (bx > W) {
+      ps++;
+      if (pp) pp.textContent = ps;
+      bx = W / 2;
+      by = H / 2;
+      bvx = -(4 + stage * 0.3);
+      bvy = (Math.random() - 0.5) * 5;
+    }
+    pongCtx.fillStyle = '#f5c842';
+    pongCtx.fillRect(10, py, pd.w, pd.h);
+    pongCtx.fillStyle = '#00e5ff';
+    pongCtx.fillRect(W - 20, cy, pd.w, pd.h);
+    pongCtx.fillStyle = '#fff';
+    pongCtx.beginPath();
+    pongCtx.arc(bx, by, 6, 0, Math.PI * 2);
+    pongCtx.fill();
+    pongCtx.fillStyle = '#fff';
+    pongCtx.font = '26px Orbitron,monospace';
+    pongCtx.textAlign = 'center';
+    pongCtx.fillText(ps, W / 4, 34);
+    pongCtx.fillText(cs, (3 * W) / 4, 34);
+    if (ps >= 7 || cs >= 7) {
+      clearInterval(pongLoop);
+      _activeGame = null;
+      const won = ps >= 7;
+      const r = (won ? 0.025 : 0.006).toFixed(4);
+      earn(parseFloat(r), '🏓 Pong', won ? 40 : 10);
+      if (won) incrementStage('pong');
+      toast(`🏓 ${won ? 'You Win!' : 'CPU Wins...'} → +${r} $FORGE`, won ? 'success' : '');
     }
   }
-  if(pongLoop)clearInterval(pongLoop);py=H/2-pd.h/2;cy=H/2-pd.h/2;bx=W/2;by=H/2;ps=0;cs=0;
-  pongLoop=setInterval(tick,1000/60);
+  if (pongLoop) clearInterval(pongLoop);
+  py = H / 2 - pd.h / 2;
+  cy = H / 2 - pd.h / 2;
+  bx = W / 2;
+  by = H / 2;
+  ps = 0;
+  cs = 0;
+  pongLoop = setInterval(tick, 1000 / 60);
 }
 
 // ============================================================
 // BREAKOUT — new retro game
 // ============================================================
 let boCtx,boLoop;
-function startBreakout(){
-  _activeGame='breakout';
-  const cv=document.getElementById('breakout-canvas');if(!cv)return;
-  boCtx=cv.getContext('2d');const W=cv.width,H=cv.height;
-  const stage=getGameStage('breakout');
-  const rows=Math.min(3+Math.floor(stage/2),7);
-  const cols=8;const bw=50,bh=16,bpad=4;
-  let bricks=[];
-  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
-    bricks.push({x:c*(bw+bpad)+20,y:r*(bh+bpad)+30,w:bw,h:bh,alive:true,hp:1+Math.floor(stage/4),color:['#f5c842','#00e5ff','#00ff9d','#b44fff','#ff4466','#ff8c00','#4fffff'][r%7]});
+async function startBreakout() {
+  _activeGame = 'breakout';
+  const cv = document.getElementById('breakout-canvas');
+  if (!cv) return;
+  boCtx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  const stage = getGameStage('breakout');
+  const rows = Math.min(3 + Math.floor(stage / 2), 7);
+  const cols = 8;
+  const bw = 50, bh = 16, bpad = 4;
+  let bricks = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      bricks.push({
+        x: c * (bw + bpad) + 20,
+        y: r * (bh + bpad) + 30,
+        w: bw, h: bh,
+        alive: true,
+        hp: 1 + Math.floor(stage / 4),
+        color: ['#f5c842', '#00e5ff', '#00ff9d', '#b44fff', '#ff4466', '#ff8c00', '#4fffff'][r % 7]
+      });
+    }
   }
-  const wideBonus=(S.shop.padwide||0)*15;
-  let pad={x:W/2-40,y:H-20,w:80+wideBonus,h:12};
-  let ball={x:W/2,y:H-40,vx:3+stage*0.3,vy:-(3+stage*0.3),r:7};
-  let score=0,lives=S.boLives=3;S.boScore=0;S.boLevel=stage;
-  const bs=document.getElementById('bo-score');if(bs)bs.textContent=0;
-  const bl=document.getElementById('bo-lives');if(bl)bl.textContent=3;
-  const blv=document.getElementById('bo-level');if(blv)blv.textContent=stage;
+  const used = await usePadWide();          // consume one use
+  const wideBonus = used ? 15 : 0;
+  let pad = { x: W / 2 - 40, y: H - 20, w: 80 + wideBonus, h: 12 };
+  let ball = { x: W / 2, y: H - 40, vx: 3 + stage * 0.3, vy: -(3 + stage * 0.3), r: 7 };
+  let score = 0, lives = 3;
+  S.boScore = 0;
+  S.boLevel = stage;
+  const bs = document.getElementById('bo-score');
+  if (bs) bs.textContent = 0;
+  const bl = document.getElementById('bo-lives');
+  if (bl) bl.textContent = 3;
+  const blv = document.getElementById('bo-level');
+  if (blv) blv.textContent = stage;
 
   // Mouse/touch control
-  cv.onmousemove=e=>{const rect=cv.getBoundingClientRect();pad.x=Math.max(0,Math.min(W-pad.w,(e.clientX-rect.left)-pad.w/2));};
-  cv.ontouchmove=e=>{e.preventDefault();const rect=cv.getBoundingClientRect();pad.x=Math.max(0,Math.min(W-pad.w,(e.touches[0].clientX-rect.left)-pad.w/2));};
+  cv.onmousemove = e => {
+    const rect = cv.getBoundingClientRect();
+    pad.x = Math.max(0, Math.min(W - pad.w, (e.clientX - rect.left) - pad.w / 2));
+  };
+  cv.ontouchmove = e => {
+    e.preventDefault();
+    const rect = cv.getBoundingClientRect();
+    pad.x = Math.max(0, Math.min(W - pad.w, (e.touches[0].clientX - rect.left) - pad.w / 2));
+  };
 
-  function tick(){
-    boCtx.fillStyle='#000';boCtx.fillRect(0,0,W,H);
-    // Ball
-    ball.x+=ball.vx;ball.y+=ball.vy;
-    if(ball.x-ball.r<0||ball.x+ball.r>W)ball.vx*=-1;
-    if(ball.y-ball.r<0)ball.vy*=-1;
-    if(ball.y+ball.r>H){lives--;const bl=document.getElementById('bo-lives');if(bl)bl.textContent=lives;ball.x=W/2;ball.y=H-40;ball.vy=-(3+stage*0.3);if(lives<=0){clearInterval(boLoop);_activeGame=null;const r=(score*0.0003).toFixed(4);earn(parseFloat(r),'🧱 Breakout',score/5);toast(`🧱 Game over! +${r} $FORGE`,'success');return;}}
-    // Pad collision
-    if(ball.y+ball.r>=pad.y&&ball.y+ball.r<=pad.y+pad.h&&ball.x>=pad.x&&ball.x<=pad.x+pad.w){ball.vy=-Math.abs(ball.vy);ball.vx+=((ball.x-pad.x-pad.w/2)/pad.w)*3;}
+  function tick() {
+    boCtx.fillStyle = '#000';
+    boCtx.fillRect(0, 0, W, H);
+
+    // Ball movement
+    ball.x += ball.vx;
+    ball.y += ball.vy;
+    if (ball.x - ball.r < 0 || ball.x + ball.r > W) ball.vx *= -1;
+    if (ball.y - ball.r < 0) ball.vy *= -1;
+
+    // Lose life
+    if (ball.y + ball.r > H) {
+      lives--;
+      if (bl) bl.textContent = lives;
+      ball.x = W / 2;
+      ball.y = H - 40;
+      ball.vy = -(3 + stage * 0.3);
+      if (lives <= 0) {
+        clearInterval(boLoop);
+        _activeGame = null;
+        const r = (score * 0.0003).toFixed(4);
+        earn(parseFloat(r), '🧱 Breakout', score / 5);
+        toast(`🧱 Game over! +${r} $FORGE`, 'success');
+        return;
+      }
+    }
+
+    // Paddle collision
+    if (ball.y + ball.r >= pad.y && ball.y + ball.r <= pad.y + pad.h &&
+        ball.x >= pad.x && ball.x <= pad.x + pad.w) {
+      ball.vy = -Math.abs(ball.vy);
+      ball.vx += ((ball.x - pad.x - pad.w / 2) / pad.w) * 3;
+    }
+
     // Brick collisions
-    bricks.forEach(b=>{
-      if(!b.alive)return;
-      if(ball.x+ball.r>b.x&&ball.x-ball.r<b.x+b.w&&ball.y+ball.r>b.y&&ball.y-ball.r<b.y+b.h){
-        b.hp--;if(b.hp<=0){b.alive=false;score+=10*(1+Math.floor(stage/3));}
-        ball.vy*=-1;const bs2=document.getElementById('bo-score');if(bs2)bs2.textContent=score;
+    bricks.forEach(b => {
+      if (!b.alive) return;
+      if (ball.x + ball.r > b.x && ball.x - ball.r < b.x + b.w &&
+          ball.y + ball.r > b.y && ball.y - ball.r < b.y + b.h) {
+        b.hp--;
+        if (b.hp <= 0) {
+          b.alive = false;
+          score += 10 * (1 + Math.floor(stage / 3));
+          if (bs) bs.textContent = score;
+        }
+        ball.vy *= -1;
       }
     });
-    if(bricks.every(b=>!b.alive)){clearInterval(boLoop);_activeGame=null;const r=(score*0.0004+0.02).toFixed(4);earn(parseFloat(r),'🧱 Breakout Win',50);incrementStage('breakout');toast(`🎉 All bricks! +${r} $FORGE`,'success');return;}
-    // Draw
-    boCtx.fillStyle='#f5c842';boCtx.fillRect(pad.x,pad.y,pad.w,pad.h);
-    boCtx.fillStyle='#fff';boCtx.beginPath();boCtx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);boCtx.fill();
-    bricks.forEach(b=>{
-      if(!b.alive)return;
-      const alpha=b.hp/(1+Math.floor(stage/4));boCtx.globalAlpha=0.5+alpha*0.5;
-      boCtx.fillStyle=b.color;boCtx.fillRect(b.x,b.y,b.w,b.h);boCtx.globalAlpha=1;
-    });
-    boCtx.fillStyle='#fff';boCtx.font='12px monospace';boCtx.textAlign='left';boCtx.fillText(`Score: ${score}  Lives: ${'❤️'.repeat(lives)}`,8,16);
-  }
-  if(boLoop)clearInterval(boLoop);boLoop=setInterval(tick,1000/60);
-}
 
+    // Check win
+    if (bricks.every(b => !b.alive)) {
+      clearInterval(boLoop);
+      _activeGame = null;
+      const r = (score * 0.0004 + 0.02).toFixed(4);
+      earn(parseFloat(r), '🧱 Breakout Win', 50);
+      incrementStage('breakout');
+      toast(`🎉 All bricks! +${r} $FORGE`, 'success');
+      return;
+    }
+
+    // Draw paddle
+    boCtx.fillStyle = '#f5c842';
+    boCtx.fillRect(pad.x, pad.y, pad.w, pad.h);
+
+    // Draw ball
+    boCtx.fillStyle = '#fff';
+    boCtx.beginPath();
+    boCtx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+    boCtx.fill();
+
+    // Draw bricks
+    bricks.forEach(b => {
+      if (!b.alive) return;
+      const alpha = b.hp / (1 + Math.floor(stage / 4));
+      boCtx.globalAlpha = 0.5 + alpha * 0.5;
+      boCtx.fillStyle = b.color;
+      boCtx.fillRect(b.x, b.y, b.w, b.h);
+      boCtx.globalAlpha = 1;
+    });
+
+    // Draw score/lives
+    boCtx.fillStyle = '#fff';
+    boCtx.font = '12px monospace';
+    boCtx.textAlign = 'left';
+    boCtx.fillText(`Score: ${score}  Lives: ${'❤️'.repeat(lives)}`, 8, 16);
+  }
+
+  if (boLoop) clearInterval(boLoop);
+  boLoop = setInterval(tick, 1000 / 60);
+}
 // ============================================================
 // MINESWEEPER — stage-based mine count
 // ============================================================
