@@ -288,6 +288,40 @@ nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:68px;display:flex;al
 .si-cost{font-family:var(--font-mono);font-size:.75rem;color:var(--gold);margin-bottom:8px;}
 .si-owned{font-family:var(--font-mono);font-size:.65rem;color:var(--cyan);margin-bottom:6px;}
 
+/* === FIX: SHOP FULL VISIBILITY === */
+.game-panel#tab-shop .game-body {
+  max-height: 70vh !important;      /* dynamic height, not fixed 520px */
+  min-height: 480px;
+  overflow-y: auto;
+  align-items: flex-start;
+  padding: 12px 8px 20px 12px;
+}
+
+/* make scrollbar always visible on WebKit (Chrome, Edge) */
+.game-panel#tab-shop .game-body::-webkit-scrollbar {
+  width: 6px;
+  background: var(--bg2);
+}
+.game-panel#tab-shop .game-body::-webkit-scrollbar-thumb {
+  background: var(--cyan2);
+  border-radius: 3px;
+}
+
+/* ensure all three sections stack without clipping */
+.shop-section-title {
+  margin-top: 20px;
+  margin-bottom: 12px;
+}
+.shop-grid-wide, .weapons-grid {
+  margin-bottom: 16px;
+}
+
+/* if weapons grid is squashed on small screens */
+.weapons-grid {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+    
 /* AIRDROPS */
 .airdrop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;width:100%;max-width:700px;}
 .airdrop-card{background:var(--surface2);border:1px solid var(--border);border-radius:13px;padding:18px;text-align:center;position:relative;overflow:hidden;}
@@ -938,7 +972,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           <div class="stat-pill"><span class="label">WEAPON</span><span class="val" id="shop-weapon-display" style="color:var(--cyan)">SINGLE</span></div>
         </div>
       </div>
-      <div class="game-body" style="overflow-y:auto;max-height:520px;padding-top:8px;width:100%;align-items:flex-start;">
+      <div class="game-body" style="overflow-y:auto;padding-top:8px;width:100%;align-items:flex-start;">
 
         <div class="shop-section-title">⚡ BOOSTS & CONSUMABLES</div>
         <div class="shop-grid-wide">
@@ -1997,6 +2031,25 @@ async function shopBuy(item){
   }
   addTx('🛒 '+item,'-'+fmt(cost));updateUI();updateShopUI();updateWeaponUI();saveLocalState();
 }
+
+  // Ensure shop scroll area respects all items
+function fixShopScroll() {
+  const shopBody = document.querySelector('#tab-shop .game-body');
+  if (shopBody) {
+    shopBody.style.maxHeight = '';
+    // force re-evaluate height
+    setTimeout(() => { shopBody.style.maxHeight = '70vh'; }, 10);
+  }
+}
+// call after every shop update
+const origUpdateShopUI = updateShopUI;
+updateShopUI = function() {
+  origUpdateShopUI();
+  fixShopScroll();
+};
+// also call once on page load
+setTimeout(fixShopScroll, 500);
+  
 function openMysteryBox(){
   const roll=Math.random();let reward=0,msg='';
   if(roll<0.04){reward=0.1;msg='🎰 JACKPOT!';}
