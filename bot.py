@@ -947,6 +947,12 @@ class APIHandler(BaseHTTPRequestHandler):
             except Exception as e:
                 logger.error(f"spend error: {e}")
                 send_json(self, {"error": str(e)}, 500)
+                elif item.startswith("use_"):
+    # No balance deduction – just a consumption marker
+    # Actual decrement already done in frontend; we just need to sync DB
+    col = item.replace("use_", "")
+    if col in ["snakeslow", "paddleboost", "padwide", "mempeek", "mathhint", "simonslow", "loadeddice"]:
+        cur.execute(f"UPDATE user_shop SET {col} = GREATEST({col} - 1, 0) WHERE user_id = %s", (user_id,))
 
         # ── Spend (web user) ───────────────────────────────────
         elif path == "/api/web-spend":
