@@ -3298,5 +3298,178 @@ function init(){
 }
 init();
 </script>
+<script>
+(function() {
+    // ============================================================
+    // 1. Scale all earnings by 0.3 (70% reduction) to match v2.0
+    // ============================================================
+    const originalEarn = window.earn;
+    if (originalEarn) {
+        window.earn = function(amount, label, xp) {
+            // Scale down the amount by 0.3 (v2.0 rates)
+            const scaledAmount = amount * 0.3;
+            return originalEarn(scaledAmount, label, xp);
+        };
+    }
+
+    // ============================================================
+    // 2. Cap the mining multiplier at 5× (down from 22×)
+    // ============================================================
+    if (window.getMineMultiplier) {
+        window.getMineMultiplier = function() {
+            let mult = 1 + (window.S?.upgrades?.pickaxe || 0) * 0.4
+                      + (window.S?.upgrades?.drill || 0) * 0.6
+                      + (window.S?.upgrades?.laser || 0) * 1.0;
+            return Math.min(mult, 5);
+        };
+    }
+
+    // ============================================================
+    // 3. Multiply weapon unlock costs by 15 (v2.0 base ×15)
+    // ============================================================
+    if (window.WEAPON_COSTS) {
+        window.WEAPON_COSTS = [0, 22.5, 45.0, 90.0, 180.0];
+    }
+    // Also override the function that buys weapons (to use new costs)
+    if (window.buyWeapon) {
+        const originalBuyWeapon = window.buyWeapon;
+        window.buyWeapon = function(idx) {
+            const newCosts = [0, 22.5, 45.0, 90.0, 180.0];
+            if (idx > 0 && idx < 5) {
+                // Temporarily adjust the cost variable for this call
+                const origCosts = window.WEAPON_COSTS;
+                window.WEAPON_COSTS = newCosts;
+                originalBuyWeapon(idx);
+                window.WEAPON_COSTS = origCosts;
+            } else {
+                originalBuyWeapon(idx);
+            }
+        };
+    }
+
+    // ============================================================
+    // 4. Multiply mining upgrade costs by 15 (v2.0 base ×15)
+    // ============================================================
+    if (window.MINE_UPGRADES) {
+        window.MINE_UPGRADES = {
+            pickaxe: { costs: [3.00, 7.20, 15.00, 30.00, 60.00] },
+            drill:   { costs: [6.00, 13.20, 27.00, 54.00, 120.00] },
+            laser:   { costs: [15.00, 33.00, 66.00, 132.00, 300.00] }
+        };
+    }
+
+    // ============================================================
+    // 5. Update shop consumable prices inside the `shopBuy` function
+    // ============================================================
+    if (window.shopBuy) {
+        const originalShopBuy = window.shopBuy;
+        window.shopBuy = function(item) {
+            // New costs (v2.0 base ×15)
+            const newCosts = {
+                autominer: 3.00, shield: 1.80, energy: 0.75, xpboost: 2.25,
+                multiplier: 4.50, mystery: 1.20, extralife: 0.90, timewarp: 0.75,
+                earnpass: 22.50, snakeslow: 4.50, paddleboost: 6.00, padwide: 5.25,
+                mempeek: 12.00, mathhint: 7.50, simonslow: 6.00, loadeddice: 9.00
+            };
+            // Backup original costs object if it exists, temporarily replace
+            const origCosts = window._tempShopCosts || (window.shopBuy.costs || {});
+            if (!window.shopBuy.costs) window.shopBuy.costs = {};
+            const oldCosts = { ...window.shopBuy.costs };
+            Object.assign(window.shopBuy.costs, newCosts);
+            try {
+                originalShopBuy(item);
+            } finally {
+                // Restore original costs
+                window.shopBuy.costs = oldCosts;
+            }
+        };
+    }
+
+    // ============================================================
+    // 6. Update displayed HTML prices in the shop and weapon sections
+    // ============================================================
+    function updateDisplayedPrices() {
+        // Shop consumables
+        const priceMap = {
+            's-autominer': 3.00, 's-shield': 1.80, 's-energy': 0.75,
+            's-xp': 2.25, 's-mult': 4.50, 's-extralife': 0.90,
+            's-timewarp': 0.75, 's-earnpass': 22.50, 's-snakeslow': 4.50,
+            's-paddleboost': 6.00, 's-padwide': 5.25, 's-mempeek': 12.00,
+            's-mathhint': 7.50, 's-simonslow': 6.00, 's-loadeddice': 9.00
+        };
+        for (const [id, price] of Object.entries(priceMap)) {
+            const element = document.getElementById(id);
+            if (element && element.parentElement) {
+                const costDiv = element.parentElement.querySelector('.si-cost');
+                if (costDiv) costDiv.innerHTML = `💰 ${price.toFixed(2)} $FORGE`;
+            }
+        }
+        // Weapons
+        const weaponPrices = [0, 22.5, 45.0, 90.0, 180.0];
+        for (let i = 1; i <= 4; i++) {
+            const btn = document.getElementById(`wbuy-${i}`);
+            if (btn) btn.textContent = `Unlock ${weaponPrices[i]} $F`;
+            const costDiv = document.querySelector(`#wcard-${i} .weapon-cost`);
+            if (costDiv) costDiv.innerHTML = `💰 ${weaponPrices[i]} $FORGE`;
+        }
+        // Mining upgrades (first level display)
+        const upgradeCosts = { 'uc-cost-pickaxe': 3.00, 'uc-cost-drill': 6.00, 'uc-cost-laser': 15.00 };
+        for (const [id, cost] of Object.entries(upgradeCosts)) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = `${cost.toFixed(2)} $F`;
+        }
+        // Mining rate display text
+        const rateSpan = document.querySelector('#mine-rate-display');
+        if (rateSpan) rateSpan.textContent = '0.00003/tap';
+    }
+
+    // ============================================================
+    // 7. Override daily bonus to v2.0 max (0.005)
+    // ============================================================
+    // Look for the daily bonus function (often part of an airdrop or game logic)
+    // If we cannot find it, the global earn scaling will reduce it anyway,
+    // but we explicitly fix the constant for clarity.
+    if (window.S && window.S.dailyBonusMax) {
+        window.S.dailyBonusMax = 0.005;
+    }
+    // Also, if there is a function like `claimDailyBonus`, patch it:
+    if (window.claimDailyBonus) {
+        const originalDaily = window.claimDailyBonus;
+        window.claimDailyBonus = function() {
+            // Adjust the internal max value before calling
+            const oldMax = window.DAILY_BONUS_MAX || 0.021;
+            window.DAILY_BONUS_MAX = 0.005;
+            const result = originalDaily();
+            window.DAILY_BONUS_MAX = oldMax;
+            return result;
+        };
+    }
+
+    // ============================================================
+    // 8. Run UI updates when the DOM is ready and after any dynamic changes
+    // ============================================================
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', updateDisplayedPrices);
+    } else {
+        updateDisplayedPrices();
+    }
+    // Also watch for tab switches (e.g., when the shop panel becomes visible)
+    const observer = new MutationObserver(function(mutations) {
+        mutations.forEach(function(mutation) {
+            if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
+                const target = mutation.target;
+                if (target.classList && target.classList.contains('game-panel')) {
+                    if (target.id === 'tab-shop' && target.classList.contains('active')) {
+                        updateDisplayedPrices();
+                    }
+                }
+            }
+        });
+    });
+    document.querySelectorAll('.game-panel').forEach(panel => {
+        observer.observe(panel, { attributes: true });
+    });
+})();
+</script>
 </body>
 </html>
