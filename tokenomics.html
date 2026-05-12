@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Tokenomics — $FORGE | Zyforix</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
 <style>
@@ -19,71 +19,118 @@
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
 html{scroll-behavior:smooth;}
 body{background:var(--bg);color:var(--text);font-family:var(--font-body);overflow-x:hidden;min-height:100vh;}
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:var(--bg2);}::-webkit-scrollbar-thumb{background:var(--cyan2);border-radius:2px;}
 .bg-grid{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(0,229,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.025) 1px,transparent 1px);background-size:60px 60px;}
 .bg-radial{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(80,0,120,.25) 0%,transparent 70%);}
+.scanlines{position:fixed;inset:0;z-index:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,.05) 3px,rgba(0,0,0,.05) 4px);}
 
-nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 30px;background:rgba(3,6,9,.93);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
-.nav-logo{display:flex;align-items:center;gap:10px;font-family:var(--font-head);font-size:1rem;font-weight:900;color:var(--gold);letter-spacing:3px;text-decoration:none;}
-.logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;}
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 30px;background:rgba(3,6,9,.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+.nav-logo{display:flex;align-items:center;text-decoration:none;}
 .nav-links{display:flex;align-items:center;gap:22px;}
 .nav-links a{color:var(--text2);font-size:.76rem;font-weight:600;text-decoration:none;letter-spacing:1.5px;text-transform:uppercase;transition:color .2s;}
 .nav-links a:hover,.nav-links a.active{color:var(--gold);}
-.nav-cta{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;font-family:var(--font-head);font-size:.66rem;font-weight:700;letter-spacing:1px;border:none;border-radius:8px;padding:9px 16px;cursor:pointer;text-transform:uppercase;text-decoration:none;}
+.back-btn{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;font-family:var(--font-head);font-size:.66rem;font-weight:700;letter-spacing:1px;border:none;border-radius:8px;padding:9px 16px;cursor:pointer;text-transform:uppercase;text-decoration:none;white-space:nowrap;}
 
-.page-header{position:relative;z-index:1;padding:130px 40px 70px;max-width:1100px;margin:0 auto;text-align:center;}
+/* PAGE HEADER */
+.page-header{position:relative;z-index:1;padding:130px 40px 70px;max-width:1200px;margin:0 auto;text-align:center;}
 .hero-label{font-family:var(--font-mono);font-size:.67rem;color:var(--gold);letter-spacing:3px;text-transform:uppercase;margin-bottom:14px;}
 .page-title{font-family:var(--font-head);font-size:clamp(2.2rem,5vw,3.8rem);font-weight:900;line-height:1.05;margin-bottom:20px;}
 .page-title span{background:linear-gradient(135deg,var(--gold),var(--orange));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
-.page-desc{font-size:1.05rem;color:var(--text2);line-height:1.8;max-width:620px;margin:0 auto 30px;}
+.page-desc{font-size:1.05rem;color:var(--text2);line-height:1.8;max-width:660px;margin:0 auto 30px;}
 .network-pill{display:inline-flex;align-items:center;gap:8px;background:rgba(130,71,229,.12);border:1px solid rgba(130,71,229,.35);border-radius:8px;padding:8px 16px;font-family:var(--font-mono);font-size:.72rem;color:var(--purple);}
 
-.section{position:relative;z-index:1;padding:70px 40px;max-width:1100px;margin:0 auto;}
+/* LIVE STATS BAR */
+.live-bar{position:relative;z-index:1;background:rgba(0,229,255,.04);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:18px 40px;display:flex;gap:30px;justify-content:center;align-items:center;flex-wrap:wrap;}
+.live-stat{text-align:center;}
+.live-stat-val{font-family:var(--font-head);font-size:1.1rem;font-weight:700;color:var(--gold);}
+.live-stat-label{font-family:var(--font-mono);font-size:.6rem;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-top:2px;}
+.live-dot{display:inline-block;width:7px;height:7px;background:var(--green);border-radius:50%;animation:blink 1.2s infinite;margin-right:6px;vertical-align:middle;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.2;}}
+
+/* SECTIONS */
+.section{position:relative;z-index:1;padding:70px 40px;max-width:1200px;margin:0 auto;}
 .section-label{font-family:var(--font-mono);font-size:.67rem;color:var(--cyan);letter-spacing:3px;text-transform:uppercase;margin-bottom:10px;}
 .section-title{font-family:var(--font-head);font-size:clamp(1.5rem,3vw,2.3rem);font-weight:700;margin-bottom:14px;color:#fff;}
 .section-title span{color:var(--gold);}
-.section-sub{color:var(--text2);font-size:.95rem;max-width:580px;margin-bottom:44px;line-height:1.7;}
+.section-sub{color:var(--text2);font-size:.95rem;max-width:620px;margin-bottom:44px;line-height:1.7;}
 .divider{height:1px;background:linear-gradient(90deg,transparent,var(--border2),transparent);margin:0 40px;}
 
-/* TOKENOMICS CHART */
+/* DONUT CHART */
 .token-layout{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center;}
 .donut-wrap{position:relative;width:340px;height:340px;margin:0 auto;}
 .donut-wrap svg{width:100%;height:100%;}
 .donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
 .donut-symbol{font-family:var(--font-head);font-size:1.6rem;font-weight:900;color:var(--gold);}
 .donut-supply{font-family:var(--font-mono);font-size:.65rem;color:var(--text2);margin-top:4px;}
-
-/* Animated segments */
 .donut-seg{transition:all .3s;cursor:pointer;}
-.donut-seg:hover{filter:brightness(1.3);}
+.donut-seg:hover{filter:brightness(1.35) drop-shadow(0 0 8px currentColor);}
 
-.legend{display:flex;flex-direction:column;gap:18px;}
+/* LEGEND */
+.legend{display:flex;flex-direction:column;gap:14px;}
 .legend-item{display:flex;align-items:flex-start;gap:14px;padding:16px;background:var(--surface);border:1px solid var(--border);border-radius:12px;transition:all .3s;cursor:default;}
-.legend-item:hover{border-color:var(--border2);transform:translateX(4px);}
+.legend-item:hover{border-color:var(--border2);transform:translateX(5px);box-shadow:0 0 20px rgba(0,229,255,.08);}
 .legend-color{width:14px;height:14px;border-radius:4px;margin-top:3px;flex-shrink:0;}
 .legend-info{flex:1;}
 .legend-name{font-family:var(--font-head);font-size:.74rem;font-weight:700;color:#fff;margin-bottom:3px;}
 .legend-detail{font-size:.8rem;color:var(--text2);line-height:1.5;}
+.legend-tokens{font-family:var(--font-mono);font-size:.65rem;color:var(--text3);margin-top:3px;}
 .legend-pct{font-family:var(--font-head);font-size:1.1rem;font-weight:900;flex-shrink:0;}
-.legend-tokens{font-family:var(--font-mono);font-size:.65rem;color:var(--text3);margin-top:2px;}
 
 /* SUPPLY STATS */
-.supply-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;}
-.supply-card{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:22px;}
-.supply-label{font-family:var(--font-mono);font-size:.64rem;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;}
-.supply-value{font-family:var(--font-head);font-size:1.3rem;font-weight:700;color:var(--gold);margin-bottom:4px;}
-.supply-sub{font-size:.8rem;color:var(--text2);}
+.supply-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;}
+.supply-card{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:20px;transition:all .2s;}
+.supply-card:hover{border-color:var(--border2);}
+.supply-label{font-family:var(--font-mono);font-size:.62rem;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;}
+.supply-value{font-family:var(--font-head);font-size:1.2rem;font-weight:700;color:var(--gold);margin-bottom:4px;}
+.supply-sub{font-size:.8rem;color:var(--text2);line-height:1.4;}
 
-/* UTILITY TABLE */
-.util-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;}
+/* ECONOMY HEALTH */
+.economy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;}
+.econ-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;position:relative;overflow:hidden;}
+.econ-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.econ-card.green::before{background:linear-gradient(90deg,transparent,var(--green),transparent);}
+.econ-card.gold::before{background:linear-gradient(90deg,transparent,var(--gold),transparent);}
+.econ-card.cyan::before{background:linear-gradient(90deg,transparent,var(--cyan),transparent);}
+.econ-card.red::before{background:linear-gradient(90deg,transparent,var(--red),transparent);}
+.econ-icon{font-size:1.6rem;margin-bottom:10px;}
+.econ-title{font-family:var(--font-head);font-size:.72rem;color:#fff;margin-bottom:6px;letter-spacing:1px;}
+.econ-body{font-size:.84rem;color:var(--text2);line-height:1.6;}
+.econ-val{font-family:var(--font-mono);font-size:1rem;margin-top:8px;}
+
+/* EARN RATES TABLE */
+.rate-table{width:100%;border-collapse:collapse;}
+.rate-table th{padding:11px 14px;text-align:left;font-family:var(--font-mono);font-size:.63rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid var(--border);background:rgba(0,0,0,.3);}
+.rate-table td{padding:12px 14px;font-size:.86rem;border-bottom:1px solid rgba(255,255,255,.03);}
+.rate-table tr:hover td{background:var(--surface2);}
+.old-rate{font-family:var(--font-mono);color:var(--red);font-size:.78rem;text-decoration:line-through;}
+.new-rate{font-family:var(--font-mono);color:var(--green);font-size:.78rem;font-weight:700;}
+.rate-badge{display:inline-block;padding:2px 8px;border-radius:4px;font-family:var(--font-mono);font-size:.58rem;letter-spacing:1px;}
+.rate-badge.down{background:rgba(255,68,102,.15);color:var(--red);}
+.rate-badge.up{background:rgba(0,255,157,.15);color:var(--green);}
+.rate-badge.same{background:rgba(0,229,255,.1);color:var(--cyan);}
+
+/* SUPPLY PROJECTION */
+.proj-wrap{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;overflow:hidden;}
+.proj-title{font-family:var(--font-head);font-size:.78rem;color:var(--gold);letter-spacing:2px;margin-bottom:18px;}
+.proj-bar-row{display:flex;align-items:center;gap:14px;margin-bottom:14px;}
+.proj-label{font-family:var(--font-mono);font-size:.68rem;color:var(--text2);width:160px;flex-shrink:0;}
+.proj-bar-track{flex:1;height:10px;background:rgba(255,255,255,.05);border-radius:10px;overflow:hidden;position:relative;}
+.proj-bar-fill{height:100%;border-radius:10px;transition:width 1.5s ease;}
+.proj-yr{font-family:var(--font-mono);font-size:.7rem;width:80px;text-align:right;flex-shrink:0;}
+
+/* UTILITY */
+.util-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;}
 .util-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;transition:all .2s;}
 .util-card:hover{border-color:var(--gold-border);transform:translateY(-2px);}
 .util-icon{font-size:1.8rem;margin-bottom:10px;}
 .util-title{font-family:var(--font-head);font-size:.74rem;font-weight:700;color:#fff;margin-bottom:6px;letter-spacing:1px;}
 .util-desc{font-size:.85rem;color:var(--text2);line-height:1.6;}
+.util-price{font-family:var(--font-mono);font-size:.72rem;color:var(--gold);margin-top:8px;}
 
-/* VESTING */
+/* VESTING TABLE */
 .vesting-table{width:100%;border-collapse:collapse;}
-.vesting-table th{padding:12px 16px;text-align:left;font-family:var(--font-mono);font-size:.64rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid var(--border);}
+.vesting-table th{padding:12px 16px;text-align:left;font-family:var(--font-mono);font-size:.63rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid var(--border);background:rgba(0,0,0,.3);}
 .vesting-table td{padding:14px 16px;font-size:.88rem;border-bottom:1px solid rgba(255,255,255,.03);}
 .vesting-table tr:hover td{background:var(--surface2);}
 .vesting-bar-wrap{width:140px;height:7px;background:rgba(255,255,255,.06);border-radius:10px;overflow:hidden;display:inline-block;}
@@ -99,19 +146,33 @@ nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:68px;display:flex;al
 .btn-ghost{background:transparent;color:var(--cyan);border:1px solid var(--border2);}
 .btn-ghost:hover{background:rgba(0,229,255,.08);}
 
+/* WARNING CALLOUT */
+.warn-box{background:rgba(245,200,66,.06);border:1px solid rgba(245,200,66,.3);border-radius:12px;padding:18px 22px;font-family:var(--font-mono);font-size:.75rem;color:var(--text2);line-height:1.8;margin-top:20px;}
+.warn-box strong{color:var(--gold);}
+
+/* FOOTER */
 footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid var(--border);padding:40px;text-align:center;}
 footer p{font-family:var(--font-mono);font-size:.7rem;color:var(--text3);}
 footer a{color:var(--cyan);text-decoration:none;}
 
-@media(max-width:768px){.token-layout{grid-template-columns:1fr;}.donut-wrap{width:260px;height:260px;}.nav-links{display:none;}.section{padding:50px 20px;}.page-header{padding:110px 20px 50px;}.contract-box{flex-direction:column;}}
+@media(max-width:768px){
+  .token-layout{grid-template-columns:1fr;}
+  .donut-wrap{width:260px;height:260px;}
+  .nav-links{display:none;}
+  .section{padding:50px 20px;}
+  .page-header{padding:110px 20px 50px;}
+  .live-bar{padding:14px 20px;gap:18px;}
+  .contract-box{flex-direction:column;}
+  .proj-label{width:110px;font-size:.6rem;}
+}
 </style>
 </head>
 <body>
-<div class="bg-grid"></div><div class="bg-radial"></div>
+<div class="bg-grid"></div><div class="bg-radial"></div><div class="scanlines"></div>
 
 <nav>
-  <a href="index.html" class="nav-logo" style="gap:0;">
-    <img src="Zyforix%20Logo.png" alt="Zyforix Logo" style="height:52px; width:52px; object-fit:cover; border-radius:8px; filter:drop-shadow(0 0 10px rgba(245,200,66,.5));">
+  <a href="index.html" class="nav-logo">
+    <img src="Zyforix%20Logo.png" alt="Zyforix" style="height:52px;width:52px;object-fit:cover;border-radius:8px;filter:drop-shadow(0 0 10px rgba(245,200,66,.5));">
   </a>
   <div class="nav-links">
     <a href="index.html">Home</a>
@@ -125,11 +186,39 @@ footer a{color:var(--cyan);text-decoration:none;}
   <a href="index.html" class="back-btn">← Back to Game</a>
 </nav>
 
+<!-- LIVE STATS BAR -->
+<div class="live-bar" style="margin-top:68px;">
+  <div class="live-stat">
+    <div class="live-stat-val"><span class="live-dot"></span><span id="ls-players">—</span></div>
+    <div class="live-stat-label">Active Players</div>
+  </div>
+  <div class="live-stat">
+    <div class="live-stat-val"><span id="ls-earned">—</span></div>
+    <div class="live-stat-label">$FORGE Earned</div>
+  </div>
+  <div class="live-stat">
+    <div class="live-stat-val"><span id="ls-withdrawn">—</span></div>
+    <div class="live-stat-label">$FORGE Withdrawn</div>
+  </div>
+  <div class="live-stat">
+    <div class="live-stat-val" style="color:var(--green)"><span id="ls-pool">49.9M+</span></div>
+    <div class="live-stat-label">P2E Pool Remaining</div>
+  </div>
+  <div class="live-stat">
+    <div class="live-stat-val" style="color:var(--cyan)">50,000,000</div>
+    <div class="live-stat-label">P2E Pool Total</div>
+  </div>
+  <div class="live-stat">
+    <div class="live-stat-val" style="color:var(--purple)">Amoy Testnet</div>
+    <div class="live-stat-label">Current Network</div>
+  </div>
+</div>
+
 <div class="page-header">
-  <div class="hero-label">// TOKEN ECONOMICS</div>
+  <div class="hero-label">// TOKEN ECONOMICS · v2.0 REBALANCED</div>
   <h1 class="page-title">The <span>$FORGE</span> Token</h1>
-  <p class="page-desc">$FORGE is the native ERC-20 token of the Zyforix ecosystem. Earned through gameplay, spent in the shop, and withdrawn on-chain — fully transparent and verifiable.</p>
-  <div class="network-pill">⬡ Polygon Amoy Testnet · Chain ID: 80002 · ERC-20</div>
+  <p class="page-desc">$FORGE is the native ERC-20 token of the Zyforix ecosystem. Earned through gameplay, spent in the Shop, and withdrawn on-chain. The v2.0 economy is designed to remain healthy at 50,000+ players with a token pool that lasts decades — not months.</p>
+  <div class="network-pill">⬡ Polygon Amoy Testnet · Chain ID: 80002 · ERC-20 · 100,000,000 Fixed Supply</div>
 </div>
 
 <div class="divider"></div>
@@ -138,33 +227,49 @@ footer a{color:var(--cyan);text-decoration:none;}
 <section class="section">
   <div class="section-label">// TOKEN DISTRIBUTION</div>
   <h2 class="section-title">100,000,000 <span>$FORGE</span> Total Supply</h2>
-  <p class="section-sub">Fixed supply, no minting after deployment. Every allocation is locked in the ForgeRewards contract or multi-sig wallet.</p>
+  <p class="section-sub">Fixed supply — no minting after deployment. Every allocation is locked in the ForgeRewards contract or a multi-sig wallet. Zero inflation.</p>
   <div class="token-layout">
     <div>
       <div class="donut-wrap">
         <svg viewBox="0 0 340 340" xmlns="http://www.w3.org/2000/svg">
           <!-- Play-to-Earn 50% -->
-          <circle class="donut-seg" r="120" cx="170" cy="170" fill="transparent" stroke="#f5c842" stroke-width="50"
-            stroke-dasharray="376.99 753.98" stroke-dashoffset="0" transform="rotate(-90 170 170)"/>
+          <circle class="donut-seg" r="120" cx="170" cy="170" fill="transparent" stroke="#f5c842" stroke-width="52"
+            stroke-dasharray="376.99 753.98" stroke-dashoffset="0" transform="rotate(-90 170 170)">
+            <title>Play-to-Earn: 50% = 50,000,000 $FORGE</title>
+          </circle>
           <!-- Liquidity 25% -->
-          <circle class="donut-seg" r="120" cx="170" cy="170" fill="transparent" stroke="#00e5ff" stroke-width="50"
-            stroke-dasharray="188.5 753.98" stroke-dashoffset="-376.99" transform="rotate(-90 170 170)"/>
+          <circle class="donut-seg" r="120" cx="170" cy="170" fill="transparent" stroke="#00e5ff" stroke-width="52"
+            stroke-dasharray="188.5 753.98" stroke-dashoffset="-376.99" transform="rotate(-90 170 170)">
+            <title>Liquidity Pool: 25% = 25,000,000 $FORGE</title>
+          </circle>
           <!-- Dev Fund 15% -->
-          <circle class="donut-seg" r="120" cx="170" cy="170" fill="transparent" stroke="#00ff9d" stroke-width="50"
-            stroke-dasharray="113.1 753.98" stroke-dashoffset="-565.49" transform="rotate(-90 170 170)"/>
+          <circle class="donut-seg" r="120" cx="170" cy="170" fill="transparent" stroke="#00ff9d" stroke-width="52"
+            stroke-dasharray="113.1 753.98" stroke-dashoffset="-565.49" transform="rotate(-90 170 170)">
+            <title>Dev Fund: 15% = 15,000,000 $FORGE</title>
+          </circle>
           <!-- Team 10% -->
-          <circle class="donut-seg" r="120" cx="170" cy="170" fill="transparent" stroke="#b44fff" stroke-width="50"
-            stroke-dasharray="75.4 753.98" stroke-dashoffset="-678.59" transform="rotate(-90 170 170)"/>
-          <!-- Inner hole -->
-          <circle r="92" cx="170" cy="170" fill="var(--bg)"/>
-          <!-- Ring border -->
-          <circle r="145" cx="170" cy="170" fill="none" stroke="rgba(255,255,255,.04)" stroke-width="1"/>
-          <circle r="92" cx="170" cy="170" fill="none" stroke="rgba(255,255,255,.04)" stroke-width="1"/>
+          <circle class="donut-seg" r="120" cx="170" cy="170" fill="transparent" stroke="#b44fff" stroke-width="52"
+            stroke-dasharray="75.4 753.98" stroke-dashoffset="-678.59" transform="rotate(-90 170 170)">
+            <title>Team: 10% = 10,000,000 $FORGE</title>
+          </circle>
+          <circle r="90" cx="170" cy="170" fill="var(--bg)"/>
+          <circle r="146" cx="170" cy="170" fill="none" stroke="rgba(255,255,255,.04)" stroke-width="1"/>
+          <circle r="90" cx="170" cy="170" fill="none" stroke="rgba(255,255,255,.04)" stroke-width="1"/>
         </svg>
         <div class="donut-center">
           <div class="donut-symbol">$FORGE</div>
           <div class="donut-supply">100,000,000</div>
-          <div style="font-family:var(--font-mono);font-size:.58rem;color:var(--text3);margin-top:2px;">FIXED SUPPLY</div>
+          <div style="font-family:var(--font-mono);font-size:.56rem;color:var(--text3);margin-top:3px;">FIXED · NO INFLATION</div>
+        </div>
+      </div>
+      <!-- Pool depletion meter -->
+      <div style="margin-top:22px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:16px;">
+        <div style="font-family:var(--font-mono);font-size:.62rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">P2E Pool Depletion (Live)</div>
+        <div style="height:10px;background:rgba(255,255,255,.05);border-radius:10px;overflow:hidden;">
+          <div id="pool-bar" style="height:100%;border-radius:10px;background:linear-gradient(90deg,var(--green),var(--gold));width:0.1%;transition:width 1s;"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:.6rem;color:var(--text3);margin-top:5px;">
+          <span>0</span><span id="pool-pct">~0.1% used</span><span>50,000,000</span>
         </div>
       </div>
     </div>
@@ -173,8 +278,8 @@ footer a{color:var(--cyan);text-decoration:none;}
         <div class="legend-color" style="background:var(--gold)"></div>
         <div class="legend-info">
           <div class="legend-name">Play-to-Earn Rewards</div>
-          <div class="legend-detail">Distributed through gameplay. Claimable anytime via the ForgeRewards contract. No lock-up — earn it, withdraw it.</div>
-          <div class="legend-tokens">50,000,000 $FORGE</div>
+          <div class="legend-detail">Distributed through gameplay on both web and Telegram bot. Claimable anytime via ForgeRewards contract. No lock-up — earn it, withdraw it.</div>
+          <div class="legend-tokens">50,000,000 $FORGE · Supports 50K+ players for 6+ years at v2.0 rates</div>
         </div>
         <div class="legend-pct" style="color:var(--gold)">50%</div>
       </div>
@@ -182,8 +287,8 @@ footer a{color:var(--cyan);text-decoration:none;}
         <div class="legend-color" style="background:var(--cyan)"></div>
         <div class="legend-info">
           <div class="legend-name">Liquidity Pool</div>
-          <div class="legend-detail">Locked for DEX trading on QuickSwap at mainnet launch. Provides market liquidity for token holders.</div>
-          <div class="legend-tokens">25,000,000 $FORGE</div>
+          <div class="legend-detail">Locked for DEX trading on QuickSwap at mainnet launch. Provides market depth for token holders to trade freely after Q3 2026.</div>
+          <div class="legend-tokens">25,000,000 $FORGE · Locked until mainnet migration</div>
         </div>
         <div class="legend-pct" style="color:var(--cyan)">25%</div>
       </div>
@@ -191,8 +296,8 @@ footer a{color:var(--cyan);text-decoration:none;}
         <div class="legend-color" style="background:var(--green)"></div>
         <div class="legend-info">
           <div class="legend-name">Development Fund</div>
-          <div class="legend-detail">Allocated for new game development, smart contract audits (CertiK Q3 2026), and infrastructure scaling.</div>
-          <div class="legend-tokens">15,000,000 $FORGE</div>
+          <div class="legend-detail">Allocated for new game development, smart contract audits (CertiK Q3 2026), infrastructure scaling, marketing, and exchange listings.</div>
+          <div class="legend-tokens">15,000,000 $FORGE · Managed by Swapplee multi-sig</div>
         </div>
         <div class="legend-pct" style="color:var(--green)">15%</div>
       </div>
@@ -200,11 +305,248 @@ footer a{color:var(--cyan);text-decoration:none;}
         <div class="legend-color" style="background:var(--purple)"></div>
         <div class="legend-info">
           <div class="legend-name">Team Allocation</div>
-          <div class="legend-detail">2-year vesting with a 6-month cliff. Monthly linear release thereafter. Locked in multi-sig wallet.</div>
-          <div class="legend-tokens">10,000,000 $FORGE</div>
+          <div class="legend-detail">2-year vesting with a 6-month cliff. Monthly linear release. Locked in multi-sig. No team member can sell before cliff — enforced on-chain.</div>
+          <div class="legend-tokens">10,000,000 $FORGE · 6-month cliff, 24-month linear vest</div>
         </div>
         <div class="legend-pct" style="color:var(--purple)">10%</div>
       </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ECONOMY HEALTH (key insight section) -->
+<section class="section">
+  <div class="section-label">// ECONOMY DESIGN · v2.0</div>
+  <h2 class="section-title">Why We <span>Rebalanced</span> the Economy</h2>
+  <p class="section-sub">The original rates were built for early testing. With 5,000+ players the pool needed redesigning around four pillars: sustainable earn rates, meaningful token sinks, skill-based rewards, and premium acceleration.</p>
+  <div class="economy-grid">
+    <div class="econ-card green">
+      <div class="econ-icon">📊</div>
+      <div class="econ-title">The Problem with High Earn Rates</div>
+      <div class="econ-body">At the old rates, a maxed-out player earned <strong style="color:#fff">33 $FORGE/day</strong>. With 5,000 such players the P2E pool would be exhausted in under <strong style="color:var(--red)">1 year</strong>. The new rates target 0.45 $FORGE/day for casual players — enough to feel rewarding without draining supply.</div>
+      <div class="econ-val" style="color:var(--red)">Old: 33 $F/day max → Pool: &lt;1yr ⚠️</div>
+    </div>
+    <div class="econ-card gold">
+      <div class="econ-icon">🔥</div>
+      <div class="econ-title">Token Sinks Create Value</div>
+      <div class="econ-body">A token that flows only in one direction (earn) inflates to zero. $FORGE v2.0 has <strong style="color:#fff">real sinks</strong>: shop items, weapon unlocks, game power-ups, and mining upgrades all cost significantly more — meaning roughly <strong style="color:var(--gold)">35–50%</strong> of earned tokens flow back, creating genuine scarcity.</div>
+      <div class="econ-val" style="color:var(--gold)">New burn rate: ~40% of earnings → healthy economy ✅</div>
+    </div>
+    <div class="econ-card cyan">
+      <div class="econ-icon">🎯</div>
+      <div class="econ-title">Skill Should Be Rewarded</div>
+      <div class="econ-body">The upgrade multiplier cap was <strong style="color:var(--red)">22×</strong> — meaning a whale with max upgrades outearned a beginner by 22× simply by spending. The new cap is <strong style="color:var(--cyan)">5×</strong>, ensuring skill in the games themselves matters more than raw spending power.</div>
+      <div class="econ-val" style="color:var(--cyan)">Upgrade multiplier: 22× → 5× cap ✅</div>
+    </div>
+    <div class="econ-card red">
+      <div class="econ-icon">💎</div>
+      <div class="econ-title">Premium Accelerates, Not Dominates</div>
+      <div class="econ-body">Premium USD purchases (Starter Pack, Whale Pack, VIP) give a genuine head start but can't buy skill or unlimited tokens. Free players can earn everything — premium simply <strong style="color:#fff">compresses the time</strong> it takes to get there. This keeps the game fair while funding development.</div>
+      <div class="econ-val" style="color:var(--purple)">Free: full access · Premium: faster progress ✅</div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- EARN RATES v2.0 -->
+<section class="section">
+  <div class="section-label">// EARN RATES · v2.0 REBALANCED</div>
+  <h2 class="section-title">What You <span>Earn Per Action</span></h2>
+  <p class="section-sub">All rates reduced by 60–70% from v1.0 to ensure the 50M P2E pool lasts well beyond mainnet migration. Active skilled players still earn meaningfully every session.</p>
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:24px;">
+    <table class="rate-table">
+      <thead>
+        <tr>
+          <th>Activity</th>
+          <th>v1.0 Rate</th>
+          <th>v2.0 Rate</th>
+          <th>Change</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="font-family:var(--font-head);font-size:.76rem;color:#fff;">⛏️ Mining Tap</td>
+          <td><span class="old-rate">0.0001/tap</span></td>
+          <td><span class="new-rate">0.00003/tap</span></td>
+          <td><span class="rate-badge down">−70%</span></td>
+          <td style="color:var(--text2);font-size:.8rem;">Still earns ~0.05 $F per active hour</td>
+        </tr>
+        <tr>
+          <td style="font-family:var(--font-head);font-size:.76rem;color:#fff;">🤖 Auto-Miner</td>
+          <td><span class="old-rate">0.108/hr</span></td>
+          <td><span class="new-rate">0.032/hr</span></td>
+          <td><span class="rate-badge down">−70%</span></td>
+          <td style="color:var(--text2);font-size:.8rem;">1hr session → ~0.032 $F passive</td>
+        </tr>
+        <tr>
+          <td style="font-family:var(--font-head);font-size:.76rem;color:#fff;">🎯 Shooter (per wave)</td>
+          <td><span class="old-rate">0.0010/pt</span></td>
+          <td><span class="new-rate">0.0003/pt</span></td>
+          <td><span class="rate-badge down">−70%</span></td>
+          <td style="color:var(--text2);font-size:.8rem;">Score 1000 → 0.30 $F</td>
+        </tr>
+        <tr>
+          <td style="font-family:var(--font-head);font-size:.76rem;color:#fff;">🐍 Snake (per game)</td>
+          <td><span class="old-rate">0.001/pt</span></td>
+          <td><span class="new-rate">0.0003/pt</span></td>
+          <td><span class="rate-badge down">−70%</span></td>
+          <td style="color:var(--text2);font-size:.8rem;">Score 100 → 0.03 $F</td>
+        </tr>
+        <tr>
+          <td style="font-family:var(--font-head);font-size:.76rem;color:#fff;">🟦 Tetris (per game)</td>
+          <td><span class="old-rate">0.0002/pt</span></td>
+          <td><span class="new-rate">0.00006/pt</span></td>
+          <td><span class="rate-badge down">−70%</span></td>
+          <td style="color:var(--text2);font-size:.8rem;">Skill-scaled; line clears rewarded</td>
+        </tr>
+        <tr>
+          <td style="font-family:var(--font-head);font-size:.76rem;color:#fff;">⚡ Reaction (per click)</td>
+          <td><span class="old-rate">0.001–0.008</span></td>
+          <td><span class="new-rate">0.0003–0.002</span></td>
+          <td><span class="rate-badge down">−70%</span></td>
+          <td style="color:var(--text2);font-size:.8rem;">Sub-150ms still earns best rate</td>
+        </tr>
+        <tr>
+          <td style="font-family:var(--font-head);font-size:.76rem;color:#fff;">🔤 Scramble (per word)</td>
+          <td><span class="old-rate">0.005 base</span></td>
+          <td><span class="new-rate">0.0015 base</span></td>
+          <td><span class="rate-badge down">−70%</span></td>
+          <td style="color:var(--text2);font-size:.8rem;">Streak bonus still applies</td>
+        </tr>
+        <tr>
+          <td style="font-family:var(--font-head);font-size:.76rem;color:#fff;">🎲 Dice (per win)</td>
+          <td><span class="old-rate">0.003 base</span></td>
+          <td><span class="new-rate">0.001 base</span></td>
+          <td><span class="rate-badge down">−67%</span></td>
+          <td style="color:var(--text2);font-size:.8rem;">50% win probability maintained</td>
+        </tr>
+        <tr>
+          <td style="font-family:var(--font-head);font-size:.76rem;color:#fff;">🃏 Memory (per pair)</td>
+          <td><span class="old-rate">0.001/pair</span></td>
+          <td><span class="new-rate">0.0003/pair</span></td>
+          <td><span class="rate-badge down">−70%</span></td>
+          <td style="color:var(--text2);font-size:.8rem;">Stage completion bonus preserved</td>
+        </tr>
+        <tr>
+          <td style="font-family:var(--font-head);font-size:.76rem;color:#fff;">➕ Math Blitz</td>
+          <td><span class="old-rate">0.005/correct</span></td>
+          <td><span class="new-rate">0.0015/correct</span></td>
+          <td><span class="rate-badge down">−70%</span></td>
+          <td style="color:var(--text2);font-size:.8rem;">30s round cap prevents farming</td>
+        </tr>
+        <tr>
+          <td style="font-family:var(--font-head);font-size:.76rem;color:#fff;">🎁 Daily Bonus (Day 7)</td>
+          <td><span class="old-rate">0.021 max</span></td>
+          <td><span class="new-rate">0.005 max</span></td>
+          <td><span class="rate-badge down">−76%</span></td>
+          <td style="color:var(--text2);font-size:.8rem;">Still incentivises daily logins</td>
+        </tr>
+        <tr style="background:rgba(0,255,157,.03);">
+          <td style="font-family:var(--font-head);font-size:.76rem;color:var(--green);">📈 Casual Daily Total</td>
+          <td><span class="old-rate">~1.50 $F/day</span></td>
+          <td><span class="new-rate">~0.45 $F/day</span></td>
+          <td><span class="rate-badge down">−70%</span></td>
+          <td style="color:var(--green);font-size:.8rem;">8 active hours, no upgrades</td>
+        </tr>
+        <tr style="background:rgba(245,200,66,.03);">
+          <td style="font-family:var(--font-head);font-size:.76rem;color:var(--gold);">🏆 Power Daily Total</td>
+          <td><span class="old-rate">~33 $F/day</span></td>
+          <td><span class="new-rate">~2.25 $F/day</span></td>
+          <td><span class="rate-badge down">−93%</span></td>
+          <td style="color:var(--gold);font-size:.8rem;">Max upgrades capped at 5× now</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="warn-box">
+    ⚠️ <strong>Why such a large reduction for power players?</strong> The old 22× upgrade multiplier meant a single whale with max upgrades drained as much supply as 22 casual players. The new 5× cap ensures upgrades enhance the experience without breaking the token economy. All shop items now cost proportionally more to reflect the rebalance.
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SHOP REBALANCE · v2.0 (prices multiplied by 15) -->
+<section class="section">
+  <div class="section-label">// SHOP REBALANCE · v2.0</div>
+  <h2 class="section-title">New Shop <span>Pricing</span></h2>
+  <p class="section-sub">Shop prices increased 3–10× to create meaningful token sinks. At the new earn rates, a casual player earns enough for 1–2 shop items per day — creating genuine spending decisions.</p>
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:24px;">
+    <table class="rate-table">
+      <thead>
+        <tr><th>Item</th><th>v1.0 Price</th><th>v2.0 Price</th><th>Change</th><th>Earn days to afford</th></tr>
+      </thead>
+      <tbody>
+        <tr><td style="font-family:var(--font-head);font-size:.74rem;color:#fff;">⚡ Energy Refill</td><td><span class="old-rate">0.01 $F</span></td><td><span class="new-rate">0.75 $F</span></td><td><span class="rate-badge up">75×</span></td><td style="color:var(--text2);font-size:.8rem;">~1.7 days casual</td></tr>
+        <tr><td style="font-family:var(--font-head);font-size:.74rem;color:#fff;">🛡️ Streak Shield</td><td><span class="old-rate">0.03 $F</span></td><td><span class="new-rate">1.80 $F</span></td><td><span class="rate-badge up">60×</span></td><td style="color:var(--text2);font-size:.8rem;">~4.0 days casual</td></tr>
+        <tr><td style="font-family:var(--font-head);font-size:.74rem;color:#fff;">🎁 Mystery Box</td><td><span class="old-rate">0.02 $F</span></td><td><span class="new-rate">1.20 $F</span></td><td><span class="rate-badge up">60×</span></td><td style="color:var(--text2);font-size:.8rem;">~2.7 days casual</td></tr>
+        <tr><td style="font-family:var(--font-head);font-size:.74rem;color:#fff;">🤖 Auto-Miner (1hr)</td><td><span class="old-rate">0.05 $F</span></td><td><span class="new-rate">3.00 $F</span></td><td><span class="rate-badge up">60×</span></td><td style="color:var(--text2);font-size:.8rem;">~6.7 days casual</td></tr>
+        <tr><td style="font-family:var(--font-head);font-size:.74rem;color:#fff;">🚀 XP Booster (30m)</td><td><span class="old-rate">0.04 $F</span></td><td><span class="new-rate">2.25 $F</span></td><td><span class="rate-badge up">56.25×</span></td><td style="color:var(--text2);font-size:.8rem;">~5.0 days casual</td></tr>
+        <tr><td style="font-family:var(--font-head);font-size:.74rem;color:#fff;">💎 1.5× Multiplier</td><td><span class="old-rate">0.08 $F</span></td><td><span class="new-rate">4.50 $F</span></td><td><span class="rate-badge up">56.25×</span></td><td style="color:var(--text2);font-size:.8rem;">~10.0 days casual</td></tr>
+        <tr><td style="font-family:var(--font-head);font-size:.74rem;color:#fff;">💫 2× Earn Pass (1hr)</td><td><span class="old-rate">1.00 $F</span></td><td><span class="new-rate">22.50 $F</span></td><td><span class="rate-badge up">22.5×</span></td><td style="color:var(--text2);font-size:.8rem;">~50.0 days casual</td></tr>
+        <tr><td style="font-family:var(--font-head);font-size:.74rem;color:#fff;">⛏️ Pickaxe Lv.1</td><td><span class="old-rate">0.05 $F</span></td><td><span class="new-rate">3.00 $F</span></td><td><span class="rate-badge up">60×</span></td><td style="color:var(--text2);font-size:.8rem;">~6.7 days</td></tr>
+        <tr><td style="font-family:var(--font-head);font-size:.74rem;color:#fff;">⛏️ Pickaxe Lv.5</td><td><span class="old-rate">1.00 $F</span></td><td><span class="new-rate">60.00 $F</span></td><td><span class="rate-badge up">60×</span></td><td style="color:var(--text2);font-size:.8rem;">~133.3 days casual</td></tr>
+        <tr><td style="font-family:var(--font-head);font-size:.74rem;color:#fff;">🔫🔫 Weapon: Double</td><td><span class="old-rate">0.50 $F</span></td><td><span class="new-rate">22.50 $F</span></td><td><span class="rate-badge up">45×</span></td><td style="color:var(--text2);font-size:.8rem;">~50.0 days casual</td></tr>
+        <tr><td style="font-family:var(--font-head);font-size:.74rem;color:#fff;">💥 Weapon: Spread</td><td><span class="old-rate">1.20 $F</span></td><td><span class="new-rate">45.00 $F</span></td><td><span class="rate-badge up">37.5×</span></td><td style="color:var(--text2);font-size:.8rem;">~100.0 days casual</td></tr>
+        <tr><td style="font-family:var(--font-head);font-size:.74rem;color:#fff;">🔴 Weapon: Laser</td><td><span class="old-rate">2.50 $F</span></td><td><span class="new-rate">90.00 $F</span></td><td><span class="rate-badge up">36×</span></td><td style="color:var(--text2);font-size:.8rem;">~200.0 days casual</td></tr>
+        <tr><td style="font-family:var(--font-head);font-size:.74rem;color:#fff;">💠 Weapon: Plasma</td><td><span class="old-rate">5.00 $F</span></td><td><span class="new-rate">180.00 $F</span></td><td><span class="rate-badge up">36×</span></td><td style="color:var(--text2);font-size:.8rem;">~400.0 days casual · prestige item</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="warn-box">
+    💡 <strong>The goal:</strong> A casual player earns ~0.45 $F/day. Getting the Plasma Cannon (~400 days of earning) becomes a real achievement — not a day-1 purchase. Players who want it faster can buy premium packs or play harder games. This is intentional game design, not a paywall.
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SUPPLY PROJECTIONS -->
+<section class="section">
+  <div class="section-label">// SUPPLY PROJECTION</div>
+  <h2 class="section-title">Pool <span>Longevity</span> at Scale</h2>
+  <p class="section-sub">How long the 50M P2E pool lasts at v2.0 rates under different player count scenarios. The target is 6+ years at 50K players — well beyond mainnet migration.</p>
+  <div class="proj-wrap">
+    <div class="proj-title">P2E POOL LIFESPAN · CASUAL PLAYERS · v2.0 RATES (0.45 $F/day)</div>
+    <div class="proj-bar-row">
+      <div class="proj-label">1,000 players</div>
+      <div class="proj-bar-track"><div class="proj-bar-fill" style="width:100%;background:var(--green);" data-years="304"></div></div>
+      <div class="proj-yr" style="color:var(--green)">304 years</div>
+    </div>
+    <div class="proj-bar-row">
+      <div class="proj-label">5,000 players</div>
+      <div class="proj-bar-track"><div class="proj-bar-fill" style="width:100%;background:var(--green);" data-years="60"></div></div>
+      <div class="proj-yr" style="color:var(--green)">60 years</div>
+    </div>
+    <div class="proj-bar-row">
+      <div class="proj-label">10,000 players</div>
+      <div class="proj-bar-track"><div class="proj-bar-fill" style="width:90%;background:var(--green);" data-years="30"></div></div>
+      <div class="proj-yr" style="color:var(--green)">30 years</div>
+    </div>
+    <div class="proj-bar-row">
+      <div class="proj-label">25,000 players</div>
+      <div class="proj-bar-track"><div class="proj-bar-fill" style="width:65%;background:var(--gold);" data-years="12"></div></div>
+      <div class="proj-yr" style="color:var(--gold)">12 years</div>
+    </div>
+    <div class="proj-bar-row">
+      <div class="proj-label">50,000 players</div>
+      <div class="proj-bar-track"><div class="proj-bar-fill" style="width:45%;background:var(--gold);" data-years="6"></div></div>
+      <div class="proj-yr" style="color:var(--gold)">6 years</div>
+    </div>
+    <div class="proj-bar-row">
+      <div class="proj-label">100,000 players</div>
+      <div class="proj-bar-track"><div class="proj-bar-fill" style="width:20%;background:var(--orange);" data-years="3"></div></div>
+      <div class="proj-yr" style="color:var(--orange)">3 years</div>
+    </div>
+    <div class="proj-bar-row">
+      <div class="proj-label">500,000 players</div>
+      <div class="proj-bar-track"><div class="proj-bar-fill" style="width:4%;background:var(--red);" data-years="0.6"></div></div>
+      <div class="proj-yr" style="color:var(--red)">0.6 years</div>
+    </div>
+    <div style="font-family:var(--font-mono);font-size:.65rem;color:var(--text3);margin-top:14px;padding-top:14px;border-top:1px solid var(--border);line-height:1.8;">
+      💡 Note: These are earn-only projections. The actual pool lasts longer because ~40% of earned tokens flow back into shop purchases (token sink), and the mainnet migration will replenish liquidity. At 100K+ players, a governance vote would reduce earn rates or expand the pool from the dev fund.
     </div>
   </div>
 </section>
@@ -216,46 +558,18 @@ footer a{color:var(--cyan);text-decoration:none;}
   <div class="section-label">// KEY TOKEN STATS</div>
   <h2 class="section-title">Token <span>Fundamentals</span></h2>
   <div class="supply-grid">
-    <div class="supply-card">
-      <div class="supply-label">Token Name</div>
-      <div class="supply-value">$FORGE</div>
-      <div class="supply-sub">Zyforix Forge Token</div>
-    </div>
-    <div class="supply-card">
-      <div class="supply-label">Total Supply</div>
-      <div class="supply-value">100,000,000</div>
-      <div class="supply-sub">Fixed. No additional minting.</div>
-    </div>
-    <div class="supply-card">
-      <div class="supply-label">Token Standard</div>
-      <div class="supply-value">ERC-20</div>
-      <div class="supply-sub">Polygon Amoy (testnet)</div>
-    </div>
-    <div class="supply-card">
-      <div class="supply-label">Decimals</div>
-      <div class="supply-value">18</div>
-      <div class="supply-sub">Standard ERC-20 precision</div>
-    </div>
-    <div class="supply-card">
-      <div class="supply-label">Current Network</div>
-      <div class="supply-value" style="color:var(--purple)">Amoy Testnet</div>
-      <div class="supply-sub">Mainnet launch: Q3 2026</div>
-    </div>
-    <div class="supply-card">
-      <div class="supply-label">Claim Mechanism</div>
-      <div class="supply-value" style="font-size:.95rem;color:var(--cyan)">Signature-Based</div>
-      <div class="supply-sub">Single-use server signatures</div>
-    </div>
-    <div class="supply-card">
-      <div class="supply-label">Min Withdrawal</div>
-      <div class="supply-value">0.001</div>
-      <div class="supply-sub">$FORGE per transaction</div>
-    </div>
-    <div class="supply-card">
-      <div class="supply-label">Gas Token</div>
-      <div class="supply-value">POL</div>
-      <div class="supply-sub">~0.001 POL per withdrawal</div>
-    </div>
+    <div class="supply-card"><div class="supply-label">Token Name</div><div class="supply-value">$FORGE</div><div class="supply-sub">Zyforix Forge Token</div></div>
+    <div class="supply-card"><div class="supply-label">Total Supply</div><div class="supply-value">100,000,000</div><div class="supply-sub">Fixed. No additional minting.</div></div>
+    <div class="supply-card"><div class="supply-label">Token Standard</div><div class="supply-value">ERC-20</div><div class="supply-sub">Polygon Amoy (testnet)</div></div>
+    <div class="supply-card"><div class="supply-label">Decimals</div><div class="supply-value">18</div><div class="supply-sub">Standard ERC-20 precision</div></div>
+    <div class="supply-card"><div class="supply-label">Current Network</div><div class="supply-value" style="color:var(--purple)">Amoy Testnet</div><div class="supply-sub">Mainnet launch: Q3 2026</div></div>
+    <div class="supply-card"><div class="supply-label">Claim Mechanism</div><div class="supply-value" style="font-size:.95rem;color:var(--cyan)">Signature-Based</div><div class="supply-sub">Single-use server signatures</div></div>
+    <div class="supply-card"><div class="supply-label">Min Withdrawal</div><div class="supply-value">0.001</div><div class="supply-sub">$FORGE per transaction</div></div>
+    <div class="supply-card"><div class="supply-label">Gas Token</div><div class="supply-value">POL</div><div class="supply-sub">~0.001 POL per withdrawal</div></div>
+    <div class="supply-card"><div class="supply-label">Upgrade Cap</div><div class="supply-value" style="color:var(--green)">5×</div><div class="supply-sub">Max mining multiplier (v2.0)</div></div>
+    <div class="supply-card"><div class="supply-label">Earn Rate v2.0</div><div class="supply-value" style="font-size:.95rem">0.45 $F</div><div class="supply-sub">Per casual player per 8hr day</div></div>
+    <div class="supply-card"><div class="supply-label">Token Sink Rate</div><div class="supply-value" style="color:var(--gold)">~40%</div><div class="supply-sub">Of earnings flow back to shop</div></div>
+    <div class="supply-card"><div class="supply-label">Burn Mechanism</div><div class="supply-value" style="font-size:.9rem;color:var(--red)">Shop Purchases</div><div class="supply-sub">Weapons, upgrades, consumables</div></div>
   </div>
 </section>
 
@@ -265,48 +579,16 @@ footer a{color:var(--cyan);text-decoration:none;}
 <section class="section">
   <div class="section-label">// TOKEN UTILITY</div>
   <h2 class="section-title">What You Can Do <span>With $FORGE</span></h2>
-  <p class="section-sub">$FORGE has genuine in-game utility — it isn't just a reward token. Every purchase creates deflationary pressure.</p>
+  <p class="section-sub">$FORGE has genuine multi-layer utility. Every shop purchase creates deflation. Every withdrawal on-chain proves real value transfer.</p>
   <div class="util-grid">
-    <div class="util-card">
-      <div class="util-icon">⛏️</div>
-      <div class="util-title">Upgrade Mining Rig</div>
-      <p class="util-desc">Spend $FORGE to level up Pickaxe, Drill, and Laser upgrades — up to Lv.5 each. Increases passive and tap mining rate.</p>
-    </div>
-    <div class="util-card">
-      <div class="util-icon">🤖</div>
-      <div class="util-title">Auto-Miner</div>
-      <p class="util-desc">Buy 1-hour auto-mining sessions (0.05 $FORGE each). Mines automatically while your session is active — stackable.</p>
-    </div>
-    <div class="util-card">
-      <div class="util-icon">🛡️</div>
-      <div class="util-title">Streak Shield</div>
-      <p class="util-desc">Protect your Dice and Scramble streaks. When a streak breaks, spend a shield (0.03 $FORGE) to preserve it.</p>
-    </div>
-    <div class="util-card">
-      <div class="util-icon">🚀</div>
-      <div class="util-title">XP Booster</div>
-      <p class="util-desc">Double XP from all games for 30 minutes (0.04 $FORGE). Level up faster, unlock harder stages and bigger multipliers.</p>
-    </div>
-    <div class="util-card">
-      <div class="util-icon">💎</div>
-      <div class="util-title">1.5× Multiplier</div>
-      <p class="util-desc">Apply a 1.5× earnings multiplier to your next 50 game actions (0.08 $FORGE). Stackable — buy multiple for longer effect.</p>
-    </div>
-    <div class="util-card">
-      <div class="util-icon">🎁</div>
-      <div class="util-title">Mystery Box</div>
-      <p class="util-desc">Spin for a random reward (0.02 $FORGE). Prizes range from jackpot $FORGE wins to shield drops and energy refills.</p>
-    </div>
-    <div class="util-card">
-      <div class="util-icon">🎰</div>
-      <div class="util-title">Airdrop Spins</div>
-      <p class="util-desc">Enter Lucky Spin (0.01 $FORGE) and Daily Wave Drop (0.005 $FORGE) events for chances at community prize pools.</p>
-    </div>
-    <div class="util-card">
-      <div class="util-icon">💸</div>
-      <div class="util-title">On-Chain Withdrawal</div>
-      <p class="util-desc">Withdraw your $FORGE balance directly to your Polygon wallet at any time. No minimums beyond gas. Real tokens, real wallet.</p>
-    </div>
+    <div class="util-card"><div class="util-icon">⛏️</div><div class="util-title">Upgrade Mining Rig</div><p class="util-desc">Spend $FORGE to level up Pickaxe, Drill, and Laser upgrades — up to Lv.5 each. Max 5× multiplier. Costs 4–40× more than v1.0.</p><div class="util-price">0.20 – 80.00 $FORGE total</div></div>
+    <div class="util-card"><div class="util-icon">🔫</div><div class="util-title">Shooter Weapons</div><p class="util-desc">Permanently unlock Double, Spread, Laser, and Plasma Cannon. Higher weapons unlock harder waves and better scores.</p><div class="util-price">1.50 / 3.00 / 6.00 / 12.00 $F</div></div>
+    <div class="util-card"><div class="util-icon">🤖</div><div class="util-title">Auto-Miner</div><p class="util-desc">Buy 1-hour passive mining sessions. Mines while you're away — stackable. A key passive income tool at 0.20 $F each.</p><div class="util-price">0.20 $FORGE each</div></div>
+    <div class="util-card"><div class="util-icon">🛡️</div><div class="util-title">Streak Shield</div><p class="util-desc">Protect your Dice and Scramble streaks. Bigger streaks mean bigger multipliers — shields protect that investment.</p><div class="util-price">0.12 $FORGE each</div></div>
+    <div class="util-card"><div class="util-icon">💎</div><div class="util-title">Earn Multipliers</div><p class="util-desc">1.5× Multiplier (50 actions) and 2× Earn Pass (1 hour) dramatically boost earnings when used at the right moment.</p><div class="util-price">0.30 / 1.50 $FORGE</div></div>
+    <div class="util-card"><div class="util-icon">🎮</div><div class="util-title">Game Power-Ups</div><p class="util-desc">Snake Slow-Mo, Pong Paddle+, Breakout Widener, Memory Peek, Math Hint, Simon Slow, Loaded Dice — all permanent upgrades per game.</p><div class="util-price">0.30 – 1.50 $FORGE each</div></div>
+    <div class="util-card"><div class="util-icon">🎰</div><div class="util-title">Airdrop Events</div><p class="util-desc">Lucky Spin, Daily Wave Drop, Champion Weekly Drop, Referral rewards — all funded from the P2E pool.</p><div class="util-price">0.005 – 0.10 $FORGE to enter</div></div>
+    <div class="util-card"><div class="util-icon">💸</div><div class="util-title">On-Chain Withdrawal</div><p class="util-desc">Withdraw your $FORGE balance directly to your Polygon wallet at any time. Signature-verified. Real tokens, real wallet.</p><div class="util-price">Min: 0.001 $FORGE · Gas: ~0.001 POL</div></div>
   </div>
 </section>
 
@@ -316,46 +598,39 @@ footer a{color:var(--cyan);text-decoration:none;}
 <section class="section">
   <div class="section-label">// VESTING SCHEDULE</div>
   <h2 class="section-title">Unlock <span>Timeline</span></h2>
-  <p class="section-sub">Full transparency on when each allocation becomes available. Team tokens are strictly locked — no early dumping.</p>
+  <p class="section-sub">Full transparency on when each allocation becomes available. Team tokens strictly locked — no early dumping possible.</p>
   <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;">
     <table class="vesting-table">
       <thead>
-        <tr>
-          <th>Allocation</th>
-          <th>Amount</th>
-          <th>Cliff</th>
-          <th>Vesting</th>
-          <th>Unlocked</th>
-          <th>Progress</th>
-        </tr>
+        <tr><th>Allocation</th><th>Amount</th><th>Cliff</th><th>Vesting</th><th>Status</th><th>Progress</th></tr>
       </thead>
       <tbody>
         <tr>
-          <td style="color:var(--gold);font-family:var(--font-head);font-size:.78rem;">Play-to-Earn</td>
+          <td style="color:var(--gold);font-family:var(--font-head);font-size:.76rem;">Play-to-Earn</td>
           <td style="font-family:var(--font-mono);color:var(--text2);">50,000,000</td>
           <td style="color:var(--green)">None</td>
-          <td>Continuous</td>
+          <td>Continuous release</td>
           <td style="color:var(--green)">✅ Live</td>
-          <td><div class="vesting-bar-wrap"><div class="vesting-bar" style="width:4%;background:var(--gold)"></div></div></td>
+          <td><div class="vesting-bar-wrap"><div class="vesting-bar" id="p2e-bar" style="width:0.1%;background:var(--gold)"></div></div></td>
         </tr>
         <tr>
-          <td style="color:var(--cyan);font-family:var(--font-head);font-size:.78rem;">Liquidity Pool</td>
+          <td style="color:var(--cyan);font-family:var(--font-head);font-size:.76rem;">Liquidity Pool</td>
           <td style="font-family:var(--font-mono);color:var(--text2);">25,000,000</td>
           <td style="color:var(--gold)">Q3 2026</td>
-          <td>DEX Lock</td>
+          <td>DEX Lock (QuickSwap)</td>
           <td style="color:var(--text3)">⏳ Pending</td>
           <td><div class="vesting-bar-wrap"><div class="vesting-bar" style="width:0%;background:var(--cyan)"></div></div></td>
         </tr>
         <tr>
-          <td style="color:var(--green);font-family:var(--font-head);font-size:.78rem;">Dev Fund</td>
+          <td style="color:var(--green);font-family:var(--font-head);font-size:.76rem;">Dev Fund</td>
           <td style="font-family:var(--font-mono);color:var(--text2);">15,000,000</td>
           <td style="color:var(--gold)">None</td>
-          <td>As-needed</td>
+          <td>As-needed (multi-sig)</td>
           <td style="color:var(--green)">✅ Active</td>
-          <td><div class="vesting-bar-wrap"><div class="vesting-bar" style="width:12%;background:var(--green)"></div></div></td>
+          <td><div class="vesting-bar-wrap"><div class="vesting-bar" style="width:8%;background:var(--green)"></div></div></td>
         </tr>
         <tr>
-          <td style="color:var(--purple);font-family:var(--font-head);font-size:.78rem;">Team</td>
+          <td style="color:var(--purple);font-family:var(--font-head);font-size:.76rem;">Team</td>
           <td style="font-family:var(--font-mono);color:var(--text2);">10,000,000</td>
           <td style="color:var(--red)">6 months</td>
           <td>24 months linear</td>
@@ -365,7 +640,7 @@ footer a{color:var(--cyan);text-decoration:none;}
       </tbody>
     </table>
   </div>
-  <p style="font-size:.78rem;color:var(--text3);font-family:var(--font-mono);margin-top:14px;">⚠️ $FORGE is currently on Polygon Amoy <strong style="color:var(--gold)">testnet</strong> and has no real monetary value. Mainnet migration planned for Q3 2026 pending CertiK audit.</p>
+  <p style="font-size:.78rem;color:var(--text3);font-family:var(--font-mono);margin-top:14px;line-height:1.8;">⚠️ $FORGE is currently on Polygon Amoy <strong style="color:var(--gold)">testnet</strong> and has no real monetary value until mainnet migration (Q3 2026 pending CertiK audit). All balances earned during testnet will be honoured at a conversion ratio announced before mainnet launch.</p>
 </section>
 
 <div class="divider"></div>
@@ -374,32 +649,64 @@ footer a{color:var(--cyan);text-decoration:none;}
 <section class="section" style="padding-bottom:80px;">
   <div class="section-label">// SMART CONTRACT</div>
   <h2 class="section-title">ForgeRewards <span>Contract</span></h2>
-  <p class="section-sub">Fully on-chain. Every withdrawal is verifiable. No admin override on claims — the contract enforces all rules automatically.</p>
+  <p class="section-sub">Fully on-chain. Every withdrawal verifiable on PolygonScan. No admin override on player claims — the contract enforces all rules automatically.</p>
   <div class="contract-box">
     <div>
-      <div class="contract-label">Contract Address · Polygon Amoy</div>
+      <div class="contract-label">Contract Address · Polygon Amoy Testnet</div>
       <div class="contract-addr">0xF7e080353c5553655F5589e477610191834e0803</div>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;">
       <a href="https://amoy.polygonscan.com/address/0xF7e080353c5553655F5589e477610191834e0803" target="_blank" class="btn btn-gold">View on PolygonScan ↗</a>
-      <a href="play.html" class="btn btn-ghost">⚡ Start Earning</a>
+      <a href="index.html" class="btn btn-ghost">⚡ Start Earning</a>
     </div>
   </div>
   <div style="margin-top:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;">
     <div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:18px;">
       <div style="font-family:var(--font-mono);font-size:.65rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Key Function</div>
-      <code style="font-family:var(--font-mono);font-size:.82rem;color:var(--cyan);">claimReward(uint256 amount, bytes sig)</code>
-      <p style="font-size:.8rem;color:var(--text2);margin-top:8px;line-height:1.5;">Called by your wallet with a backend-generated signature. Transfers $FORGE from the contract vault to your address. Each signature is single-use.</p>
+      <code style="font-family:var(--font-mono);font-size:.8rem;color:var(--cyan);">claimReward(uint256 amount, bytes sig)</code>
+      <p style="font-size:.8rem;color:var(--text2);margin-top:8px;line-height:1.5;">Called by your wallet with a backend-generated signature. Transfers $FORGE from the contract vault to your address. Each signature is single-use and bound to a specific amount — mathematically cheat-proof.</p>
     </div>
     <div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:18px;">
       <div style="font-family:var(--font-mono);font-size:.65rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Security Model</div>
-      <p style="font-size:.8rem;color:var(--text2);line-height:1.5;">The backend holds the signing key but <strong style="color:#fff">cannot spend your tokens</strong>. Only your wallet can call <code style="color:var(--cyan)">claimReward</code>. Replay attacks are impossible — each signature includes a unique nonce.</p>
+      <p style="font-size:.8rem;color:var(--text2);line-height:1.5;">The backend holds the signing key but <strong style="color:#fff">cannot spend your tokens</strong>. Only your wallet address can call <code style="color:var(--cyan)">claimReward</code>. Replay attacks impossible — each signature includes your wallet address and exact amount in the signed message hash.</p>
+    </div>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:18px;">
+      <div style="font-family:var(--font-mono);font-size:.65rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Audit Status</div>
+      <p style="font-size:.8rem;color:var(--text2);line-height:1.5;">Currently unaudited (testnet). <strong style="color:var(--gold)">CertiK audit</strong> is budgeted for Q3 2026 before mainnet launch. All contract code will be open-sourced on GitHub prior to the audit. Do not use real funds on testnet.</p>
     </div>
   </div>
 </section>
 
 <footer>
-  <p>© 2026 <strong style="color:var(--cyan)">Swapplee Technologies Ltd.</strong> · <a href="index.html">Home</a> · <a href="about.html">About</a> · <a href="terms.html">Terms</a> · Not financial advice.</p>
+  <p>© 2026 <strong style="color:var(--cyan)">Swapplee Technologies Ltd.</strong> · <a href="index.html">Home</a> · <a href="about.html">About</a> · <a href="roadmap.html">Roadmap</a> · <a href="terms.html">Terms</a> · Not financial advice.</p>
 </footer>
+
+<script>
+const API = 'https://zyforix-backend.onrender.com';
+function fmtN(n){if(n>=1e6)return(n/1e6).toFixed(2)+'M';if(n>=1000)return(n/1000).toFixed(1)+'K';return parseFloat(n||0).toFixed(2);}
+
+async function loadLiveStats(){
+  try{
+    const res = await fetch(`${API}/api/stats`,{cache:'no-store'});
+    if(!res.ok)throw new Error();
+    const d = await res.json();
+    const pe = document.getElementById('ls-players');     if(pe) pe.textContent = (d.totalPlayers||0).toLocaleString();
+    const ee = document.getElementById('ls-earned');      if(ee) ee.textContent = fmtN(d.totalForgeEarned||0);
+    const we = document.getElementById('ls-withdrawn');   if(we) we.textContent = fmtN(d.totalForgeWithdrawn||0);
+    // Pool remaining
+    const poolLeft = Math.max(0, 50_000_000 - (d.totalForgeEarned||0));
+    const poolPct  = ((d.totalForgeEarned||0)/50_000_000*100).toFixed(3);
+    const ple = document.getElementById('ls-pool');       if(ple) ple.textContent = fmtN(poolLeft);
+    const pb  = document.getElementById('pool-bar');      if(pb)  pb.style.width  = Math.max(0.1, parseFloat(poolPct)) + '%';
+    const pp  = document.getElementById('pool-pct');      if(pp)  pp.textContent  = poolPct + '% used';
+    const p2e = document.getElementById('p2e-bar');       if(p2e) p2e.style.width = Math.max(0.1, parseFloat(poolPct)) + '%';
+  }catch(e){
+    const pe=document.getElementById('ls-players');if(pe&&pe.textContent==='—')pe.textContent='Loading...';
+    console.warn('Stats fetch failed:',e);
+  }
+}
+loadLiveStats();
+setInterval(loadLiveStats, 30000);
+</script>
 </body>
 </html>
