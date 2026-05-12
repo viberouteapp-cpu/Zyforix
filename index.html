@@ -3300,7 +3300,6 @@ init();
 </script>
 <script>
 (function() {
-    // Wait for the original functions to be defined
     let interval = setInterval(function() {
         if (typeof window.shopBuy === 'function' && typeof window.buyWeapon === 'function' &&
             typeof window.buyMineUpgrade === 'function' && typeof window.earn === 'function') {
@@ -3310,6 +3309,7 @@ init();
     }, 100);
 
     function applyPatches() {
+
         // ----------------------------------------------------------
         // 1. Scale earnings by 0.3 (v2.0 rates)
         // ----------------------------------------------------------
@@ -3319,88 +3319,118 @@ init();
         };
 
         // ----------------------------------------------------------
-        // 2. New prices (15× v2.0)
+        // 2. v2.0 prices
         // ----------------------------------------------------------
         const NEW_COSTS = {
-            autominer: 3.00, shield: 1.80, energy: 0.75, xpboost: 2.25,
-            multiplier: 4.50, mystery: 1.20, extralife: 0.90, timewarp: 0.75,
-            earnpass: 22.50, snakeslow: 4.50, paddleboost: 6.00, padwide: 5.25,
-            mempeek: 12.00, mathhint: 7.50, simonslow: 6.00, loadeddice: 9.00
+            autominer:   3.00,
+            shield:      1.80,
+            energy:      0.75,
+            xpboost:     2.25,
+            multiplier:  4.50,
+            mystery:     1.20,
+            extralife:   0.90,
+            timewarp:    0.75,
+            earnpass:    22.50,
+            snakeslow:   4.50,
+            paddleboost: 6.00,
+            padwide:     5.25,
+            mempeek:     12.00,
+            mathhint:    7.50,
+            simonslow:   6.00,
+            loadeddice:  9.00
         };
 
-        const NEW_WEAPON_COSTS = [0, 22.5, 45.0, 90.0, 180.0];
+        const NEW_WEAPON_COSTS  = [0, 22.5, 45.0, 90.0, 180.0];
         const NEW_UPGRADE_COSTS = {
-            pickaxe: [3.00, 7.20, 15.00, 30.00, 60.00],
-            drill:   [6.00, 13.20, 27.00, 54.00, 120.00],
-            laser:   [15.00, 33.00, 66.00, 132.00, 300.00]
+            pickaxe: [3.00,  7.20,  15.00,  30.00,  60.00],
+            drill:   [6.00, 13.20,  27.00,  54.00, 120.00],
+            laser:  [15.00, 33.00,  66.00, 132.00, 300.00]
         };
 
         // ----------------------------------------------------------
-        // 3. Replace shopBuy – use new costs, then call original for effects
+        // 3. Helper — resolve web identity for backend calls
         // ----------------------------------------------------------
-        const originalShopBuy = window.shopBuy;
-        window.shopBuy = async function(item) {
-            const cost = NEW_COSTS[item];
-            if (!cost) return originalShopBuy(item); // fallback
-
-            if (window.S.balance < cost) {
-                window.toast ? window.toast(`Need ${cost.toFixed(2)} $FORGE`, 'err') : alert(`Need ${cost.toFixed(2)} $FORGE`);
-                return;
-            }
-
-            // Temporarily override the balance to trick the original function
-            const originalBalance = window.S.balance;
-            window.S.balance = cost; // make it just enough so original passes balance check
-            // But original uses its own costs for deduction, so we need to prevent double deduction.
-            // Better: we deduct here, then call original with a patched balance check.
-            // Simpler: we re-implement the effects only (to avoid duplication), but that's error-prone.
-            // Instead, we'll hijack the original's cost variable.
-
-            // Save original cost object inside originalShopBuy? Not possible.
-            // So we will call originalShopBuy but after temporarily setting
-            // window.S.balance to a value that makes the original think it has enough,
-            // then immediately after we revert the balance to what it should be after our deduction.
-            // But original also deducts its own (old) cost – so we need to subtract the difference.
-            const oldCost = getOriginalCost(item);
-            if (oldCost === undefined) return originalShopBuy(item);
-
-            // Deduct the new cost
-            window.S.balance -= cost;
-            updateBalanceUI();
-
-            // Call original but with a patched balance so it doesn't deduct again
-            const originalDeduct = window.S.balance;
-            window.S.balance += oldCost; // temporarily add back old cost so original passes balance check
-            await originalShopBuy(item);
-            // Now original has deducted oldCost, so our balance is already correct.
-            // We need to add back the difference? Let's recalc.
-            // After our deduction: balance = originalBalance - cost
-            // After original deduction: balance = (originalBalance - cost) - oldCost
-            // That's wrong. So we'll not call original at all; we'll re-implement effects.
-            // But we already have code for effects; we'll just use it.
-        };
-
-        // Helper to get original cost (from original function's internal object)
-        function getOriginalCost(item) {
-            // This is tricky; instead we replicate the effects.
-            // We'll write a small effect mapper.
-            return null; // not used
+        function getWebId() {
+            // Try every common pattern frontends use
+            if (window.S && window.S.walletAddress) return { wallet_address: window.S.walletAddress };
+            if (window.userWallet)                  return { wallet_address: window.userWallet };
+            if (window.walletAddress)               return { wallet_address: window.walletAddress };
+            if (window.S && window.S.webUUID)       return { web_uuid: window.S.webUUID };
+            if (window.webUUID)                     return { web_uuid: window.webUUID };
+            if (window.WEB_UUID)                    return { web_uuid: window.WEB_UUID };
+            return null;
         }
 
-        // Since hijacking is messy, we'll completely re-implement shopBuy with correct effects.
-        // (This is the reliable method)
-        window.shopBuy = async function(item) {
-            const cost = NEW_COSTS[item];
-            if (!cost) return;
-            if (window.S.balance < cost) {
-                window.toast ? window.toast(`Need ${cost.toFixed(2)} $FORGE`, 'err') : alert(`Need ${cost.toFixed(2)} $FORGE`);
+        const BACKEND = 'https://zyforix-backend.onrender.com';
+
+        // ----------------------------------------------------------
+        // 4. Backend spend — deducts on server, rolls back UI on fail
+        // ----------------------------------------------------------
+        async function backendSpend(cost, reason, item) {
+            // Telegram bot users use spendDB
+            if (window.TG_USER_ID && typeof window.spendDB === 'function') {
+                await window.spendDB(cost, reason, item);
                 return;
             }
+
+            // Web users — call /api/web-spend directly
+            const identity = getWebId();
+            if (!identity) {
+                // No identity available — still allow client-side purchase
+                // (guest mode / wallet not yet connected)
+                console.warn('v2.0 patch: no web identity found, purchase is local only');
+                return;
+            }
+
+            const res = await fetch(`${BACKEND}/api/web-spend`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    ...identity,
+                    amount: cost,
+                    reason: reason,
+                    item:   item
+                })
+            });
+
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({ error: 'Unknown error' }));
+                // Roll back client balance — backend rejected the purchase
+                window.S.balance += cost;
+                updateBalanceUI();
+                throw new Error(err.error || `Backend error ${res.status}`);
+            }
+
+            // Sync the authoritative balance from the server response
+            const data = await res.json().catch(() => null);
+            if (data && typeof data.balance === 'number') {
+                window.S.balance = data.balance;
+                updateBalanceUI();
+            }
+        }
+
+        // ----------------------------------------------------------
+        // 5. Replace shopBuy
+        // ----------------------------------------------------------
+        window.shopBuy = async function(item) {
+            const cost = NEW_COSTS[item];
+            if (cost === undefined) {
+                console.warn('v2.0 patch: unknown item', item);
+                return;
+            }
+            if (window.S.balance < cost) {
+                window.toast
+                    ? window.toast(`Need ${cost.toFixed(2)} $FORGE`, 'err')
+                    : alert(`Need ${cost.toFixed(2)} $FORGE`);
+                return;
+            }
+
+            // Optimistic deduct
             window.S.balance -= cost;
             updateBalanceUI();
 
-            // --- Apply effects (same as original) ---
-            switch(item) {
+            // Apply local effect
+            switch (item) {
                 case 'autominer':
                     window.S.shop.autominer = (window.S.shop.autominer || 0) + 1;
                     if (window.S.sessionActive) window.activateAutoMiner?.();
@@ -3413,14 +3443,15 @@ init();
                     window.updateUI?.();
                     break;
                 case 'xpboost':
-                    window.S.xpBoostUntil = Date.now() + 30*60*1000;
+                    window.S.xpBoostUntil = Date.now() + 30 * 60 * 1000;
                     break;
                 case 'multiplier':
                     window.S.multLeft = (window.S.multLeft || 0) + 50;
                     break;
                 case 'mystery':
-                    if (window.openMysteryBox) window.openMysteryBox();
-                    else console.warn('openMysteryBox missing');
+                    window.openMysteryBox
+                        ? window.openMysteryBox()
+                        : console.warn('openMysteryBox missing');
                     break;
                 case 'extralife':
                     window.S.shop.extralife = (window.S.shop.extralife || 0) + 3;
@@ -3429,7 +3460,7 @@ init();
                     window.S.shop.timewarp = (window.S.shop.timewarp || 0) + 10;
                     break;
                 case 'earnpass':
-                    window.S.shop.earnpassUntil = Date.now() + 60*60*1000;
+                    window.S.shop.earnpassUntil = Date.now() + 60 * 60 * 1000;
                     break;
                 case 'snakeslow':
                     window.S.shop.snakeslow = (window.S.shop.snakeslow || 0) + 1;
@@ -3453,96 +3484,195 @@ init();
                     window.S.shop.loadeddice = (window.S.shop.loadeddice || 0) + 20;
                     break;
                 default:
-                    console.warn('Unknown item', item);
+                    console.warn('v2.0 patch: no local effect for', item);
             }
 
-            if (window.updateShopUI) window.updateShopUI();
-            if (window.updateUI) window.updateUI();
-            if (window.saveLocalState) window.saveLocalState();
+            window.updateShopUI?.();
+            window.updateUI?.();
+            window.saveLocalState?.();
 
-            // Sync with backend if possible
-            if (window.TG_USER_ID && window.spendDB) {
-                try {
-                    await window.spendDB(cost, 'shop_' + item, item);
-                } catch(e) { console.warn(e); }
+            // Sync to backend
+            try {
+                await backendSpend(cost, 'shop_' + item, item);
+                window.toast
+                    ? window.toast(`✅ ${item} purchased!`, 'success')
+                    : alert(`Purchased ${item}`);
+            } catch (e) {
+                // Balance already rolled back inside backendSpend
+                // Undo local effect by reverting shop state
+                console.error('Purchase failed:', e);
+                window.toast
+                    ? window.toast(`❌ Purchase failed: ${e.message}`, 'err')
+                    : alert(`Purchase failed: ${e.message}`);
+                // Revert item effects
+                revertShopItem(item);
+                window.updateShopUI?.();
+                window.updateUI?.();
+                window.saveLocalState?.();
             }
-            window.toast ? window.toast(`Purchased ${item} for ${cost.toFixed(2)} $F`, 'success') : alert(`Purchased ${item}`);
         };
 
         // ----------------------------------------------------------
-        // 4. Replace buyWeapon
+        // 6. Revert helper — undoes local effect on backend failure
         // ----------------------------------------------------------
-        const originalBuyWeapon = window.buyWeapon;
+        function revertShopItem(item) {
+            switch (item) {
+                case 'autominer':
+                    window.S.shop.autominer = Math.max(0, (window.S.shop.autominer || 0) - 1);
+                    break;
+                case 'shield':
+                    window.S.shop.shield = Math.max(0, (window.S.shop.shield || 0) - 1);
+                    break;
+                case 'energy':
+                    // Can't undo energy refill meaningfully — leave it
+                    break;
+                case 'xpboost':
+                    window.S.xpBoostUntil = null;
+                    break;
+                case 'multiplier':
+                    window.S.multLeft = Math.max(0, (window.S.multLeft || 0) - 50);
+                    break;
+                case 'extralife':
+                    window.S.shop.extralife = Math.max(0, (window.S.shop.extralife || 0) - 3);
+                    break;
+                case 'timewarp':
+                    window.S.shop.timewarp = Math.max(0, (window.S.shop.timewarp || 0) - 10);
+                    break;
+                case 'earnpass':
+                    window.S.shop.earnpassUntil = null;
+                    break;
+                case 'snakeslow':
+                    window.S.shop.snakeslow = Math.max(0, (window.S.shop.snakeslow || 0) - 1);
+                    break;
+                case 'paddleboost':
+                    window.S.shop.paddleboost = Math.max(0, (window.S.shop.paddleboost || 0) - 1);
+                    break;
+                case 'padwide':
+                    window.S.shop.padwide = Math.max(0, (window.S.shop.padwide || 0) - 1);
+                    break;
+                case 'mempeek':
+                    window.S.shop.mempeek = Math.max(0, (window.S.shop.mempeek || 0) - 10);
+                    break;
+                case 'mathhint':
+                    window.S.shop.mathhint = Math.max(0, (window.S.shop.mathhint || 0) - 20);
+                    break;
+                case 'simonslow':
+                    window.S.shop.simonslow = Math.max(0, (window.S.shop.simonslow || 0) - 15);
+                    break;
+                case 'loadeddice':
+                    window.S.shop.loadeddice = Math.max(0, (window.S.shop.loadeddice || 0) - 20);
+                    break;
+            }
+        }
+
+        // ----------------------------------------------------------
+        // 7. Replace buyWeapon
+        // ----------------------------------------------------------
         window.buyWeapon = async function(idx) {
             if (idx < 1 || idx > 4) return;
             if (!window.S.weaponsOwned) window.S.weaponsOwned = [true, false, false, false, false];
+
             if (window.S.weaponsOwned[idx]) {
-                // Already owned: equip instead
                 window.S.shWeapon = idx;
-                if (window.updateWeaponUI) window.updateWeaponUI();
+                window.updateWeaponUI?.();
                 window.toast?.(`Equipped weapon ${idx}`, 'info');
                 return;
             }
+
             const cost = NEW_WEAPON_COSTS[idx];
             if (window.S.balance < cost) {
                 window.toast?.(`Need ${cost} $FORGE`, 'err');
                 return;
             }
+
             window.S.balance -= cost;
             updateBalanceUI();
             window.S.weaponsOwned[idx] = true;
             window.S.shWeapon = idx;
-            if (window.updateWeaponUI) window.updateWeaponUI();
-            if (window.updateUI) window.updateUI();
-            if (window.saveLocalState) window.saveLocalState();
-            if (window.TG_USER_ID && window.spendDB) {
-                try {
-                    await window.spendDB(cost, 'weapon_unlock', 'weapon_'+idx);
-                } catch(e) {}
+            window.updateWeaponUI?.();
+            window.updateUI?.();
+            window.saveLocalState?.();
+
+            try {
+                await backendSpend(cost, 'weapon_unlock', 'weapon_' + idx);
+                window.toast?.(`🔫 Weapon ${idx} unlocked!`, 'success');
+            } catch (e) {
+                console.error('Weapon purchase failed:', e);
+                // Roll back
+                window.S.balance += cost;
+                window.S.weaponsOwned[idx] = false;
+                window.S.shWeapon = 0;
+                updateBalanceUI();
+                window.updateWeaponUI?.();
+                window.updateUI?.();
+                window.saveLocalState?.();
+                window.toast?.(`❌ Failed: ${e.message}`, 'err');
             }
-            window.toast?.(`🔫 Weapon ${idx} unlocked!`, 'success');
         };
 
         // ----------------------------------------------------------
-        // 5. Replace buyMineUpgrade
+        // 8. Replace buyMineUpgrade
         // ----------------------------------------------------------
-        const originalBuyMineUpgrade = window.buyMineUpgrade;
         window.buyMineUpgrade = async function(type) {
             const lvl = window.S.upgrades[type] || 0;
             if (lvl >= 5) {
                 window.toast?.('Max level!', 'err');
                 return;
             }
-            const cost = NEW_UPGRADE_COSTS[type][lvl];
+
+            const cost = NEW_UPGRADE_COSTS[type]?.[lvl];
+            if (cost === undefined) {
+                console.warn('v2.0 patch: unknown upgrade type', type);
+                return;
+            }
             if (window.S.balance < cost) {
                 window.toast?.(`Need ${cost.toFixed(2)} $F`, 'err');
                 return;
             }
+
             window.S.balance -= cost;
             updateBalanceUI();
             window.S.upgrades[type]++;
-            if (window.updateMineUpgradeUI) window.updateMineUpgradeUI();
-            if (window.updateUI) window.updateUI();
-            if (window.saveLocalState) window.saveLocalState();
-            if (window.TG_USER_ID && window.spendDB) {
-                try {
-                    await window.spendDB(cost, 'upgrade_'+type, 'upgrade_'+type);
-                } catch(e) {}
+            window.updateMineUpgradeUI?.();
+            window.updateUI?.();
+            window.saveLocalState?.();
+
+            try {
+                await backendSpend(cost, 'upgrade_' + type, 'upgrade_' + type);
+                window.toast?.(`✅ ${type.toUpperCase()} → Lv.${window.S.upgrades[type]}!`, 'success');
+            } catch (e) {
+                console.error('Upgrade purchase failed:', e);
+                // Roll back
+                window.S.balance += cost;
+                window.S.upgrades[type]--;
+                updateBalanceUI();
+                window.updateMineUpgradeUI?.();
+                window.updateUI?.();
+                window.saveLocalState?.();
+                window.toast?.(`❌ Failed: ${e.message}`, 'err');
             }
-            window.toast?.(`✅ ${type.toUpperCase()} → Lv.${window.S.upgrades[type]}!`, 'success');
         };
 
         // ----------------------------------------------------------
-        // 6. Update all displayed price texts in HTML
+        // 9. Update all displayed price texts in HTML
         // ----------------------------------------------------------
         function updateAllDisplayTexts() {
-            // Shop consumables
             const shopCostMap = {
-                's-autominer': 3.00, 's-shield': 1.80, 's-energy': 0.75,
-                's-xp': 2.25, 's-mult': 4.50, 's-extralife': 0.90,
-                's-timewarp': 0.75, 's-earnpass': 22.50, 's-snakeslow': 4.50,
-                's-paddleboost': 6.00, 's-padwide': 5.25, 's-mempeek': 12.00,
-                's-mathhint': 7.50, 's-simonslow': 6.00, 's-loadeddice': 9.00
+                's-autominer':   3.00,
+                's-shield':      1.80,
+                's-energy':      0.75,
+                's-xp':          2.25,
+                's-mult':        4.50,
+                's-extralife':   0.90,
+                's-timewarp':    0.75,
+                's-earnpass':    22.50,
+                's-snakeslow':   4.50,
+                's-paddleboost': 6.00,
+                's-padwide':     5.25,
+                's-mempeek':     12.00,
+                's-mathhint':    7.50,
+                's-simonslow':   6.00,
+                's-loadeddice':  9.00
             };
             for (const [id, price] of Object.entries(shopCostMap)) {
                 const el = document.getElementById(id);
@@ -3551,30 +3681,28 @@ init();
                     if (costDiv) costDiv.innerHTML = `💰 ${price.toFixed(2)} $FORGE`;
                 }
             }
-            // Weapons
             for (let i = 1; i <= 4; i++) {
                 const btn = document.getElementById(`wbuy-${i}`);
                 if (btn) btn.textContent = `Unlock ${NEW_WEAPON_COSTS[i]} $F`;
                 const costDiv = document.querySelector(`#wcard-${i} .weapon-cost`);
                 if (costDiv) costDiv.innerHTML = `💰 ${NEW_WEAPON_COSTS[i]} $FORGE`;
             }
-            // Mining upgrades (first level only)
-            const upgradeTextMap = {
-                'uc-cost-pickaxe': 3.00, 'uc-cost-drill': 6.00, 'uc-cost-laser': 15.00
+            const upgradeFirstLevelMap = {
+                'uc-cost-pickaxe': 3.00,
+                'uc-cost-drill':   6.00,
+                'uc-cost-laser':  15.00
             };
-            for (const [id, price] of Object.entries(upgradeTextMap)) {
+            for (const [id, price] of Object.entries(upgradeFirstLevelMap)) {
                 const el = document.getElementById(id);
                 if (el) el.textContent = `${price.toFixed(2)} $F`;
             }
-            // Mining rate display
             const rateSpan = document.querySelector('#mine-rate-display');
             if (rateSpan) rateSpan.textContent = '0.00003/tap';
         }
 
         function updateBalanceUI() {
-            const fmt = (n) => n.toFixed(4);
-            const ids = ['balance-display', 'nav-balance', 'shop-balance', 'airdrop-balance'];
-            ids.forEach(id => {
+            const fmt = (n) => (typeof n === 'number' ? n.toFixed(4) : '0.0000');
+            ['balance-display', 'nav-balance', 'shop-balance', 'airdrop-balance'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.textContent = fmt(window.S.balance);
             });
@@ -3584,11 +3712,13 @@ init();
 
         updateAllDisplayTexts();
 
-        // Reapply on tab switch (when game panels become active)
+        // Reapply on tab switch
         const observer = new MutationObserver(() => updateAllDisplayTexts());
         document.querySelectorAll('.game-panel').forEach(panel => {
             observer.observe(panel, { attributes: true, attributeFilter: ['class'] });
         });
+
+        console.log('✅ Zyforix v2.0 tokenomics patch applied');
     }
 })();
 </script>
