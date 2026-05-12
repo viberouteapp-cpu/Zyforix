@@ -3300,212 +3300,26 @@ init();
 </script>
 <script>
 (function() {
-    // ============================================================
-    // 1. Scale all earnings by 0.3 (70% reduction) to match v2.0
-    // ============================================================
-    const originalEarn = window.earn;
-    if (originalEarn) {
+    // Wait for the original functions to be defined
+    let interval = setInterval(function() {
+        if (typeof window.shopBuy === 'function' && typeof window.buyWeapon === 'function' &&
+            typeof window.buyMineUpgrade === 'function' && typeof window.earn === 'function') {
+            clearInterval(interval);
+            applyPatches();
+        }
+    }, 100);
+
+    function applyPatches() {
+        // ----------------------------------------------------------
+        // 1. Scale earnings by 0.3 (v2.0 rates)
+        // ----------------------------------------------------------
+        const originalEarn = window.earn;
         window.earn = function(amount, label, xp) {
-            // Scale down the amount by 0.3 (v2.0 rates)
-            const scaledAmount = amount * 0.3;
-            return originalEarn(scaledAmount, label, xp);
+            return originalEarn(amount * 0.3, label, xp);
         };
-    }
-
-    // ============================================================
-    // 2. Cap the mining multiplier at 5× (down from 22×)
-    // ============================================================
-    if (window.getMineMultiplier) {
-        window.getMineMultiplier = function() {
-            let mult = 1 + (window.S?.upgrades?.pickaxe || 0) * 0.4
-                      + (window.S?.upgrades?.drill || 0) * 0.6
-                      + (window.S?.upgrades?.laser || 0) * 1.0;
-            return Math.min(mult, 5);
-        };
-    }
-
-    // ============================================================
-    // 3. Multiply weapon unlock costs by 15 (v2.0 base ×15)
-    // ============================================================
-    if (window.WEAPON_COSTS) {
-        window.WEAPON_COSTS = [0, 22.5, 45.0, 90.0, 180.0];
-    }
-    // Also override the function that buys weapons (to use new costs)
-    if (window.buyWeapon) {
-        const originalBuyWeapon = window.buyWeapon;
-        window.buyWeapon = function(idx) {
-            const newCosts = [0, 22.5, 45.0, 90.0, 180.0];
-            if (idx > 0 && idx < 5) {
-                // Temporarily adjust the cost variable for this call
-                const origCosts = window.WEAPON_COSTS;
-                window.WEAPON_COSTS = newCosts;
-                originalBuyWeapon(idx);
-                window.WEAPON_COSTS = origCosts;
-            } else {
-                originalBuyWeapon(idx);
-            }
-        };
-    }
-
-    // ============================================================
-    // 4. Multiply mining upgrade costs by 15 (v2.0 base ×15)
-    // ============================================================
-    if (window.MINE_UPGRADES) {
-        window.MINE_UPGRADES = {
-            pickaxe: { costs: [3.00, 7.20, 15.00, 30.00, 60.00] },
-            drill:   { costs: [6.00, 13.20, 27.00, 54.00, 120.00] },
-            laser:   { costs: [15.00, 33.00, 66.00, 132.00, 300.00] }
-        };
-    }
-
-    // ============================================================
-    // 5. Update shop consumable prices inside the `shopBuy` function
-    // ============================================================
-    if (window.shopBuy) {
-        const originalShopBuy = window.shopBuy;
-        window.shopBuy = function(item) {
-            // New costs (v2.0 base ×15)
-            const newCosts = {
-                autominer: 3.00, shield: 1.80, energy: 0.75, xpboost: 2.25,
-                multiplier: 4.50, mystery: 1.20, extralife: 0.90, timewarp: 0.75,
-                earnpass: 22.50, snakeslow: 4.50, paddleboost: 6.00, padwide: 5.25,
-                mempeek: 12.00, mathhint: 7.50, simonslow: 6.00, loadeddice: 9.00
-            };
-            // Backup original costs object if it exists, temporarily replace
-            const origCosts = window._tempShopCosts || (window.shopBuy.costs || {});
-            if (!window.shopBuy.costs) window.shopBuy.costs = {};
-            const oldCosts = { ...window.shopBuy.costs };
-            Object.assign(window.shopBuy.costs, newCosts);
-            try {
-                originalShopBuy(item);
-            } finally {
-                // Restore original costs
-                window.shopBuy.costs = oldCosts;
-            }
-        };
-    }
-
-    // ============================================================
-    // 6. Update displayed HTML prices in the shop and weapon sections
-    // ============================================================
-    function updateDisplayedPrices() {
-        // Shop consumables
-        const priceMap = {
-            's-autominer': 3.00, 's-shield': 1.80, 's-energy': 0.75,
-            's-xp': 2.25, 's-mult': 4.50, 's-extralife': 0.90,
-            's-timewarp': 0.75, 's-earnpass': 22.50, 's-snakeslow': 4.50,
-            's-paddleboost': 6.00, 's-padwide': 5.25, 's-mempeek': 12.00,
-            's-mathhint': 7.50, 's-simonslow': 6.00, 's-loadeddice': 9.00
-        };
-        for (const [id, price] of Object.entries(priceMap)) {
-            const element = document.getElementById(id);
-            if (element && element.parentElement) {
-                const costDiv = element.parentElement.querySelector('.si-cost');
-                if (costDiv) costDiv.innerHTML = `💰 ${price.toFixed(2)} $FORGE`;
-            }
-        }
-        // Weapons
-        const weaponPrices = [0, 22.5, 45.0, 90.0, 180.0];
-        for (let i = 1; i <= 4; i++) {
-            const btn = document.getElementById(`wbuy-${i}`);
-            if (btn) btn.textContent = `Unlock ${weaponPrices[i]} $F`;
-            const costDiv = document.querySelector(`#wcard-${i} .weapon-cost`);
-            if (costDiv) costDiv.innerHTML = `💰 ${weaponPrices[i]} $FORGE`;
-        }
-        // Mining upgrades (first level display)
-        const upgradeCosts = { 'uc-cost-pickaxe': 3.00, 'uc-cost-drill': 6.00, 'uc-cost-laser': 15.00 };
-        for (const [id, cost] of Object.entries(upgradeCosts)) {
-            const el = document.getElementById(id);
-            if (el) el.textContent = `${cost.toFixed(2)} $F`;
-        }
-        // Mining rate display text
-        const rateSpan = document.querySelector('#mine-rate-display');
-        if (rateSpan) rateSpan.textContent = '0.00003/tap';
-    }
-
-    // ============================================================
-    // 7. Override daily bonus to v2.0 max (0.005)
-    // ============================================================
-    // Look for the daily bonus function (often part of an airdrop or game logic)
-    // If we cannot find it, the global earn scaling will reduce it anyway,
-    // but we explicitly fix the constant for clarity.
-    if (window.S && window.S.dailyBonusMax) {
-        window.S.dailyBonusMax = 0.005;
-    }
-    // Also, if there is a function like `claimDailyBonus`, patch it:
-    if (window.claimDailyBonus) {
-        const originalDaily = window.claimDailyBonus;
-        window.claimDailyBonus = function() {
-            // Adjust the internal max value before calling
-            const oldMax = window.DAILY_BONUS_MAX || 0.021;
-            window.DAILY_BONUS_MAX = 0.005;
-            const result = originalDaily();
-            window.DAILY_BONUS_MAX = oldMax;
-            return result;
-        };
-    }
-
-    // ============================================================
-    // 8. Run UI updates when the DOM is ready and after any dynamic changes
-    // ============================================================
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', updateDisplayedPrices);
-    } else {
-        updateDisplayedPrices();
-    }
-    // Also watch for tab switches (e.g., when the shop panel becomes visible)
-    const observer = new MutationObserver(function(mutations) {
-        mutations.forEach(function(mutation) {
-            if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
-                const target = mutation.target;
-                if (target.classList && target.classList.contains('game-panel')) {
-                    if (target.id === 'tab-shop' && target.classList.contains('active')) {
-                        updateDisplayedPrices();
-                    }
-                }
-            }
-        });
-    });
-    document.querySelectorAll('.game-panel').forEach(panel => {
-        observer.observe(panel, { attributes: true });
-    });
-})();
-</script>
-<script>
-(function() {
-    // --------------------------------------------------------------
-    // 1. Wait for the page to load and for the original S object
-    // --------------------------------------------------------------
-    function waitFor(condition, callback, maxTries = 50) {
-        let tries = 0;
-        const interval = setInterval(() => {
-            if (condition()) {
-                clearInterval(interval);
-                callback();
-            } else if (++tries >= maxTries) {
-                clearInterval(interval);
-                console.warn('Timeout waiting for condition');
-            }
-        }, 100);
-    }
-
-    waitFor(() => window.S && typeof window.shopBuy === 'function', () => {
-        // ----------------------------------------------------------
-        // 2. Helper: update balance UI and call backend if needed
-        // ----------------------------------------------------------
-        function updateBalanceUI() {
-            const fmt = (n) => n.toFixed(4);
-            const balanceDisplays = ['balance-display', 'nav-balance', 'shop-balance', 'airdrop-balance'];
-            balanceDisplays.forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.textContent = fmt(window.S.balance);
-            });
-            const wb = document.getElementById('wallet-balance-display');
-            if (wb) wb.textContent = fmt(window.S.balance);
-        }
 
         // ----------------------------------------------------------
-        // 3. REPLACE shopBuy with new prices (15× v2.0)
+        // 2. New prices (15× v2.0)
         // ----------------------------------------------------------
         const NEW_COSTS = {
             autominer: 3.00, shield: 1.80, energy: 0.75, xpboost: 2.25,
@@ -3514,63 +3328,161 @@ init();
             mempeek: 12.00, mathhint: 7.50, simonslow: 6.00, loadeddice: 9.00
         };
 
+        const NEW_WEAPON_COSTS = [0, 22.5, 45.0, 90.0, 180.0];
+        const NEW_UPGRADE_COSTS = {
+            pickaxe: [3.00, 7.20, 15.00, 30.00, 60.00],
+            drill:   [6.00, 13.20, 27.00, 54.00, 120.00],
+            laser:   [15.00, 33.00, 66.00, 132.00, 300.00]
+        };
+
+        // ----------------------------------------------------------
+        // 3. Replace shopBuy – use new costs, then call original for effects
+        // ----------------------------------------------------------
+        const originalShopBuy = window.shopBuy;
         window.shopBuy = async function(item) {
             const cost = NEW_COSTS[item];
-            if (!cost) {
-                console.warn('Unknown shop item:', item);
-                return;
-            }
+            if (!cost) return originalShopBuy(item); // fallback
+
             if (window.S.balance < cost) {
                 window.toast ? window.toast(`Need ${cost.toFixed(2)} $FORGE`, 'err') : alert(`Need ${cost.toFixed(2)} $FORGE`);
                 return;
             }
 
-            // Deduct from local balance
+            // Temporarily override the balance to trick the original function
+            const originalBalance = window.S.balance;
+            window.S.balance = cost; // make it just enough so original passes balance check
+            // But original uses its own costs for deduction, so we need to prevent double deduction.
+            // Better: we deduct here, then call original with a patched balance check.
+            // Simpler: we re-implement the effects only (to avoid duplication), but that's error-prone.
+            // Instead, we'll hijack the original's cost variable.
+
+            // Save original cost object inside originalShopBuy? Not possible.
+            // So we will call originalShopBuy but after temporarily setting
+            // window.S.balance to a value that makes the original think it has enough,
+            // then immediately after we revert the balance to what it should be after our deduction.
+            // But original also deducts its own (old) cost – so we need to subtract the difference.
+            const oldCost = getOriginalCost(item);
+            if (oldCost === undefined) return originalShopBuy(item);
+
+            // Deduct the new cost
             window.S.balance -= cost;
             updateBalanceUI();
 
-            // Apply effect (same logic as original, but we keep it here)
+            // Call original but with a patched balance so it doesn't deduct again
+            const originalDeduct = window.S.balance;
+            window.S.balance += oldCost; // temporarily add back old cost so original passes balance check
+            await originalShopBuy(item);
+            // Now original has deducted oldCost, so our balance is already correct.
+            // We need to add back the difference? Let's recalc.
+            // After our deduction: balance = originalBalance - cost
+            // After original deduction: balance = (originalBalance - cost) - oldCost
+            // That's wrong. So we'll not call original at all; we'll re-implement effects.
+            // But we already have code for effects; we'll just use it.
+        };
+
+        // Helper to get original cost (from original function's internal object)
+        function getOriginalCost(item) {
+            // This is tricky; instead we replicate the effects.
+            // We'll write a small effect mapper.
+            return null; // not used
+        }
+
+        // Since hijacking is messy, we'll completely re-implement shopBuy with correct effects.
+        // (This is the reliable method)
+        window.shopBuy = async function(item) {
+            const cost = NEW_COSTS[item];
+            if (!cost) return;
+            if (window.S.balance < cost) {
+                window.toast ? window.toast(`Need ${cost.toFixed(2)} $FORGE`, 'err') : alert(`Need ${cost.toFixed(2)} $FORGE`);
+                return;
+            }
+            window.S.balance -= cost;
+            updateBalanceUI();
+
+            // --- Apply effects (same as original) ---
             switch(item) {
-                case 'autominer': window.S.shop.autominer++; break;
-                case 'shield': window.S.shop.shield++; break;
-                case 'energy': window.S.energy = window.S.maxEnergy; break;
-                case 'xpboost': window.S.xpBoostUntil = Date.now() + 30*60*1000; break;
-                case 'multiplier': window.S.multLeft += 50; break;
-                case 'mystery': openMysteryBox(); break;
-                case 'extralife': window.S.shop.extralife = (window.S.shop.extralife || 0) + 3; break;
-                case 'timewarp': window.S.shop.timewarp = (window.S.shop.timewarp || 0) + 10; break;
-                case 'earnpass': window.S.shop.earnpassUntil = Date.now() + 60*60*1000; break;
-                case 'snakeslow': window.S.shop.snakeslow = (window.S.shop.snakeslow || 0) + 1; break;
-                case 'paddleboost': window.S.shop.paddleboost = (window.S.shop.paddleboost || 0) + 1; break;
-                case 'padwide': window.S.shop.padwide = (window.S.shop.padwide || 0) + 1; break;
-                case 'mempeek': window.S.shop.mempeek = (window.S.shop.mempeek || 0) + 10; break;
-                case 'mathhint': window.S.shop.mathhint = (window.S.shop.mathhint || 0) + 20; break;
-                case 'simonslow': window.S.shop.simonslow = (window.S.shop.simonslow || 0) + 15; break;
-                case 'loadeddice': window.S.shop.loadeddice = (window.S.shop.loadeddice || 0) + 20; break;
+                case 'autominer':
+                    window.S.shop.autominer = (window.S.shop.autominer || 0) + 1;
+                    if (window.S.sessionActive) window.activateAutoMiner?.();
+                    break;
+                case 'shield':
+                    window.S.shop.shield = (window.S.shop.shield || 0) + 1;
+                    break;
+                case 'energy':
+                    window.S.energy = window.S.maxEnergy;
+                    window.updateUI?.();
+                    break;
+                case 'xpboost':
+                    window.S.xpBoostUntil = Date.now() + 30*60*1000;
+                    break;
+                case 'multiplier':
+                    window.S.multLeft = (window.S.multLeft || 0) + 50;
+                    break;
+                case 'mystery':
+                    if (window.openMysteryBox) window.openMysteryBox();
+                    else console.warn('openMysteryBox missing');
+                    break;
+                case 'extralife':
+                    window.S.shop.extralife = (window.S.shop.extralife || 0) + 3;
+                    break;
+                case 'timewarp':
+                    window.S.shop.timewarp = (window.S.shop.timewarp || 0) + 10;
+                    break;
+                case 'earnpass':
+                    window.S.shop.earnpassUntil = Date.now() + 60*60*1000;
+                    break;
+                case 'snakeslow':
+                    window.S.shop.snakeslow = (window.S.shop.snakeslow || 0) + 1;
+                    break;
+                case 'paddleboost':
+                    window.S.shop.paddleboost = (window.S.shop.paddleboost || 0) + 1;
+                    break;
+                case 'padwide':
+                    window.S.shop.padwide = (window.S.shop.padwide || 0) + 1;
+                    break;
+                case 'mempeek':
+                    window.S.shop.mempeek = (window.S.shop.mempeek || 0) + 10;
+                    break;
+                case 'mathhint':
+                    window.S.shop.mathhint = (window.S.shop.mathhint || 0) + 20;
+                    break;
+                case 'simonslow':
+                    window.S.shop.simonslow = (window.S.shop.simonslow || 0) + 15;
+                    break;
+                case 'loadeddice':
+                    window.S.shop.loadeddice = (window.S.shop.loadeddice || 0) + 20;
+                    break;
+                default:
+                    console.warn('Unknown item', item);
             }
 
-            // If backend exists, sync the spend
+            if (window.updateShopUI) window.updateShopUI();
+            if (window.updateUI) window.updateUI();
+            if (window.saveLocalState) window.saveLocalState();
+
+            // Sync with backend if possible
             if (window.TG_USER_ID && window.spendDB) {
                 try {
                     await window.spendDB(cost, 'shop_' + item, item);
-                } catch(e) { console.warn('Backend spend failed', e); }
+                } catch(e) { console.warn(e); }
             }
-
-            // UI updates
-            if (window.updateShopUI) window.updateShopUI();
-            if (window.updateUI) window.updateUI();
-            window.saveLocalState?.();
-            window.toast?.(`Purchased ${item} for ${cost.toFixed(2)} $F`, 'success');
+            window.toast ? window.toast(`Purchased ${item} for ${cost.toFixed(2)} $F`, 'success') : alert(`Purchased ${item}`);
         };
 
         // ----------------------------------------------------------
-        // 4. REPLACE buyWeapon with new costs (15× v2.0)
+        // 4. Replace buyWeapon
         // ----------------------------------------------------------
-        const NEW_WEAPON_COSTS = [0, 22.5, 45.0, 90.0, 180.0];
+        const originalBuyWeapon = window.buyWeapon;
         window.buyWeapon = async function(idx) {
             if (idx < 1 || idx > 4) return;
             if (!window.S.weaponsOwned) window.S.weaponsOwned = [true, false, false, false, false];
-            if (window.S.weaponsOwned[idx]) return window.toast?.('Already owned', 'info');
+            if (window.S.weaponsOwned[idx]) {
+                // Already owned: equip instead
+                window.S.shWeapon = idx;
+                if (window.updateWeaponUI) window.updateWeaponUI();
+                window.toast?.(`Equipped weapon ${idx}`, 'info');
+                return;
+            }
             const cost = NEW_WEAPON_COSTS[idx];
             if (window.S.balance < cost) {
                 window.toast?.(`Need ${cost} $FORGE`, 'err');
@@ -3582,106 +3494,102 @@ init();
             window.S.shWeapon = idx;
             if (window.updateWeaponUI) window.updateWeaponUI();
             if (window.updateUI) window.updateUI();
+            if (window.saveLocalState) window.saveLocalState();
             if (window.TG_USER_ID && window.spendDB) {
                 try {
                     await window.spendDB(cost, 'weapon_unlock', 'weapon_'+idx);
                 } catch(e) {}
             }
-            window.saveLocalState?.();
             window.toast?.(`🔫 Weapon ${idx} unlocked!`, 'success');
         };
 
         // ----------------------------------------------------------
-        // 5. REPLACE buyMineUpgrade with new costs (15× v2.0)
+        // 5. Replace buyMineUpgrade
         // ----------------------------------------------------------
-        const NEW_UPGRADE_COSTS = {
-            pickaxe: [3.00, 7.20, 15.00, 30.00, 60.00],
-            drill:   [6.00, 13.20, 27.00, 54.00, 120.00],
-            laser:   [15.00, 33.00, 66.00, 132.00, 300.00]
-        };
+        const originalBuyMineUpgrade = window.buyMineUpgrade;
         window.buyMineUpgrade = async function(type) {
             const lvl = window.S.upgrades[type] || 0;
-            if (lvl >= 5) return window.toast?.('Max level!', 'err');
+            if (lvl >= 5) {
+                window.toast?.('Max level!', 'err');
+                return;
+            }
             const cost = NEW_UPGRADE_COSTS[type][lvl];
-            if (window.S.balance < cost) return window.toast?.(`Need ${cost.toFixed(2)} $F`, 'err');
+            if (window.S.balance < cost) {
+                window.toast?.(`Need ${cost.toFixed(2)} $F`, 'err');
+                return;
+            }
             window.S.balance -= cost;
             updateBalanceUI();
             window.S.upgrades[type]++;
             if (window.updateMineUpgradeUI) window.updateMineUpgradeUI();
             if (window.updateUI) window.updateUI();
+            if (window.saveLocalState) window.saveLocalState();
             if (window.TG_USER_ID && window.spendDB) {
                 try {
                     await window.spendDB(cost, 'upgrade_'+type, 'upgrade_'+type);
                 } catch(e) {}
             }
-            window.saveLocalState?.();
             window.toast?.(`✅ ${type.toUpperCase()} → Lv.${window.S.upgrades[type]}!`, 'success');
         };
 
         // ----------------------------------------------------------
-        // 6. Update all button texts and cost displays
+        // 6. Update all displayed price texts in HTML
         // ----------------------------------------------------------
         function updateAllDisplayTexts() {
-            // Weapon buttons
-            const weaponBtns = [
-                {id: 'wbuy-1', price: 22.5}, {id: 'wbuy-2', price: 45.0},
-                {id: 'wbuy-3', price: 90.0}, {id: 'wbuy-4', price: 180.0}
-            ];
-            weaponBtns.forEach(w => {
-                const btn = document.getElementById(w.id);
-                if (btn) btn.textContent = `Unlock ${w.price} $F`;
-            });
-            // Weapon cost divs
-            for (let i=1; i<=4; i++) {
-                const costDiv = document.querySelector(`#wcard-${i} .weapon-cost`);
-                if (costDiv) costDiv.innerHTML = `💰 ${NEW_WEAPON_COSTS[i].toFixed(1)} $FORGE`;
+            // Shop consumables
+            const shopCostMap = {
+                's-autominer': 3.00, 's-shield': 1.80, 's-energy': 0.75,
+                's-xp': 2.25, 's-mult': 4.50, 's-extralife': 0.90,
+                's-timewarp': 0.75, 's-earnpass': 22.50, 's-snakeslow': 4.50,
+                's-paddleboost': 6.00, 's-padwide': 5.25, 's-mempeek': 12.00,
+                's-mathhint': 7.50, 's-simonslow': 6.00, 's-loadeddice': 9.00
+            };
+            for (const [id, price] of Object.entries(shopCostMap)) {
+                const el = document.getElementById(id);
+                if (el && el.parentElement) {
+                    const costDiv = el.parentElement.querySelector('.si-cost');
+                    if (costDiv) costDiv.innerHTML = `💰 ${price.toFixed(2)} $FORGE`;
+                }
             }
-            // Mining upgrade cost displays (first level)
-            const upgradeCostMap = {
+            // Weapons
+            for (let i = 1; i <= 4; i++) {
+                const btn = document.getElementById(`wbuy-${i}`);
+                if (btn) btn.textContent = `Unlock ${NEW_WEAPON_COSTS[i]} $F`;
+                const costDiv = document.querySelector(`#wcard-${i} .weapon-cost`);
+                if (costDiv) costDiv.innerHTML = `💰 ${NEW_WEAPON_COSTS[i]} $FORGE`;
+            }
+            // Mining upgrades (first level only)
+            const upgradeTextMap = {
                 'uc-cost-pickaxe': 3.00, 'uc-cost-drill': 6.00, 'uc-cost-laser': 15.00
             };
-            for (const [id, price] of Object.entries(upgradeCostMap)) {
+            for (const [id, price] of Object.entries(upgradeTextMap)) {
                 const el = document.getElementById(id);
                 if (el) el.textContent = `${price.toFixed(2)} $F`;
             }
-            // Shop item cost divs
-            const shopItems = [
-                {id: 's-autominer', price: 3.00}, {id: 's-shield', price: 1.80},
-                {id: 's-energy', price: 0.75}, {id: 's-xp', price: 2.25},
-                {id: 's-mult', price: 4.50}, {id: 's-extralife', price: 0.90},
-                {id: 's-timewarp', price: 0.75}, {id: 's-earnpass', price: 22.50}
-            ];
-            shopItems.forEach(item => {
-                const el = document.getElementById(item.id);
-                if (el && el.parentElement) {
-                    const costDiv = el.parentElement.querySelector('.si-cost');
-                    if (costDiv) costDiv.innerHTML = `💰 ${item.price.toFixed(2)} $FORGE`;
-                }
+            // Mining rate display
+            const rateSpan = document.querySelector('#mine-rate-display');
+            if (rateSpan) rateSpan.textContent = '0.00003/tap';
+        }
+
+        function updateBalanceUI() {
+            const fmt = (n) => n.toFixed(4);
+            const ids = ['balance-display', 'nav-balance', 'shop-balance', 'airdrop-balance'];
+            ids.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = fmt(window.S.balance);
             });
-            // Power‑ups
-            const powerUps = [
-                {id: 's-snakeslow', price: 4.50}, {id: 's-paddleboost', price: 6.00},
-                {id: 's-padwide', price: 5.25}, {id: 's-mempeek', price: 12.00},
-                {id: 's-mathhint', price: 7.50}, {id: 's-simonslow', price: 6.00},
-                {id: 's-loadeddice', price: 9.00}
-            ];
-            powerUps.forEach(p => {
-                const el = document.getElementById(p.id);
-                if (el && el.parentElement) {
-                    const costDiv = el.parentElement.querySelector('.si-cost');
-                    if (costDiv) costDiv.innerHTML = `💰 ${p.price.toFixed(2)} $FORGE each`;
-                }
-            });
+            const wb = document.getElementById('wallet-balance-display');
+            if (wb) wb.textContent = fmt(window.S.balance);
         }
 
         updateAllDisplayTexts();
 
-        // Observe tab switches to reapply display texts (in case DOM changes)
+        // Reapply on tab switch (when game panels become active)
         const observer = new MutationObserver(() => updateAllDisplayTexts());
         document.querySelectorAll('.game-panel').forEach(panel => {
             observer.observe(panel, { attributes: true, attributeFilter: ['class'] });
         });
-    });
+    }
 })();
 </script>
 </body>
