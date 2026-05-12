@@ -1032,7 +1032,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           </div>
         </div>
 
-        <div class="shop-section-title">🔫 SHOOTER WEAPONS — Permanent Unlocks</div>
+        <div class="shop-section-title">🔫 SHOOTER WEAPONS — Unlocks</div>
         <div class="weapons-grid" id="weapon-shop-grid">
           <div class="weapon-card owned active-weapon" id="wcard-0">
             <div class="weapon-icon">🔫</div>
@@ -1075,17 +1075,17 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           </div>
         </div>
 
-        <div class="shop-section-title">🎮 GAME POWER-UPS — Permanent Upgrades</div>
+        <div class="shop-section-title">🎮 GAME POWER-UPS — Upgrades</div>
         <div class="shop-grid-wide">
           <div class="shop-item">
             <div class="si-icon">🐍</div><div class="si-name">SNAKE SLOW-MO</div>
-            <div class="si-desc">Reduces Snake speed by 10ms permanently. Stack 5×.</div>
+            <div class="si-desc">Reduces Snake speed by 10ms. Stack 5×.</div>
             <div class="si-cost">💰 0.3 $FORGE each</div><div class="si-owned" id="s-snakeslow">Level: 0/5</div>
             <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('snakeslow')">Buy</button>
           </div>
           <div class="shop-item">
             <div class="si-icon">🏓</div><div class="si-name">PONG PADDLE+</div>
-            <div class="si-desc">+10px paddle height permanently. Stack 3×.</div>
+            <div class="si-desc">+10px paddle height. Stack 3×.</div>
             <div class="si-cost">💰 0.4 $FORGE each</div><div class="si-owned" id="s-paddleboost">Level: 0/3</div>
             <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('paddleboost')">Buy</button>
           </div>
@@ -2055,7 +2055,7 @@ async function shopBuy(item){
   const maxLevels={snakeslow:5,paddleboost:3,padwide:4};
   const cost=costs[item];if(!cost)return;
 
-  // Check stack limits for permanent upgrades
+  // Check stack limits for upgrades
   if(item==='snakeslow'&&(S.shop.snakeslow||0)>=5)return toast('Max level for Snake Slow-Mo!','err');
   if(item==='paddleboost'&&(S.shop.paddleboost||0)>=3)return toast('Max level for Pong Paddle+!','err');
   if(item==='padwide'&&(S.shop.padwide||0)>=4)return toast('Max level for Breakout Widener!','err');
