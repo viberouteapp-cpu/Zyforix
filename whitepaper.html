@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="description" content="Zyforix Whitepaper v1.0 — The technical and economic specification for the Zyforix Play-to-Earn ecosystem and $FORGE token on Polygon.">
-<meta property="og:title" content="Zyforix Whitepaper v1.0 | Swapplee Technologies">
+<meta name="description" content="Zyforix Whitepaper v2.0 — The technical and economic specification for the Zyforix Play-to-Earn ecosystem and $FORGE token on Polygon.">
+<meta property="og:title" content="Zyforix Whitepaper v2.0 | Swapplee Technologies">
 <meta property="og:description" content="Full technical specification for Zyforix: tokenomics, smart contract architecture, game mechanics, and roadmap.">
-<title>Zyforix Whitepaper v1.0 | Swapplee Technologies</title>
+<title>Zyforix Whitepaper v2.0 | Swapplee Technologies</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;600;700;900&family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
 <style>
@@ -160,11 +160,11 @@ footer strong{color:var(--cyan);}
   <main class="content">
     <!-- HEADER -->
     <div class="wp-header">
-      <div class="wp-version">📄 WHITEPAPER · VERSION 1.0 · Q2 2026</div>
+      <div class="wp-version">📄 WHITEPAPER · VERSION 2.0 · Q2 2026</div>
       <h1 class="wp-title">Zyforix: <span>Skill-Based Play-to-Earn</span> on Polygon</h1>
       <p style="color:var(--text2);font-size:.92rem;line-height:1.7;margin-top:12px;">A technical and economic specification for the Zyforix gaming ecosystem and the $FORGE token, deployed on Polygon Amoy Testnet with Polygon Mainnet migration planned for Q3 2026.</p>
       <div class="wp-meta">
-        <span>📅 Published: Q2 2026</span>
+        <span>📅 Published: Q2 2026 (v2.0 rebalance)</span>
         <span>🏢 Swapplee Technologies Ltd.</span>
         <span>⬡ Polygon Amoy · Chain ID 80002</span>
         <span>📧 hello@zyforix.com</span>
@@ -177,7 +177,7 @@ footer strong{color:var(--cyan);}
       <div class="section-title">Abstract</div>
       <p>Zyforix is a skill-based Play-to-Earn (P2E) gaming platform built on the Polygon blockchain. Players earn <strong>$FORGE tokens</strong> — a native ERC-20 asset — by demonstrating measurable skill across ten distinct game modes. Rewards are distributed through cryptographically signed claims verified by the <strong>ForgeRewards smart contract</strong>, ensuring mathematical tamper-resistance and on-chain transparency.</p>
       <p>Unlike first-generation P2E platforms that relied on token inflation, unsustainable yields, and speculative NFT markets, Zyforix ties earning rates directly to player performance. An adaptive difficulty engine ensures that as players improve, games become harder and rewards scale accordingly — creating a merit-based economy that rewards genuine skill rather than time investment alone.</p>
-      <p>This whitepaper describes the technical architecture, tokenomics, game mechanics, security model, and development roadmap of the Zyforix ecosystem.</p>
+      <p>This whitepaper describes the technical architecture, tokenomics, game mechanics, security model, and development roadmap of the Zyforix ecosystem. <strong>Version 2.0 introduces rebalanced earn rates (reduced by 60‑70%) and shop prices multiplied by 15× to ensure the 50M $FORGE P2E pool lasts for six years at 50,000 players.</strong></p>
     </div>
 
     <!-- INTRODUCTION -->
@@ -240,8 +240,8 @@ footer strong{color:var(--cyan);}
       <h4>4.2 Token Utility</h4>
       <p>$FORGE serves as the primary medium of exchange within the Zyforix ecosystem:</p>
       <p><strong>Earning:</strong> Players earn $FORGE by completing games and achieving high scores. Rewards are calculated server-side and paid out via signed on-chain claims.</p>
-      <p><strong>Spending:</strong> The Forge Shop accepts $FORGE for consumable upgrades including auto-miners, streak shields, XP boosters, reward multipliers, and mystery boxes.</p>
-      <p><strong>Mining Upgrades:</strong> The pickaxe, drill, and laser upgrades increase the per-tap earning rate in the mining simulator, purchased with $FORGE.</p>
+      <p><strong>Spending:</strong> The Forge Shop accepts $FORGE for consumable upgrades including auto-miners, streak shields, XP boosters, reward multipliers, and mystery boxes. <strong>All shop prices were multiplied by 15× in v2.0</strong> to create a strong token sink (approx. 40% of earned tokens flow back into the shop).</p>
+      <p><strong>Mining Upgrades:</strong> The pickaxe, drill, and laser upgrades increase the per-tap earning rate in the mining simulator, purchased with $FORGE. The upgrade multiplier is now capped at <strong>5× maximum</strong> (down from 22×) to ensure fairness.</p>
       <p><strong>Future Utility:</strong> Governance voting (Q4 2026), staking pools (Q2 2026 expansion), and DEX liquidity provision (Q3 2026 mainnet).</p>
     </div>
 
@@ -265,25 +265,26 @@ footer strong{color:var(--cyan);}
           <tr><td>Team Allocation</td><td class="purple">10,000,000</td><td class="purple">10%</td><td>6-month cliff from mainnet launch. Monthly linear vesting over 18 months thereafter.</td></tr>
         </tbody>
       </table>
-      <h4>5.2 Emission Rate</h4>
-      <p>The 50M Play-to-Earn allocation is released over an estimated <strong>3–5 years</strong> of active gameplay, depending on player count and game activity. There is no fixed daily emission — tokens are only issued in response to genuine player actions verified by the backend.</p>
-      <p>Approximate per-action earning rates (before multipliers):</p>
+      <h4>5.2 Emission Rate (v2.0 Rebalanced)</h4>
+      <p>The 50M Play-to-Earn allocation is estimated to last <strong>6+ years at 50,000 active daily players</strong> with the v2.0 rates. There is no fixed daily emission — tokens are only issued in response to genuine player actions verified by the backend.</p>
+      <p>Approximate per-action earning rates (before multipliers) – <strong>reduced by 60‑70% from v1.0</strong>:</p>
       <table class="wp-table">
-        <thead><tr><th>Action</th><th>Base Reward</th><th>XP Gained</th></tr></thead>
+        <thead><tr><th>Action</th><th>Base Reward (v2.0)</th><th>XP Gained</th></tr></thead>
         <tbody>
-          <tr><td>Mining tap</td><td class="highlight">0.0001 $FORGE × upgrade multiplier</td><td>5 XP</td></tr>
-          <tr><td>Shooter wave cleared</td><td class="highlight">score × 0.0001 × wave bonus</td><td>score/10 XP</td></tr>
-          <tr><td>Snake food eaten (game end)</td><td class="highlight">score × 0.001</td><td>score XP</td></tr>
-          <tr><td>Tetris game end</td><td class="highlight">score × 0.0002</td><td>score/10 XP</td></tr>
+          <tr><td>Mining tap</td><td class="highlight">0.00003 $FORGE × upgrade multiplier (max 5×)</td><td>5 XP</td></tr>
+          <tr><td>Shooter wave cleared</td><td class="highlight">score × 0.0003 × wave bonus</td><td>score/10 XP</td></tr>
+          <tr><td>Snake food eaten (game end)</td><td class="highlight">score × 0.0003</td><td>score XP</td></tr>
+          <tr><td>Tetris game end</td><td class="highlight">score × 0.00006</td><td>score/10 XP</td></tr>
           <tr><td>Pong win</td><td class="highlight">0.025</td><td>40 XP</td></tr>
           <tr><td>Minesweeper cleared</td><td class="highlight">max(1, 100/seconds) × 0.001</td><td>50 XP</td></tr>
-          <tr><td>Memory pair matched</td><td class="highlight">0.001 per pair + time bonus</td><td>5 XP + bonus</td></tr>
+          <tr><td>Memory pair matched</td><td class="highlight">0.0003 per pair + time bonus</td><td>5 XP + bonus</td></tr>
           <tr><td>Reaction (sub-150ms)</td><td class="highlight">0.008</td><td>15 XP</td></tr>
-          <tr><td>Scramble correct</td><td class="highlight">0.005 × streak bonus</td><td>10 XP</td></tr>
-          <tr><td>Dice win</td><td class="highlight">0.003 × streak bonus</td><td>10 XP</td></tr>
+          <tr><td>Scramble correct</td><td class="highlight">0.0015 × streak bonus</td><td>10 XP</td></tr>
+          <tr><td>Dice win</td><td class="highlight">0.001 × streak bonus</td><td>10 XP</td></tr>
           <tr><td>Number guess win</td><td class="highlight">attempts remaining × 0.002 + 0.005</td><td>20 XP</td></tr>
         </tbody>
       </table>
+      <div class="callout info"><strong>Casual daily total (v2.0):</strong> ~0.45 $FORGE per 8 active hours. Power players with max upgrades cap at ~2.25 $FORGE/day due to the 5× multiplier cap.</div>
     </div>
 
     <!-- SMART CONTRACT -->
@@ -341,7 +342,7 @@ footer strong{color:var(--cyan);}
           <tr><td>13+</td><td class="purple">Expert</td><td>Maximum speed multipliers, minimum timers, widest ranges, highest rewards</td></tr>
         </tbody>
       </table>
-      <h4>7.2 The Ten Game Modes</h4>
+      <h4>7.2 The Eleven Game Modes</h4>
       <p>Each game mode is designed to test a distinct cognitive ability, making the platform resistant to single-skill exploitation or botting:</p>
       <table class="wp-table">
         <thead><tr><th>Game</th><th>Skill Tested</th><th>Bot Resistance</th></tr></thead>
@@ -368,12 +369,21 @@ footer strong{color:var(--cyan);}
       <h4>8.1 Reward Multipliers</h4>
       <p>Several mechanics stack on top of base earning rates to reward consistent and skilled play:</p>
       <p><strong>Streak Bonus:</strong> In Dice and Scramble, consecutive wins multiply the base reward. Every 3 consecutive wins adds +50% to the reward for that action.</p>
-      <p><strong>XP Booster:</strong> Purchasable in the Forge Shop for 0.04 $FORGE. Doubles XP earned from all games for 30 minutes, accelerating level progression and unlocking harder (more rewarding) difficulty tiers faster.</p>
-      <p><strong>1.5× Multiplier:</strong> Purchasable for 0.08 $FORGE. Applies a 1.5× multiplier to the next 50 game actions, stacking with streak bonuses.</p>
+      <p><strong>XP Booster:</strong> Purchasable in the Forge Shop for <strong>2.25 $FORGE</strong> (v2.0 price after ×15). Doubles XP earned from all games for 30 minutes, accelerating level progression and unlocking harder (more rewarding) difficulty tiers faster.</p>
+      <p><strong>1.5× Multiplier:</strong> Purchasable for <strong>4.50 $FORGE</strong>. Applies a 1.5× multiplier to the next 50 game actions, stacking with streak bonuses.</p>
       <p><strong>Difficulty Multiplier:</strong> Base reward rates are multiplied by up to 3× at Expert difficulty. A level 15 player earns significantly more per Shooter wave than a level 1 player.</p>
-      <h4>8.2 The Shop Economy</h4>
-      <p>The Forge Shop creates a circular economy: players earn $FORGE through gameplay, spend it on upgrades that improve earning efficiency, and reinvest into the ecosystem. This creates <strong>token velocity</strong> — a key indicator of healthy token economics — without requiring external liquidity.</p>
-      <div class="callout warn"><strong>Testnet Note:</strong> During the Polygon Amoy testnet phase, $FORGE has no real monetary value. Earning rates, shop prices, and reward structures may be rebalanced before mainnet launch based on player data and economic modelling.</div>
+      <p><strong>Upgrade Multiplier Cap (5×):</strong> Mining upgrades (pickaxe, drill, laser) now have a maximum combined multiplier of 5× (down from 22×). This ensures that skill, not spending, is the primary driver of earnings.</p>
+      <h4>8.2 The Shop Economy (v2.0 Prices ×15)</h4>
+      <p>The Forge Shop creates a circular economy: players earn $FORGE through gameplay, spend it on upgrades that improve earning efficiency, and reinvest into the ecosystem. <strong>All shop prices have been multiplied by 15</strong> in v2.0, dramatically increasing the token sink rate (now ~40% of all earned tokens flow back into the shop). Example base prices:</p>
+      <ul style="color:var(--text2); line-height:1.8; margin:12px 0 12px 24px;">
+        <li>Auto-Miner (1hr): 3.00 $FORGE</li>
+        <li>Streak Shield: 1.80 $FORGE</li>
+        <li>Energy Refill: 0.75 $FORGE</li>
+        <li>Double Weapon unlock: 22.50 $FORGE</li>
+        <li>Plasma Cannon: 180.00 $FORGE</li>
+      </ul>
+      <p>This creates genuine scarcity and ensures that the 50M P2E pool lasts 6+ years at 50,000 players, even without considering the beneficial effect of the token sink.</p>
+      <div class="callout warn"><strong>Testnet Note:</strong> During the Polygon Amoy testnet phase, $FORGE has no real monetary value. Earning rates, shop prices, and reward structures may be fine-tuned before mainnet launch based on player data and economic modelling. The v2.0 rebalance is considered final for the testnet phase.</div>
     </div>
 
     <!-- SECURITY -->
@@ -402,8 +412,8 @@ footer strong{color:var(--cyan);}
       <table class="wp-table">
         <thead><tr><th>Phase</th><th>Timeline</th><th>Status</th><th>Key Deliverables</th></tr></thead>
         <tbody>
-          <tr><td><strong>Foundation</strong></td><td>Q1 2026</td><td class="green">✓ Complete</td><td>ForgeRewards contract, 10 game modes, MetaMask/WalletConnect, Forge Shop, Airdrops, @ZyforixGameBot</td></tr>
-          <tr><td><strong>Expansion</strong></td><td>Q2 2026</td><td style="color:var(--gold)">→ Active</td><td>NFT badges, staking pools, multiplayer PvP, Telegram Mini App, adaptive difficulty v2, whitepaper v1.0</td></tr>
+          <tr><td><strong>Foundation</strong></td><td>Q1 2026</td><td class="green">✓ Complete</td><td>ForgeRewards contract, 14 game modes, MetaMask/WalletConnect, Forge Shop, Airdrops, @ZyforixGameBot</td></tr>
+          <tr><td><strong>Expansion</strong></td><td>Q2 2026</td><td style="color:var(--gold)">→ Active</td><td>NFT badges, staking pools, multiplayer PvP, Telegram Mini App, adaptive difficulty v2, whitepaper v2.0</td></tr>
           <tr><td><strong>Mainnet</strong></td><td>Q3 2026</td><td class="cyan">Planned</td><td>Polygon mainnet migration, CertiK audit, QuickSwap listing, team doxxing, governance launch</td></tr>
           <tr><td><strong>Ecosystem</strong></td><td>Q4 2026</td><td>Future</td><td>DAO governance, cross-chain bridges, guild system, seasonal tournament prize pools (10,000 $FORGE)</td></tr>
         </tbody>
@@ -454,7 +464,7 @@ footer strong{color:var(--cyan);}
 </div>
 
 <footer>
-  <p>© 2026 <strong>Swapplee Technologies Ltd.</strong> · Zyforix Whitepaper v1.0 · Not financial advice.</p>
+  <p>© 2026 <strong>Swapplee Technologies Ltd.</strong> · Zyforix Whitepaper v2.0 · Not financial advice.</p>
   <div class="footer-links">
     <a href="index.html">← Back to Zyforix</a>
     <a href="about-swapplee.html">About</a>
