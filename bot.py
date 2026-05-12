@@ -64,7 +64,7 @@ if STRIPE_SECRET_KEY:
 REFERRAL_PERCENT = 0.05
 ENERGY_CAP       = 100
 ENERGY_REGEN_RATE = 0.1
-BASE_MINE_RATE   = 0.0001
+BASE_MINE_RATE = 0.00003  # was 0.0001
 
 UPGRADE_COSTS = {
     "pickaxe": [0.05, 0.12, 0.25, 0.5, 1.0],
@@ -73,33 +73,33 @@ UPGRADE_COSTS = {
 }
 
 SHOP_ITEMS = {
-    "autominer":  0.05,
-    "shield":     0.03,
-    "energy":     0.01,
-    "xpboost":    0.04,
-    "multiplier": 0.08,
-    "mystery":    0.02,
+    "autominer":  3.00,   # was 0.05
+    "shield":     1.80,   # was 0.03
+    "energy":     0.75,   # was 0.01
+    "xpboost":    2.25,   # was 0.04
+    "multiplier": 4.50,   # was 0.08
+    "mystery":    1.20,   # was 0.02
 }
 
 # ──────────────────────────────────────────────────────────────
 # NEW SHOP ITEMS
 # ──────────────────────────────────────────────────────────────
 NEW_SHOP_ITEMS = {
-    "extralife":   0.06,
-    "timewarp":    0.05,
-    "earnpass":    1.00,
-    "snakeslow":   0.30,
-    "paddleboost": 0.40,
-    "padwide":     0.35,
-    "mempeek":     0.80,
-    "mathhint":    0.50,
-    "simonslow":   0.40,
-    "loadeddice":  0.60,
+    "extralife":   0.90,   # was 0.06
+    "timewarp":    0.75,   # was 0.05
+    "earnpass":    22.50,  # was 1.00
+    "snakeslow":   4.50,   # was 0.30
+    "paddleboost": 6.00,   # was 0.40
+    "padwide":     5.25,   # was 0.35
+    "mempeek":     12.00,  # was 0.80
+    "mathhint":    7.50,   # was 0.50
+    "simonslow":   6.00,   # was 0.40
+    "loadeddice":  9.00,   # was 0.60
 }
 ALL_SHOP_ITEMS = {**SHOP_ITEMS, **NEW_SHOP_ITEMS}
 
 # Weapon unlock prices and names
-WEAPON_COSTS = {1: 0.5, 2: 1.2, 3: 2.5, 4: 5.0}
+WEAPON_COSTS = {1: 22.5, 2: 45.0, 3: 90.0, 4: 180.0}
 WEAPON_NAMES = {0: "Single", 1: "Double", 2: "Spread", 3: "Laser", 4: "Plasma"}
 
 PREMIUM_ITEMS = {
@@ -922,6 +922,8 @@ class APIHandler(BaseHTTPRequestHandler):
                 if amount <= 0 or amount > 10:
                     send_json(self, {"error": "Invalid amount"}, 400)
                     return
+                    # Add this line — cap single earn calls to v2.0 max per action
+                amount = min(amount, 0.5)  # no single action should send more than 0.5 $F
                 result = web_earn(web_id, amount, game, xp)
                 send_json(self, {"ok": True, **result})
             except Exception as e:
@@ -1539,30 +1541,36 @@ async def shop_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
     u = get_user(user_id)
     text = f"""
-🛒 *Forge Shop*
+🛒 *Forge Shop* (v2.0 Prices)
 Balance: `{u['balance']:.6f} FORGE`
 
 Use `/buy <item>`:
 
 *⚙️ Core Items:*
-• `autominer`   – 0.05 FORGE (auto-mines 1h)
-• `shield`      – 0.03 FORGE (protects streak)
-• `energy`      – 0.01 FORGE (full refill)
-• `xpboost`     – 0.04 FORGE (2x XP 30min)
-• `multiplier`  – 0.08 FORGE (1.5x earnings, 50 actions)
-• `mystery`     – 0.02 FORGE (random prize)
+- `autominer`   – 3.00 FORGE (auto-mines 1h)
+- `shield`      – 1.80 FORGE (protects streak)
+- `energy`      – 0.75 FORGE (full refill)
+- `xpboost`     – 2.25 FORGE (2x XP 30min)
+- `multiplier`  – 4.50 FORGE (1.5x earnings, 50 actions)
+- `mystery`     – 1.20 FORGE (random prize)
 
 *🎮 Game Power-Ups:*
-• `extralife`   – 0.06 FORGE (+3 extra lives)
-• `timewarp`    – 0.05 FORGE (+10 time bonuses)
-• `earnpass`    – 1.00 FORGE (earn pass 1h)
-• `snakeslow`   – 0.30 FORGE (slow snake speed)
-• `paddleboost` – 0.40 FORGE (faster paddle)
-• `padwide`     – 0.35 FORGE (wider paddle)
-• `mempeek`     – 0.80 FORGE (+10 memory peeks)
-• `mathhint`    – 0.50 FORGE (+20 math hints)
-• `simonslow`   – 0.40 FORGE (+15 Simon slow rounds)
-• `loadeddice`  – 0.60 FORGE (+20 loaded dice rolls)
+- `extralife`   – 0.90 FORGE (+3 extra lives)
+- `timewarp`    – 0.75 FORGE (+10 time bonuses)
+- `earnpass`    – 22.50 FORGE (2x earn pass 1h)
+- `snakeslow`   – 4.50 FORGE (slow snake speed)
+- `paddleboost` – 6.00 FORGE (faster paddle)
+- `padwide`     – 5.25 FORGE (wider paddle)
+- `mempeek`     – 12.00 FORGE (+10 memory peeks)
+- `mathhint`    – 7.50 FORGE (+20 math hints)
+- `simonslow`   – 6.00 FORGE (+15 Simon slow rounds)
+- `loadeddice`  – 9.00 FORGE (+20 loaded dice rolls)
+
+*🔫 Weapons (use /weapons):*
+- Double Shot  – 22.50 FORGE
+- Spread Shot  – 45.00 FORGE
+- Laser Beam   – 90.00 FORGE
+- Plasma Cannon – 180.00 FORGE
 """
     await safe_reply(update, text, parse_mode="Markdown", reply_markup=back_keyboard())
 
