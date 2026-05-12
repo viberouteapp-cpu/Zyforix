@@ -652,7 +652,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
         <div class="game-topbar-stats">
           <div class="stat-pill"><span class="label">BALANCE</span><span class="val" id="balance-display">0.0000 $F</span></div>
           <div class="stat-pill"><span class="label">SESSION</span><span class="val" id="session-time">00:00</span></div>
-          <div class="stat-pill"><span class="label">RATE</span><span class="val" id="mine-rate-display">0.0001/tap</span></div>
+          <div class="stat-pill"><span class="label">RATE</span><span class="val" id="mine-rate-display">0.00003/tap</span></div>
         </div>
       </div>
       <div class="game-body">
@@ -665,9 +665,9 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           <button class="action-btn secondary" onclick="switchTab('shop',document.querySelectorAll('.tab-btn')[14])">🛒 Shop</button>
         </div>
         <div class="upgrade-grid">
-          <div class="upgrade-card" onclick="buyMineUpgrade('pickaxe')"><div class="uc-icon">⛏️</div><div class="uc-name">PICKAXE</div><div class="uc-cost" id="uc-cost-pickaxe">0.05 $F</div><div class="uc-level" id="uc-lvl-pickaxe">Lv.0</div></div>
-          <div class="upgrade-card" onclick="buyMineUpgrade('drill')"><div class="uc-icon">🔩</div><div class="uc-name">DRILL</div><div class="uc-cost" id="uc-cost-drill">0.10 $F</div><div class="uc-level" id="uc-lvl-drill">Lv.0</div></div>
-          <div class="upgrade-card" onclick="buyMineUpgrade('laser')"><div class="uc-icon">🔴</div><div class="uc-name">LASER</div><div class="uc-cost" id="uc-cost-laser">0.25 $F</div><div class="uc-level" id="uc-lvl-laser">Lv.0</div></div>
+          <div class="upgrade-card" onclick="buyMineUpgrade('pickaxe')"><div class="uc-icon">⛏️</div><div class="uc-name">PICKAXE</div><div class="uc-cost" id="uc-cost-pickaxe">3.0 $F</div><div class="uc-level" id="uc-lvl-pickaxe">Lv.0</div></div>
+          <div class="upgrade-card" onclick="buyMineUpgrade('drill')"><div class="uc-icon">🔩</div><div class="uc-name">DRILL</div><div class="uc-cost" id="uc-cost-drill">6.00 $F</div><div class="uc-level" id="uc-lvl-drill">Lv.0</div></div>
+          <div class="upgrade-card" onclick="buyMineUpgrade('laser')"><div class="uc-icon">🔴</div><div class="uc-name">LASER</div><div class="uc-cost" id="uc-cost-laser">15.00 $F</div><div class="uc-level" id="uc-lvl-laser">Lv.0</div></div>
         </div>
       </div>
     </div>
@@ -985,55 +985,55 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           <div class="shop-item">
             <div class="si-icon">🤖</div><div class="si-name">AUTO-MINER (1HR)</div>
             <div class="si-desc">Mines $FORGE automatically for 1 hour. Stackable.</div>
-            <div class="si-cost">💰 0.05 $FORGE</div><div class="si-owned" id="s-autominer">Owned: 0</div>
+            <div class="si-cost">💰 3 $FORGE</div><div class="si-owned" id="s-autominer">Owned: 0</div>
             <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('autominer')">Buy</button>
           </div>
           <div class="shop-item">
             <div class="si-icon">🛡️</div><div class="si-name">STREAK SHIELD</div>
             <div class="si-desc">Saves your streak on break. Works for Dice &amp; Scramble.</div>
-            <div class="si-cost">💰 0.03 $FORGE</div><div class="si-owned" id="s-shield">Owned: 0</div>
+            <div class="si-cost">💰 1.8 $FORGE</div><div class="si-owned" id="s-shield">Owned: 0</div>
             <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('shield')">Buy</button>
           </div>
           <div class="shop-item">
             <div class="si-icon">⚡</div><div class="si-name">ENERGY REFILL</div>
             <div class="si-desc">Instantly restore mining energy to 100.</div>
-            <div class="si-cost">💰 0.01 $FORGE</div><div class="si-owned" id="s-energy">Buy to refill</div>
+            <div class="si-cost">💰 0.75 $FORGE</div><div class="si-owned" id="s-energy">Buy to refill</div>
             <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('energy')">Buy</button>
           </div>
           <div class="shop-item">
             <div class="si-icon">🚀</div><div class="si-name">XP BOOSTER (30MIN)</div>
             <div class="si-desc">Double XP from all games for 30 minutes.</div>
-            <div class="si-cost">💰 0.04 $FORGE</div><div class="si-owned" id="s-xp">Inactive</div>
+            <div class="si-cost">💰 2.25 $FORGE</div><div class="si-owned" id="s-xp">Inactive</div>
             <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('xpboost')">Buy</button>
           </div>
           <div class="shop-item">
             <div class="si-icon">💎</div><div class="si-name">1.5× MULTIPLIER</div>
             <div class="si-desc">1.5× all earnings for next 50 actions. Stackable.</div>
-            <div class="si-cost">💰 0.08 $FORGE</div><div class="si-owned" id="s-mult">Actions left: 0</div>
+            <div class="si-cost">💰 4.50 $FORGE</div><div class="si-owned" id="s-mult">Actions left: 0</div>
             <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('multiplier')">Buy</button>
           </div>
           <div class="shop-item">
             <div class="si-icon">🎁</div><div class="si-name">MYSTERY BOX</div>
             <div class="si-desc">Random prize: jackpot $FORGE, shield, energy or bonus.</div>
-            <div class="si-cost">💰 0.02 $FORGE</div><div class="si-owned">Try your luck!</div>
+            <div class="si-cost">💰 1.20 $FORGE</div><div class="si-owned">Try your luck!</div>
             <button class="action-btn purple" style="margin-top:6px;width:100%;" onclick="shopBuy('mystery')">Open</button>
           </div>
           <div class="shop-item">
             <div class="si-icon">💣</div><div class="si-name">EXTRA LIFE PACK</div>
             <div class="si-desc">+1 life in Shooter, Breakout &amp; Pong for next 3 games.</div>
-            <div class="si-cost">💰 0.06 $FORGE</div><div class="si-owned" id="s-extralife">Owned: 0</div>
+            <div class="si-cost">💰 0.90 $FORGE</div><div class="si-owned" id="s-extralife">Owned: 0</div>
             <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('extralife')">Buy</button>
           </div>
           <div class="shop-item">
             <div class="si-icon">⏱️</div><div class="si-name">TIME WARP (SCRAMBLE)</div>
             <div class="si-desc">+15s to every Scramble timer. 10 uses per pack.</div>
-            <div class="si-cost">💰 0.05 $FORGE</div><div class="si-owned" id="s-timewarp">Uses left: 0</div>
+            <div class="si-cost">💰 0.75 $FORGE</div><div class="si-owned" id="s-timewarp">Uses left: 0</div>
             <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('timewarp')">Buy</button>
           </div>
           <div class="shop-item">
             <div class="si-icon">💫</div><div class="si-name">2× EARN PASS (1HR)</div>
             <div class="si-desc">All game earnings doubled for 1 full hour.</div>
-            <div class="si-cost">💰 1.0 $FORGE</div><div class="si-owned" id="s-earnpass">Inactive</div>
+            <div class="si-cost">💰 22.5 $FORGE</div><div class="si-owned" id="s-earnpass">Inactive</div>
             <button class="action-btn purple" style="margin-top:6px;width:100%;" onclick="shopBuy('earnpass')">Buy</button>
           </div>
         </div>
@@ -1051,33 +1051,33 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
             <div class="weapon-icon">🔫🔫</div>
             <div class="weapon-name">DOUBLE SHOT</div>
             <div class="weapon-desc">Two parallel bullets. Double the coverage width.</div>
-            <div class="weapon-cost">💰 0.5 $FORGE</div>
+            <div class="weapon-cost">💰 22.5 $FORGE</div>
             <div class="weapon-status" id="wstatus-1">🔒 LOCKED</div>
-            <button class="action-btn secondary" style="margin-top:6px;width:100%;font-size:.6rem;padding:7px;" id="wbuy-1" onclick="buyWeapon(1)">Unlock 0.5 $F</button>
+            <button class="action-btn secondary" style="margin-top:6px;width:100%;font-size:.6rem;padding:7px;" id="wbuy-1" onclick="buyWeapon(1)">Unlock 22.5 $F</button>
           </div>
           <div class="weapon-card" id="wcard-2">
             <div class="weapon-icon">💥</div>
             <div class="weapon-name">SPREAD SHOT</div>
             <div class="weapon-desc">3-way fan spread. Wide area damage per shot.</div>
-            <div class="weapon-cost">💰 1.2 $FORGE</div>
+            <div class="weapon-cost">💰 45.0 $FORGE</div>
             <div class="weapon-status" id="wstatus-2">🔒 LOCKED</div>
-            <button class="action-btn secondary" style="margin-top:6px;width:100%;font-size:.6rem;padding:7px;" id="wbuy-2" onclick="buyWeapon(2)">Unlock 1.2 $F</button>
+            <button class="action-btn secondary" style="margin-top:6px;width:100%;font-size:.6rem;padding:7px;" id="wbuy-2" onclick="buyWeapon(2)">Unlock 45.0 $F</button>
           </div>
           <div class="weapon-card" id="wcard-3">
             <div class="weapon-icon">🔴</div>
             <div class="weapon-name">LASER BEAM</div>
             <div class="weapon-desc">Wide beam that pierces through multiple enemies.</div>
-            <div class="weapon-cost">💰 2.5 $FORGE</div>
+            <div class="weapon-cost">💰 90.0 $FORGE</div>
             <div class="weapon-status" id="wstatus-3">🔒 LOCKED</div>
-            <button class="action-btn secondary" style="margin-top:6px;width:100%;font-size:.6rem;padding:7px;" id="wbuy-3" onclick="buyWeapon(3)">Unlock 2.5 $F</button>
+            <button class="action-btn secondary" style="margin-top:6px;width:100%;font-size:.6rem;padding:7px;" id="wbuy-3" onclick="buyWeapon(3)">Unlock 90.0 $F</button>
           </div>
           <div class="weapon-card" id="wcard-4">
             <div class="weapon-icon">💠</div>
             <div class="weapon-name">PLASMA CANNON</div>
             <div class="weapon-desc">Huge orb with massive AoE damage. Slow fire rate.</div>
-            <div class="weapon-cost">💰 5.0 $FORGE</div>
+            <div class="weapon-cost">💰 180.0 $FORGE</div>
             <div class="weapon-status" id="wstatus-4">🔒 LOCKED</div>
-            <button class="action-btn purple" style="margin-top:6px;width:100%;font-size:.6rem;padding:7px;" id="wbuy-4" onclick="buyWeapon(4)">Unlock 5.0 $F</button>
+            <button class="action-btn purple" style="margin-top:6px;width:100%;font-size:.6rem;padding:7px;" id="wbuy-4" onclick="buyWeapon(4)">Unlock 180.0 $F</button>
           </div>
         </div>
 
@@ -1086,43 +1086,43 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           <div class="shop-item">
             <div class="si-icon">🐍</div><div class="si-name">SNAKE SLOW-MO</div>
             <div class="si-desc">Reduces Snake speed by 10ms. Stack 5×.</div>
-            <div class="si-cost">💰 0.3 $FORGE each</div><div class="si-owned" id="s-snakeslow">Level: 0/5</div>
+            <div class="si-cost">💰 4.5 $FORGE each</div><div class="si-owned" id="s-snakeslow">Level: 0/5</div>
             <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('snakeslow')">Buy</button>
           </div>
           <div class="shop-item">
             <div class="si-icon">🏓</div><div class="si-name">PONG PADDLE+</div>
             <div class="si-desc">+10px paddle height. Stack 3×.</div>
-            <div class="si-cost">💰 0.4 $FORGE each</div><div class="si-owned" id="s-paddleboost">Level: 0/3</div>
+            <div class="si-cost">💰 6.0 $FORGE each</div><div class="si-owned" id="s-paddleboost">Level: 0/3</div>
             <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('paddleboost')">Buy</button>
           </div>
           <div class="shop-item">
             <div class="si-icon">🧱</div><div class="si-name">BREAKOUT WIDENER</div>
             <div class="si-desc">+15px wider paddle in Breakout. Stack 4×.</div>
-            <div class="si-cost">💰 0.35 $FORGE each</div><div class="si-owned" id="s-padwide">Level: 0/4</div>
+            <div class="si-cost">💰 5.25 $FORGE each</div><div class="si-owned" id="s-padwide">Level: 0/4</div>
             <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('padwide')">Buy</button>
           </div>
           <div class="shop-item">
             <div class="si-icon">🃏</div><div class="si-name">MEMORY PEEK</div>
             <div class="si-desc">Flash all cards for 1.5s at start of each Memory game. 10 uses.</div>
-            <div class="si-cost">💰 0.8 $FORGE</div><div class="si-owned" id="s-mempeek">Uses: 0</div>
+            <div class="si-cost">💰 12.00 $FORGE</div><div class="si-owned" id="s-mempeek">Uses: 0</div>
             <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('mempeek')">Buy</button>
           </div>
           <div class="shop-item">
             <div class="si-icon">➕</div><div class="si-name">MATH HINT TOKEN</div>
             <div class="si-desc">Removes 1 wrong answer in Math Blitz. 20 uses.</div>
-            <div class="si-cost">💰 0.5 $FORGE</div><div class="si-owned" id="s-mathhint">Uses: 0</div>
+            <div class="si-cost">💰 7.5 $FORGE</div><div class="si-owned" id="s-mathhint">Uses: 0</div>
             <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('mathhint')">Buy</button>
           </div>
           <div class="shop-item">
             <div class="si-icon">🔵</div><div class="si-name">SIMON SLOW MODE</div>
             <div class="si-desc">Slows Simon Says pattern speed. Easier to memorise. 15 uses.</div>
-            <div class="si-cost">💰 0.4 $FORGE</div><div class="si-owned" id="s-simonslow">Uses: 0</div>
+            <div class="si-cost">💰 6.0 $FORGE</div><div class="si-owned" id="s-simonslow">Uses: 0</div>
             <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('simonslow')">Buy</button>
           </div>
           <div class="shop-item">
             <div class="si-icon">🎲</div><div class="si-name">LOADED DICE</div>
             <div class="si-desc">Biases Dice rolls in your favour for 20 rolls.</div>
-            <div class="si-cost">💰 0.6 $FORGE</div><div class="si-owned" id="s-loadeddice">Uses: 0</div>
+            <div class="si-cost">💰 9.0 $FORGE</div><div class="si-owned" id="s-loadeddice">Uses: 0</div>
             <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('loadeddice')">Buy</button>
           </div>
         </div>
@@ -1263,7 +1263,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
               <li><code>/start</code><span>— Launch bot & create account</span></li>
               <li><code>/mine</code><span>— Start or collect a 1-hour mining session</span></li>
               <li><code>/balance</code><span>— Check current $FORGE balance</span></li>
-              <li><code>/daily</code><span>— Claim daily bonus (up to 0.021 $FORGE on day 7)</span></li>
+              <li><code>/daily</code><span>— Claim daily bonus (up to 0.005 $FORGE on day 7)</span></li>
               <li><code>/games</code><span>— Browse & play games</span></li>
               <li><code>/withdraw [amount]</code><span>— Withdraw to your wallet</span></li>
               <li><code>/referral</code><span>— Get referral link (earn 5% of friends' mining)</span></li>
@@ -1542,7 +1542,7 @@ function dismissTgBanner(){const b=document.getElementById('tg-banner');if(b){b.
 // ============================================================
 const S={
   balance:0,xp:0,level:1,energy:100,maxEnergy:100,
-  sessionActive:false,sessionTimer:null,sessionSec:0,mineRate:0.0001,
+  sessionActive:false,sessionTimer:null,sessionSec:0,mineRate:0.00003,
   walletConnected:false,walletAddress:'',
   upgrades:{pickaxe:0,drill:0,laser:0},
   autoMining:false,autoSec:0,autoMax:3600,
@@ -1802,7 +1802,7 @@ function updateUI(){
   const wb=document.getElementById('wallet-balance-display');if(wb)wb.textContent=fmt(S.balance);
 }
 
-function getMineMultiplier(){return 1+S.upgrades.pickaxe*0.5+S.upgrades.drill*1.2+S.upgrades.laser*2.5;}
+function getMineMultiplier(){ let mult = 1 + S.upgrades.pickaxe*0.4 + S.upgrades.drill*0.6 + S.upgrades.laser*1.0; return Math.min(mult, 5); }
 
 function updateDifficulty(){
   const d=getDiff();const needed=S.level*100;
@@ -2029,7 +2029,7 @@ function tapRock(){
   setTimeout(()=>{rock.style.transform='scale(1)';rock.style.filter='drop-shadow(0 0 18px rgba(245,200,66,.3))';},85);
 }
 
-const MINE_UPGRADES={pickaxe:{costs:[0.05,0.12,0.25,0.5,1.0]},drill:{costs:[0.10,0.22,0.45,0.9,2.0]},laser:{costs:[0.25,0.55,1.1,2.2,5.0]}};
+const MINE_UPGRADES = {pickaxe:{costs:[3.00,7.20,15.00,30.00,60.00]},drill:{costs:[6.00,13.20,27.00,54.00,120.00]},laser:{costs:[15.00,33.00,66.00,132.00,300.00]}};
 async function buyMineUpgrade(type){
   const lvl=S.upgrades[type];if(lvl>=5)return toast('Max level!');
   const cost=MINE_UPGRADES[type].costs[lvl];
@@ -2052,12 +2052,12 @@ function updateMineUpgradeUI(){
 // SHOP
 // ============================================================
 async function shopBuy(item){
-  const costs={
-    autominer:0.05, shield:0.03, energy:0.01, xpboost:0.04,
-    multiplier:0.08, mystery:0.02, extralife:0.06, timewarp:0.05,
-    earnpass:1.0, snakeslow:0.3, paddleboost:0.4, padwide:0.35,
-    mempeek:0.8, mathhint:0.5, simonslow:0.4, loadeddice:0.6
-  };
+  const costs = {
+  autominer: 3.00, shield: 1.80, energy: 0.75, xpboost: 2.25,
+  multiplier: 4.50, mystery: 1.20, extralife: 0.90, timewarp: 0.75,
+  earnpass: 22.50, snakeslow: 4.50, paddleboost: 6.00, padwide: 5.25,
+  mempeek: 12.00, mathhint: 7.50, simonslow: 6.00, loadeddice: 9.00
+};
   const maxLevels={snakeslow:5,paddleboost:3,padwide:4};
   const cost=costs[item];if(!cost)return;
 
@@ -2113,9 +2113,9 @@ setTimeout(fixShopScroll, 500);
   
 function openMysteryBox(){
   const roll=Math.random();let reward=0,msg='';
-  if(roll<0.04){reward=0.1;msg='🎰 JACKPOT!';}
-  else if(roll<0.14){reward=0.05;msg='💰 Big Win!';}
-  else if(roll<0.38){reward=0.02;msg='✨ Nice Roll!';}
+  if(roll<0.04){reward=0.03;msg='🎰 JACKPOT!';}
+  else if(roll<0.14){reward=0.015;msg='💰 Big Win!';}
+  else if(roll<0.38){reward=0.006;msg='✨ Nice Roll!';}
   else if(roll<0.65){S.shop.shield++;msg='🛡️ Free Shield!';reward=0;}
   else{S.energy=S.maxEnergy;msg='⚡ Energy Refill!';reward=0;}
   if(reward>0)earn(reward,'🎁 Mystery Box',15);
@@ -2166,7 +2166,7 @@ function closeStreakModal(){document.getElementById('streak-modal').style.displa
 // AIRDROPS
 // ============================================================
 async function airdropClaim(type){
-  const costs={spin:0.01,wave:0.005,champion:0,tester:0};const cost=costs[type]||0;
+  const costs={spin:0.01,wave:0.002,champion:0,tester:0};const cost=costs[type]||0;
   if(cost>0&&S.balance<cost)return toast(`Need ${cost} $FORGE`,'err');
   const res=document.getElementById('airdrop-result');
   if(TG_USER_ID){
@@ -2186,10 +2186,10 @@ async function airdropClaim(type){
   if(cost>0)S.balance-=cost;
   let reward=0,msg='';
   switch(type){
-    case 'spin':{const r=Math.random();reward=r<0.04?0.1:r<0.18?0.05:r<0.6?0.01:0.002;msg=`🎰 Spin: +${fmt(reward)} $FORGE!`;break;}
-    case 'wave':reward=0.008;msg='🌊 Wave: +'+fmt(reward)+' $FORGE!';break;
+    case 'spin':{const r=Math.random();reward = r < 0.04 ? 0.03 : r < 0.18 ? 0.015 : r < 0.6 ? 0.003 : 0.0006;msg=`🎰 Spin: +${fmt(reward)} $FORGE!`;break;}
+    case 'wave':reward=0.002;msg='🌊 Wave: +'+fmt(reward)+' $FORGE!';break;
     case 'champion':if(res)res.innerHTML=`<div class="drop-result">🏆 Eligibility logged! Top 10 this Sunday gets rewards.<br><a href="https://t.me/Zyforixgame" target="_blank" style="color:var(--cyan)">@Zyforixgame</a></div>`;updateUI();return;
-    case 'tester':reward=0.02;S.testerClaimed=true;msg='🧪 Tester Badge! +'+fmt(reward)+' $FORGE!';break;
+    case 'tester':reward=0.005;S.testerClaimed=true;msg='🧪 Tester Badge! +'+fmt(reward)+' $FORGE!';break;
   }
   earn(reward,'🪂 Airdrop: '+type,20);S.airdropsClaimed++;
   const acEl=document.getElementById('airdrop-claimed');if(acEl)acEl.textContent=S.airdropsClaimed;
@@ -2207,7 +2207,7 @@ function copyReferral(){
 // ============================================================
 let shCtx,shLoop,shK={};
 const WEAPONS=['SINGLE','DOUBLE','SPREAD','LASER','PLASMA'];
-const WEAPON_COSTS=[0,0.5,1.2,2.5,5.0]; // index 0 = always owned
+const WEAPON_COSTS = [0, 22.5, 45.0, 90.0, 180.0]; // index 0 = always owned
 const WEAPON_COLORS=['#f5c842','#00e5ff','#00ff9d','#ff4466','#b44fff'];
 const WEAPON_ICONS=['🔫','🔫🔫','💥','🔴','💠'];
 
@@ -2373,7 +2373,7 @@ function startShooter(){
     shCtx.fillText('GAME OVER',W/2,H/2-18);
     shCtx.fillStyle='#e2e8f0';shCtx.font='13px monospace';
     shCtx.fillText(`Score: ${sc} | Wave: ${wv}`,W/2,H/2+12);
-    const r=(sc*0.0001*(wv*0.5+0.5)).toFixed(4);
+    const r=(sc * 0.00003*(wv*0.5+0.5)).toFixed(4);
     earn(parseFloat(r),'🎯 Shooter',sc/10);
     if(wv>=3+stage){incrementStage('shooter');}
     toast(`🎯 Game over! +${r} $FORGE`,'success');
@@ -2414,7 +2414,7 @@ function snakeTick(){
   const h={x:SN.snake[0].x+SN.dir.x,y:SN.snake[0].y+SN.dir.y};
   if(h.x<0||h.y<0||h.x>=SN.COLS||h.y>=SN.ROWS||SN.snake.some(s=>s.x===h.x&&s.y===h.y)){
     clearInterval(snakeLoop);SN.running=false;_activeGame=null;
-    const r=(SN.score*0.001).toFixed(4);earn(parseFloat(r),'🐍 Snake',SN.score);
+    const r=(SN.score*0.0003).toFixed(4);earn(parseFloat(r),'🐍 Snake',SN.score);
     if(SN.score>=20*(getGameStage('snake')))incrementStage('snake');
     toast(`🐍 Game over! Score:${SN.score} → +${r} $FORGE`,SN.score>0?'success':'');return;
   }
@@ -2460,7 +2460,7 @@ function startTetris(){
     newPiece();
     if(!fits(piece.shape,piece.x,piece.y)){
       clearInterval(tetLoop);_activeGame=null;
-      const r=(score*0.0002).toFixed(4);earn(parseFloat(r),'🟦 Tetris',score/10);
+      const r=(score*0.00006).toFixed(4);earn(parseFloat(r),'🟦 Tetris',score/10);
       if(lines>=10*stage)incrementStage('tetris');
       toast(`🟦 Game over! +${r} $FORGE`,'success');
     }
@@ -2561,7 +2561,7 @@ async function startPong() {
       clearInterval(pongLoop);
       _activeGame = null;
       const won = ps >= 7;
-      const r = (won ? 0.025 : 0.006).toFixed(4);
+      const r = (won ? 0.0075 : 0.0018).toFixed(4);
       earn(parseFloat(r), '🏓 Pong', won ? 40 : 10);
       if (won) incrementStage('pong');
       toast(`🏓 ${won ? 'You Win!' : 'CPU Wins...'} → +${r} $FORGE`, won ? 'success' : '');
@@ -2649,7 +2649,7 @@ async function startBreakout() {
       if (lives <= 0) {
         clearInterval(boLoop);
         _activeGame = null;
-        const r = (score * 0.0003).toFixed(4);
+        const r = (score * 0.00009).toFixed(4);
         earn(parseFloat(r), '🧱 Breakout', score / 5);
         toast(`🧱 Game over! +${r} $FORGE`, 'success');
         return;
@@ -2682,7 +2682,7 @@ async function startBreakout() {
     if (bricks.every(b => !b.alive)) {
       clearInterval(boLoop);
       _activeGame = null;
-      const r = (score * 0.0004 + 0.02).toFixed(4);
+      const r = (score * 0.00012 + 0.006).toFixed(4);
       earn(parseFloat(r), '🧱 Breakout Win', 50);
       incrementStage('breakout');
       toast(`🎉 All bricks! +${r} $FORGE`, 'success');
@@ -2757,7 +2757,7 @@ function msClick(r,c){
   if(msFirst){msFirst=false;placeMines(r,c);msTimer=setInterval(()=>{msSec++;const mt=document.getElementById('ms-time');if(mt)mt.textContent=msSec+'s';},1000);}
   if(msBoard[r][c].mine){clearInterval(msTimer);msBoard.forEach(row=>row.forEach(cell=>{if(cell.mine)cell.revealed=true;}));renderMs();toast('💥 BOOM! Mine hit!','err');return;}
   msReveal(r,c);renderMs();
-  if(msRevealed>=msRows*msCols-msMines){clearInterval(msTimer);const rw=(Math.max(1,100/msSec)*0.001).toFixed(4);earn(parseFloat(rw),'💣 Minesweeper',50);incrementStage('minesweeper');toast(`🎉 Board cleared in ${msSec}s! +${rw} $FORGE`,'success');}
+  if(msRevealed>=msRows*msCols-msMines){clearInterval(msTimer);const rw = (Math.max(1,100/msSec)*0.0003).toFixed(4);;earn(parseFloat(rw),'💣 Minesweeper',50);incrementStage('minesweeper');toast(`🎉 Board cleared in ${msSec}s! +${rw} $FORGE`,'success');}
 }
 function msReveal(r,c){if(r<0||r>=msRows||c<0||c>=msCols||msBoard[r][c].revealed||msBoard[r][c].flagged||msBoard[r][c].mine)return;msBoard[r][c].revealed=true;msRevealed++;if(msBoard[r][c].adj===0)for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)msReveal(r+dr,c+dc);}
 function msFlag(r,c){if(msBoard[r][c].revealed)return;msBoard[r][c].flagged=!msBoard[r][c].flagged;msFlags+=msBoard[r][c].flagged?1:-1;const mf=document.getElementById('ms-flags');if(mf)mf.textContent=msFlags;renderMs();}
@@ -2809,10 +2809,11 @@ function flipCard(card,numPairs){
     if(a.dataset.icon===b.dataset.icon){
       a.classList.add('matched');b.classList.add('matched');S.memPairs++;
       const mp=document.getElementById('mem-pairs');if(mp)mp.textContent=`${S.memPairs}/${numPairs}`;
-      S.memFlipped=[];S.memLocked=false;earn(0.001,'🃏 Memory Pair',5);
+      S.memFlipped=[];
+      S.memLocked=false;earn(0.0003,'🃏 Memory Pair',5);
       if(S.memPairs===numPairs){
         clearInterval(S.memTimer);
-        const bonus=(Math.max(0,200-S.memSec)*0.0001+0.01).toFixed(4);
+        const bonus=(Math.max(0,200-S.memSec)*0.00003+0.003).toFixed(4);
         earn(parseFloat(bonus),'🃏 Memory Bonus',30);
         S.memStage++;saveLocalState();
         toast(`🎉 All ${numPairs} pairs! Stage ${S.memStage} unlocked → +${bonus} $FORGE`,'success');
@@ -2857,7 +2858,7 @@ function reactClick(){
   const ra=document.getElementById('react-avg');if(ra)ra.textContent=avg+'ms';
   if(box)box.className='reaction-area wait';if(rt)rt.textContent=diff+'ms';
   if(rs)rs.textContent=diff<200?'⚡ Lightning!':(diff<350?'👍 Good':'🐢 Slow');
-  const earned=diff<150?0.008:diff<250?0.005:diff<350?0.003:0.001;
+const earned = diff<150?0.002:diff<250?0.0015:diff<350?0.0009:0.0003;
   earn(earned,'⚡ Reaction '+diff+'ms',15);
   if(diff<200&&S.reactTimes.length>=5)incrementStage('reaction');
   toast(`⚡ ${diff}ms → +${fmt(earned)} $FORGE`,'success');
@@ -2932,7 +2933,7 @@ function checkScramble(){
   const entry=SC_WORDS[S.scIndex%SC_WORDS.length];
   if(ans===entry.w){
     clearInterval(S.scTimerInterval);S.scSolved++;S.scStreak++;
-    const earned=0.005*(1+Math.floor(S.scStreak/3)*0.5);
+const earned = 0.0015 * (1 + Math.floor(S.scStreak / 3) * 0.5);
     earn(earned,'🔤 Scramble',10);
     const ss=document.getElementById('sc-solved');if(ss)ss.textContent=S.scSolved;
     const ssk=document.getElementById('sc-streak');if(ssk)ssk.textContent='🔥 '+S.scStreak;
@@ -2970,7 +2971,9 @@ function rollDice(guessHigh){
     if(die2){die2.textContent=DICE_FACES[d2];die2.classList.remove('rolling');}
     const dsd=document.getElementById('dice-sum-display');if(dsd)dsd.textContent='Sum: '+sum;
     const won=(guessHigh&&sum>7)||(!guessHigh&&sum<=7);
-    if(won){S.diceWins++;S.diceStreak++;const earned=0.003*(1+Math.floor(S.diceStreak/3)*0.5);earn(earned,'🎲 Dice Win',10);toast(`🎉 Win! Sum=${sum} → +${fmt(earned)} $FORGE (streak ${S.diceStreak})`,'success');}
+    if(won){S.diceWins++;S.diceStreak++;
+    const earned = 0.001 * (1 + Math.floor(S.diceStreak / 3) * 0.5);
+    earn(earned,'🎲 Dice Win',10);toast(`🎉 Win! Sum=${sum} → +${fmt(earned)} $FORGE (streak ${S.diceStreak})`,'success');}
     else{const prev=S.diceStreak;S.diceStreak=0;if(prev>1&&S.shop.shield>0)triggerStreakModal('dice',prev);toast(`😞 Lose! Sum=${sum}`,'err');}
     const dw=document.getElementById('dice-wins');if(dw)dw.textContent=S.diceWins;
     const ds=document.getElementById('dice-streak');if(ds)ds.textContent=S.diceStreak;
@@ -3002,7 +3005,7 @@ function makeGuess(){
   if(g===S.ngTarget){
     if(hint){hint.textContent='🎉 Correct! '+S.ngTarget;hint.className='diff-badge diff-easy';}
     S.ngWins++;const nw=document.getElementById('ng-wins');if(nw)nw.textContent=S.ngWins;
-    const earned=(S.ngAttempts*0.002+0.005).toFixed(4);earn(parseFloat(earned),'🔢 Guess Win',20);
+    const earned=(S.ngAttempts*0.0006 + 0.0015).toFixed(4);earn(parseFloat(earned),'🔢 Guess Win',20);
     toast(`✅ Got it! +${earned} $FORGE`,'success');setTimeout(resetGuess,1800);
   }else if(S.ngAttempts<=0){
     if(hint){hint.textContent='Answer was: '+S.ngTarget;hint.className='diff-badge diff-hard';}
@@ -3051,7 +3054,7 @@ function simonPress(color){
   if(S.simonPlayer[idx]!==S.simonSeq[idx]){
     S.simonActive=false;const rs=document.getElementById('simon-status');if(rs)rs.textContent='WRONG! Game Over';
     if(S.simonRound>S.simonBest){S.simonBest=S.simonRound;const sb=document.getElementById('simon-best');if(sb)sb.textContent=S.simonBest;}
-    const earned=(S.simonRound*0.003).toFixed(4);earn(parseFloat(earned),'🔵 Simon Says',S.simonRound*5);
+    const earned=(S.simonRound*0.001).toFixed(4);earn(parseFloat(earned),'🔵 Simon Says',S.simonRound*5);
     toast(`🔵 Wrong! Round ${S.simonRound} → +${earned} $FORGE`,'err');
     return;
   }
@@ -3060,7 +3063,7 @@ function simonPress(color){
     if(S.simonRound>S.simonBest){S.simonBest=S.simonRound;const sb=document.getElementById('simon-best');if(sb)sb.textContent=S.simonBest;}
     const rs=document.getElementById('simon-round');if(rs)rs.textContent=S.simonRound;
     S.simonSeq.push(SIMON_COLORS[Math.floor(Math.random()*4)]);
-    earn(0.003,'🔵 Simon Round',5);
+    earn(0.001,'🔵 Simon Round',5);
     if(S.simonRound>=5+getGameStage('simon'))incrementStage('simon');
     setTimeout(()=>playSimonSeq(),700);
   }
@@ -3070,7 +3073,8 @@ function simonPress(color){
 // MATH BLITZ — brain game, stage-based difficulty
 // ============================================================
 function startMathBlitz(){
-  S.mbScore=0;S.mbStreak=0;S.mbActive=true;clearInterval(S.mbTimerInterval);
+  S.mbScore=0;S.mbStreak=0;
+  S.mbActive=true;clearInterval(S.mbTimerInterval);
   const stage=getGameStage('mathblitz');const duration=30;let timeLeft=duration;
   const tb=document.getElementById('mb-time');if(tb)tb.textContent=duration+'s';
   const mbs=document.getElementById('mb-score');if(mbs)mbs.textContent=0;
@@ -3083,7 +3087,7 @@ function startMathBlitz(){
     const tf=document.getElementById('mb-timer-fill');if(tf)tf.style.width=pct+'%';
     if(timeLeft<=0){
       clearInterval(S.mbTimerInterval);S.mbActive=false;
-      const earned=(S.mbScore*0.005).toFixed(4);earn(parseFloat(earned),'➕ Math Blitz',S.mbScore*3);
+      const earned=(S.mbScore*0.0015).toFixed(4);earn(parseFloat(earned),'➕ Math Blitz',S.mbScore*3);
       if(S.mbScore>=10+stage*3)incrementStage('mathblitz');
       const q=document.getElementById('mb-question');if(q)q.textContent='Time\'s Up!';
       const opts=document.getElementById('mb-options');if(opts)opts.innerHTML=`<div style="font-family:var(--font-head);color:var(--gold);font-size:1.2rem;grid-column:1/-1;text-align:center;">Score: ${S.mbScore} → +${earned} $FORGE</div>`;
@@ -3297,430 +3301,6 @@ function init(){
   updateWeaponUI();
 }
 init();
-</script>
-<script>
-(function() {
-    let interval = setInterval(function() {
-        if (typeof window.shopBuy === 'function' && typeof window.buyWeapon === 'function' &&
-            typeof window.buyMineUpgrade === 'function' && typeof window.earn === 'function') {
-            clearInterval(interval);
-            applyPatches();
-        }
-    }, 100);
-
-    function applyPatches() {
-
-        // ----------------------------------------------------------
-        // 1. Scale earnings by 0.3 (v2.0 rates)
-        // ----------------------------------------------------------
-        const originalEarn = window.earn;
-        window.earn = function(amount, label, xp) {
-            return originalEarn(amount * 0.3, label, xp);
-        };
-
-        // ----------------------------------------------------------
-        // 2. v2.0 prices
-        // ----------------------------------------------------------
-        const NEW_COSTS = {
-            autominer:   3.00,
-            shield:      1.80,
-            energy:      0.75,
-            xpboost:     2.25,
-            multiplier:  4.50,
-            mystery:     1.20,
-            extralife:   0.90,
-            timewarp:    0.75,
-            earnpass:    22.50,
-            snakeslow:   4.50,
-            paddleboost: 6.00,
-            padwide:     5.25,
-            mempeek:     12.00,
-            mathhint:    7.50,
-            simonslow:   6.00,
-            loadeddice:  9.00
-        };
-
-        const NEW_WEAPON_COSTS  = [0, 22.5, 45.0, 90.0, 180.0];
-        const NEW_UPGRADE_COSTS = {
-            pickaxe: [3.00,  7.20,  15.00,  30.00,  60.00],
-            drill:   [6.00, 13.20,  27.00,  54.00, 120.00],
-            laser:  [15.00, 33.00,  66.00, 132.00, 300.00]
-        };
-
-        // ----------------------------------------------------------
-        // 3. Helper — resolve web identity for backend calls
-        // ----------------------------------------------------------
-        function getWebId() {
-            // Try every common pattern frontends use
-            if (window.S && window.S.walletAddress) return { wallet_address: window.S.walletAddress };
-            if (window.userWallet)                  return { wallet_address: window.userWallet };
-            if (window.walletAddress)               return { wallet_address: window.walletAddress };
-            if (window.S && window.S.webUUID)       return { web_uuid: window.S.webUUID };
-            if (window.webUUID)                     return { web_uuid: window.webUUID };
-            if (window.WEB_UUID)                    return { web_uuid: window.WEB_UUID };
-            return null;
-        }
-
-        const BACKEND = 'https://zyforix-backend.onrender.com';
-
-        // ----------------------------------------------------------
-        // 4. Backend spend — deducts on server, rolls back UI on fail
-        // ----------------------------------------------------------
-        async function backendSpend(cost, reason, item) {
-            // Telegram bot users use spendDB
-            if (window.TG_USER_ID && typeof window.spendDB === 'function') {
-                await window.spendDB(cost, reason, item);
-                return;
-            }
-
-            // Web users — call /api/web-spend directly
-            const identity = getWebId();
-            if (!identity) {
-                // No identity available — still allow client-side purchase
-                // (guest mode / wallet not yet connected)
-                console.warn('v2.0 patch: no web identity found, purchase is local only');
-                return;
-            }
-
-            const res = await fetch(`${BACKEND}/api/web-spend`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    ...identity,
-                    amount: cost,
-                    reason: reason,
-                    item:   item
-                })
-            });
-
-            if (!res.ok) {
-                const err = await res.json().catch(() => ({ error: 'Unknown error' }));
-                // Roll back client balance — backend rejected the purchase
-                window.S.balance += cost;
-                updateBalanceUI();
-                throw new Error(err.error || `Backend error ${res.status}`);
-            }
-
-            // Sync the authoritative balance from the server response
-            const data = await res.json().catch(() => null);
-            if (data && typeof data.balance === 'number') {
-                window.S.balance = data.balance;
-                updateBalanceUI();
-            }
-        }
-
-        // ----------------------------------------------------------
-        // 5. Replace shopBuy
-        // ----------------------------------------------------------
-        window.shopBuy = async function(item) {
-            const cost = NEW_COSTS[item];
-            if (cost === undefined) {
-                console.warn('v2.0 patch: unknown item', item);
-                return;
-            }
-            if (window.S.balance < cost) {
-                window.toast
-                    ? window.toast(`Need ${cost.toFixed(2)} $FORGE`, 'err')
-                    : alert(`Need ${cost.toFixed(2)} $FORGE`);
-                return;
-            }
-
-            // Optimistic deduct
-            window.S.balance -= cost;
-            updateBalanceUI();
-
-            // Apply local effect
-            switch (item) {
-                case 'autominer':
-                    window.S.shop.autominer = (window.S.shop.autominer || 0) + 1;
-                    if (window.S.sessionActive) window.activateAutoMiner?.();
-                    break;
-                case 'shield':
-                    window.S.shop.shield = (window.S.shop.shield || 0) + 1;
-                    break;
-                case 'energy':
-                    window.S.energy = window.S.maxEnergy;
-                    window.updateUI?.();
-                    break;
-                case 'xpboost':
-                    window.S.xpBoostUntil = Date.now() + 30 * 60 * 1000;
-                    break;
-                case 'multiplier':
-                    window.S.multLeft = (window.S.multLeft || 0) + 50;
-                    break;
-                case 'mystery':
-                    window.openMysteryBox
-                        ? window.openMysteryBox()
-                        : console.warn('openMysteryBox missing');
-                    break;
-                case 'extralife':
-                    window.S.shop.extralife = (window.S.shop.extralife || 0) + 3;
-                    break;
-                case 'timewarp':
-                    window.S.shop.timewarp = (window.S.shop.timewarp || 0) + 10;
-                    break;
-                case 'earnpass':
-                    window.S.shop.earnpassUntil = Date.now() + 60 * 60 * 1000;
-                    break;
-                case 'snakeslow':
-                    window.S.shop.snakeslow = (window.S.shop.snakeslow || 0) + 1;
-                    break;
-                case 'paddleboost':
-                    window.S.shop.paddleboost = (window.S.shop.paddleboost || 0) + 1;
-                    break;
-                case 'padwide':
-                    window.S.shop.padwide = (window.S.shop.padwide || 0) + 1;
-                    break;
-                case 'mempeek':
-                    window.S.shop.mempeek = (window.S.shop.mempeek || 0) + 10;
-                    break;
-                case 'mathhint':
-                    window.S.shop.mathhint = (window.S.shop.mathhint || 0) + 20;
-                    break;
-                case 'simonslow':
-                    window.S.shop.simonslow = (window.S.shop.simonslow || 0) + 15;
-                    break;
-                case 'loadeddice':
-                    window.S.shop.loadeddice = (window.S.shop.loadeddice || 0) + 20;
-                    break;
-                default:
-                    console.warn('v2.0 patch: no local effect for', item);
-            }
-
-            window.updateShopUI?.();
-            window.updateUI?.();
-            window.saveLocalState?.();
-
-            // Sync to backend
-            try {
-                await backendSpend(cost, 'shop_' + item, item);
-                window.toast
-                    ? window.toast(`✅ ${item} purchased!`, 'success')
-                    : alert(`Purchased ${item}`);
-            } catch (e) {
-                // Balance already rolled back inside backendSpend
-                // Undo local effect by reverting shop state
-                console.error('Purchase failed:', e);
-                window.toast
-                    ? window.toast(`❌ Purchase failed: ${e.message}`, 'err')
-                    : alert(`Purchase failed: ${e.message}`);
-                // Revert item effects
-                revertShopItem(item);
-                window.updateShopUI?.();
-                window.updateUI?.();
-                window.saveLocalState?.();
-            }
-        };
-
-        // ----------------------------------------------------------
-        // 6. Revert helper — undoes local effect on backend failure
-        // ----------------------------------------------------------
-        function revertShopItem(item) {
-            switch (item) {
-                case 'autominer':
-                    window.S.shop.autominer = Math.max(0, (window.S.shop.autominer || 0) - 1);
-                    break;
-                case 'shield':
-                    window.S.shop.shield = Math.max(0, (window.S.shop.shield || 0) - 1);
-                    break;
-                case 'energy':
-                    // Can't undo energy refill meaningfully — leave it
-                    break;
-                case 'xpboost':
-                    window.S.xpBoostUntil = null;
-                    break;
-                case 'multiplier':
-                    window.S.multLeft = Math.max(0, (window.S.multLeft || 0) - 50);
-                    break;
-                case 'extralife':
-                    window.S.shop.extralife = Math.max(0, (window.S.shop.extralife || 0) - 3);
-                    break;
-                case 'timewarp':
-                    window.S.shop.timewarp = Math.max(0, (window.S.shop.timewarp || 0) - 10);
-                    break;
-                case 'earnpass':
-                    window.S.shop.earnpassUntil = null;
-                    break;
-                case 'snakeslow':
-                    window.S.shop.snakeslow = Math.max(0, (window.S.shop.snakeslow || 0) - 1);
-                    break;
-                case 'paddleboost':
-                    window.S.shop.paddleboost = Math.max(0, (window.S.shop.paddleboost || 0) - 1);
-                    break;
-                case 'padwide':
-                    window.S.shop.padwide = Math.max(0, (window.S.shop.padwide || 0) - 1);
-                    break;
-                case 'mempeek':
-                    window.S.shop.mempeek = Math.max(0, (window.S.shop.mempeek || 0) - 10);
-                    break;
-                case 'mathhint':
-                    window.S.shop.mathhint = Math.max(0, (window.S.shop.mathhint || 0) - 20);
-                    break;
-                case 'simonslow':
-                    window.S.shop.simonslow = Math.max(0, (window.S.shop.simonslow || 0) - 15);
-                    break;
-                case 'loadeddice':
-                    window.S.shop.loadeddice = Math.max(0, (window.S.shop.loadeddice || 0) - 20);
-                    break;
-            }
-        }
-
-        // ----------------------------------------------------------
-        // 7. Replace buyWeapon
-        // ----------------------------------------------------------
-        window.buyWeapon = async function(idx) {
-            if (idx < 1 || idx > 4) return;
-            if (!window.S.weaponsOwned) window.S.weaponsOwned = [true, false, false, false, false];
-
-            if (window.S.weaponsOwned[idx]) {
-                window.S.shWeapon = idx;
-                window.updateWeaponUI?.();
-                window.toast?.(`Equipped weapon ${idx}`, 'info');
-                return;
-            }
-
-            const cost = NEW_WEAPON_COSTS[idx];
-            if (window.S.balance < cost) {
-                window.toast?.(`Need ${cost} $FORGE`, 'err');
-                return;
-            }
-
-            window.S.balance -= cost;
-            updateBalanceUI();
-            window.S.weaponsOwned[idx] = true;
-            window.S.shWeapon = idx;
-            window.updateWeaponUI?.();
-            window.updateUI?.();
-            window.saveLocalState?.();
-
-            try {
-                await backendSpend(cost, 'weapon_unlock', 'weapon_' + idx);
-                window.toast?.(`🔫 Weapon ${idx} unlocked!`, 'success');
-            } catch (e) {
-                console.error('Weapon purchase failed:', e);
-                // Roll back
-                window.S.balance += cost;
-                window.S.weaponsOwned[idx] = false;
-                window.S.shWeapon = 0;
-                updateBalanceUI();
-                window.updateWeaponUI?.();
-                window.updateUI?.();
-                window.saveLocalState?.();
-                window.toast?.(`❌ Failed: ${e.message}`, 'err');
-            }
-        };
-
-        // ----------------------------------------------------------
-        // 8. Replace buyMineUpgrade
-        // ----------------------------------------------------------
-        window.buyMineUpgrade = async function(type) {
-            const lvl = window.S.upgrades[type] || 0;
-            if (lvl >= 5) {
-                window.toast?.('Max level!', 'err');
-                return;
-            }
-
-            const cost = NEW_UPGRADE_COSTS[type]?.[lvl];
-            if (cost === undefined) {
-                console.warn('v2.0 patch: unknown upgrade type', type);
-                return;
-            }
-            if (window.S.balance < cost) {
-                window.toast?.(`Need ${cost.toFixed(2)} $F`, 'err');
-                return;
-            }
-
-            window.S.balance -= cost;
-            updateBalanceUI();
-            window.S.upgrades[type]++;
-            window.updateMineUpgradeUI?.();
-            window.updateUI?.();
-            window.saveLocalState?.();
-
-            try {
-                await backendSpend(cost, 'upgrade_' + type, 'upgrade_' + type);
-                window.toast?.(`✅ ${type.toUpperCase()} → Lv.${window.S.upgrades[type]}!`, 'success');
-            } catch (e) {
-                console.error('Upgrade purchase failed:', e);
-                // Roll back
-                window.S.balance += cost;
-                window.S.upgrades[type]--;
-                updateBalanceUI();
-                window.updateMineUpgradeUI?.();
-                window.updateUI?.();
-                window.saveLocalState?.();
-                window.toast?.(`❌ Failed: ${e.message}`, 'err');
-            }
-        };
-
-        // ----------------------------------------------------------
-        // 9. Update all displayed price texts in HTML
-        // ----------------------------------------------------------
-        function updateAllDisplayTexts() {
-            const shopCostMap = {
-                's-autominer':   3.00,
-                's-shield':      1.80,
-                's-energy':      0.75,
-                's-xp':          2.25,
-                's-mult':        4.50,
-                's-extralife':   0.90,
-                's-timewarp':    0.75,
-                's-earnpass':    22.50,
-                's-snakeslow':   4.50,
-                's-paddleboost': 6.00,
-                's-padwide':     5.25,
-                's-mempeek':     12.00,
-                's-mathhint':    7.50,
-                's-simonslow':   6.00,
-                's-loadeddice':  9.00
-            };
-            for (const [id, price] of Object.entries(shopCostMap)) {
-                const el = document.getElementById(id);
-                if (el && el.parentElement) {
-                    const costDiv = el.parentElement.querySelector('.si-cost');
-                    if (costDiv) costDiv.innerHTML = `💰 ${price.toFixed(2)} $FORGE`;
-                }
-            }
-            for (let i = 1; i <= 4; i++) {
-                const btn = document.getElementById(`wbuy-${i}`);
-                if (btn) btn.textContent = `Unlock ${NEW_WEAPON_COSTS[i]} $F`;
-                const costDiv = document.querySelector(`#wcard-${i} .weapon-cost`);
-                if (costDiv) costDiv.innerHTML = `💰 ${NEW_WEAPON_COSTS[i]} $FORGE`;
-            }
-            const upgradeFirstLevelMap = {
-                'uc-cost-pickaxe': 3.00,
-                'uc-cost-drill':   6.00,
-                'uc-cost-laser':  15.00
-            };
-            for (const [id, price] of Object.entries(upgradeFirstLevelMap)) {
-                const el = document.getElementById(id);
-                if (el) el.textContent = `${price.toFixed(2)} $F`;
-            }
-            const rateSpan = document.querySelector('#mine-rate-display');
-            if (rateSpan) rateSpan.textContent = '0.00003/tap';
-        }
-
-        function updateBalanceUI() {
-            const fmt = (n) => (typeof n === 'number' ? n.toFixed(4) : '0.0000');
-            ['balance-display', 'nav-balance', 'shop-balance', 'airdrop-balance'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.textContent = fmt(window.S.balance);
-            });
-            const wb = document.getElementById('wallet-balance-display');
-            if (wb) wb.textContent = fmt(window.S.balance);
-        }
-
-        updateAllDisplayTexts();
-
-        // Reapply on tab switch
-        const observer = new MutationObserver(() => updateAllDisplayTexts());
-        document.querySelectorAll('.game-panel').forEach(panel => {
-            observer.observe(panel, { attributes: true, attributeFilter: ['class'] });
-        });
-
-        console.log('✅ Zyforix v2.0 tokenomics patch applied');
-    }
-})();
 </script>
 </body>
 </html>
