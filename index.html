@@ -641,6 +641,8 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
     <button class="tab-btn" onclick="switchTab('airdrops',this)">🪂 Airdrops</button>
     <button class="tab-btn" onclick="switchTab('telegram',this)">✈️ Telegram</button>
     <button class="tab-btn" onclick="switchTab('wallet',this)">💳 Wallet</button>
+    <button class="tab-btn" onclick="switchTab('gameleaderboard',this)">🏆 Game LBs</button>
+    <button class="tab-btn" onclick="switchTab('referrals',this)">👥 Referrals</button>
   </div>
 
   <div class="game-shell">
@@ -665,9 +667,9 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           <button class="action-btn secondary" onclick="switchTab('shop',document.querySelectorAll('.tab-btn')[14])">🛒 Shop</button>
         </div>
         <div class="upgrade-grid">
-          <div class="upgrade-card" onclick="buyMineUpgrade('pickaxe')"><div class="uc-icon">⛏️</div><div class="uc-name">PICKAXE</div><div class="uc-cost" id="uc-cost-pickaxe">3.0 $F</div><div class="uc-level" id="uc-lvl-pickaxe">Lv.0</div></div>
-          <div class="upgrade-card" onclick="buyMineUpgrade('drill')"><div class="uc-icon">🔩</div><div class="uc-name">DRILL</div><div class="uc-cost" id="uc-cost-drill">6.00 $F</div><div class="uc-level" id="uc-lvl-drill">Lv.0</div></div>
-          <div class="upgrade-card" onclick="buyMineUpgrade('laser')"><div class="uc-icon">🔴</div><div class="uc-name">LASER</div><div class="uc-cost" id="uc-cost-laser">15.00 $F</div><div class="uc-level" id="uc-lvl-laser">Lv.0</div></div>
+          <div class="upgrade-card" onclick="buyMineUpgrade('pickaxe')"><div class="uc-icon">⛏️</div><div class="uc-name">PICKAXE</div><div class="uc-cost" id="uc-cost-pickaxe">0.3 $F</div><div class="uc-level" id="uc-lvl-pickaxe">Lv.0</div></div>
+          <div class="upgrade-card" onclick="buyMineUpgrade('drill')"><div class="uc-icon">🔩</div><div class="uc-name">DRILL</div><div class="uc-cost" id="uc-cost-drill">0.60 $F</div><div class="uc-level" id="uc-lvl-drill">Lv.0</div></div>
+          <div class="upgrade-card" onclick="buyMineUpgrade('laser')"><div class="uc-icon">🔴</div><div class="uc-name">LASER</div><div class="uc-cost" id="uc-cost-laser">1.50 $F</div><div class="uc-level" id="uc-lvl-laser">Lv.0</div></div>
         </div>
       </div>
     </div>
@@ -985,7 +987,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           <div class="shop-item">
             <div class="si-icon">🤖</div><div class="si-name">AUTO-MINER (1HR)</div>
             <div class="si-desc">Mines $FORGE automatically for 1 hour. Stackable.</div>
-            <div class="si-cost">💰 3 $FORGE</div><div class="si-owned" id="s-autominer">Owned: 0</div>
+            <div class="si-cost">💰 0.015 $FORGE</div><div class="si-owned" id="s-autominer">Owned: 0</div>
             <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('autominer')">Buy</button>
           </div>
           <div class="shop-item">
@@ -1299,29 +1301,38 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
               Polygon requires a small amount of <span style="color:var(--gold)">POL</span> to process withdrawals — typically <strong>~0.001–0.01 POL</strong>.<br>
               <span class="tip">✅ It's completely free — get test POL from the faucets below!</span>
             </div>
-            <div class="wallet-options">
-              <div class="wallet-opt" onclick="connectWallet('metamask')">
-                <div class="wallet-opt-badge">POPULAR</div>
-                <div class="wallet-opt-icon">🦊</div>
-                <div class="wallet-opt-name">MetaMask</div>
-                <div class="wallet-opt-desc">Browser ext & mobile</div>
-              </div>
-              <div class="wallet-opt" onclick="connectWallet('coinbase')">
-                <div class="wallet-opt-icon">🔵</div>
-                <div class="wallet-opt-name">Coinbase</div>
-                <div class="wallet-opt-desc">Browser ext & mobile</div>
-              </div>
-              <div class="wallet-opt" onclick="connectWalletConnect()">
-                <div class="wallet-opt-icon">🔷</div>
-                <div class="wallet-opt-name">WalletConnect</div>
-                <div class="wallet-opt-desc">Trust, Rainbow +300</div>
-              </div>
-              <div class="wallet-opt" style="border-color:rgba(0,136,204,.3);" onclick="window.open('https://t.me/ZyforixGameBot','_blank')">
-                <div class="wallet-opt-icon">✈️</div>
-                <div class="wallet-opt-name">Telegram Bot</div>
-                <div class="wallet-opt-desc">Connect in Telegram</div>
-              </div>
-            </div>
+          <div class="wallet-options" id="wallet-options">
+  <!-- MetaMask (hidden if inside Telegram) -->
+  <div class="wallet-opt" id="wallet-metamask" onclick="connectWallet('metamask')">
+    <div class="wallet-opt-badge">POPULAR</div>
+    <div class="wallet-opt-icon">🦊</div>
+    <div class="wallet-opt-name">MetaMask</div>
+    <div class="wallet-opt-desc">Browser ext & mobile</div>
+  </div>
+  <!-- Coinbase (hidden if inside Telegram) -->
+  <div class="wallet-opt" id="wallet-coinbase" onclick="connectWallet('coinbase')">
+    <div class="wallet-opt-icon">🔵</div>
+    <div class="wallet-opt-name">Coinbase</div>
+    <div class="wallet-opt-desc">Browser ext & mobile</div>
+  </div>
+  <!-- WalletConnect (always visible) -->
+  <div class="wallet-opt" onclick="connectWalletConnect()">
+    <div class="wallet-opt-icon">🔷</div>
+    <div class="wallet-opt-name">WalletConnect</div>
+    <div class="wallet-opt-desc">Trust, Rainbow +300</div>
+  </div>
+  <!-- Telegram Bot (always visible) -->
+  <div class="wallet-opt" style="border-color:rgba(0,136,204,.3);" onclick="window.open('https://t.me/ZyforixGameBot','_blank')">
+    <div class="wallet-opt-icon">✈️</div>
+    <div class="wallet-opt-name">Telegram Bot</div>
+    <div class="wallet-opt-desc">Connect in Telegram</div>
+  </div>
+</div>
+<div id="telegram-warning" style="display:none; background:rgba(255,68,102,.1); border:1px solid var(--red); border-radius:10px; padding:12px; margin-top:12px; font-size:.75rem; text-align:center;">
+  ⚠️ <strong>MetaMask & Coinbase cannot be used inside Telegram.</strong><br>
+  Please open this game in <strong>Chrome, Brave, or Firefox</strong> (desktop or mobile) to connect MetaMask.<br>
+  Or use <strong>WalletConnect</strong> (works inside Telegram).
+</div>
             <div style="text-align:left;background:rgba(180,79,255,.06);border:1px solid rgba(180,79,255,.2);border-radius:14px;padding:16px;margin-bottom:12px;">
               <div style="font-family:var(--font-head);font-size:.76rem;color:var(--purple);margin-bottom:6px;letter-spacing:1px;">🚰 GET FREE TEST POL — FAUCETS</div>
               <div class="faucet-grid">
@@ -1370,7 +1381,63 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
         </div>
       </div>
     </div>
-
+<div class="game-panel" id="tab-gameleaderboard">
+  <div class="game-topbar">
+    <div class="game-topbar-title">🏆 PER-GAME LEADERBOARDS</div>
+    <div class="game-topbar-stats">
+      <div class="stat-pill"><span class="label">WEEKLY</span><span class="val" style="color:var(--gold)">RESETS MONDAY</span></div>
+    </div>
+  </div>
+  <div class="game-body" style="padding:12px; width:100%;">
+    <div style="margin-bottom:16px; text-align:center;">
+      <select id="lb-game-select" class="form-input" style="max-width:200px; display:inline-block; margin:0 5px;">
+        <option value="shooter">🎯 Shooter</option>
+        <option value="snake">🐍 Snake</option>
+        <option value="tetris">🟦 Tetris</option>
+        <option value="pong">🏓 Pong</option>
+        <option value="breakout">🧱 Breakout</option>
+        <option value="minesweeper">💣 Minesweeper</option>
+        <option value="memory">🃏 Memory</option>
+        <option value="reaction">⚡ Reaction</option>
+        <option value="scramble">🔤 Scramble</option>
+        <option value="dice">🎲 Dice</option>
+        <option value="numguess">🔢 Guess</option>
+        <option value="simon">🔵 Simon Says</option>
+        <option value="mathblitz">➕ Math Blitz</option>
+      </select>
+      <button class="action-btn secondary" style="padding:8px 16px;" onclick="loadGameLeaderboard()">Refresh</button>
+    </div>
+    <div id="game-lb-container" style="background:var(--surface); border:1px solid var(--border); border-radius:12px; overflow-x:auto;">
+      <div style="padding:20px; text-align:center; color:var(--text2);">Select a game and click Refresh</div>
+    </div>
+    <div id="my-game-rank" style="margin-top:16px; padding:12px; background:rgba(0,229,255,.05); border-radius:10px; text-align:center; font-size:.8rem; display:none;"></div>
+  </div>
+</div>
+<!-- REFERRALS TAB -->
+<div class="game-panel" id="tab-referrals">
+  <div class="game-topbar">
+    <div class="game-topbar-title">👥 REFERRAL PROGRAM</div>
+    <div class="game-topbar-stats">
+      <div class="stat-pill"><span class="label">REFERRALS</span><span class="val" id="ref-count">0</span></div>
+      <div class="stat-pill"><span class="label">MINING BOOST</span><span class="val" id="ref-boost">1.00x</span></div>
+    </div>
+  </div>
+  <div class="game-body" style="text-align:center;">
+    <div style="background:linear-gradient(135deg,rgba(245,200,66,.08),rgba(230,168,0,.04));border-radius:20px;padding:20px;margin-bottom:20px;">
+      <div style="font-size:2.5rem;">👥</div>
+      <div style="font-family:var(--font-head);font-size:1rem;color:var(--gold);margin:8px 0;">Refer Friends, Mine Faster</div>
+      <p style="color:var(--text2);font-size:.86rem;max-width:400px;margin:0 auto;line-height:1.6;">Every friend you refer gives you a <strong style="color:var(--cyan)">+1% mining boost</strong> (up to 50%). Your current boost: <strong id="boost-percent" style="color:var(--green);">0%</strong>.</p>
+    </div>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:20px;">
+      <div style="font-family:var(--font-mono);font-size:.7rem;color:var(--text3);letter-spacing:2px;">YOUR REFERRAL LINK</div>
+      <div style="font-family:var(--font-mono);font-size:.8rem;color:var(--cyan);word-break:break-all;background:rgba(0,0,0,.4);padding:12px;border-radius:8px;margin:12px 0;" id="ref-link">Loading...</div>
+      <button class="action-btn" onclick="copyReferralLink()">📋 Copy Link</button>
+    </div>
+    <div style="font-size:.8rem;color:var(--text2);line-height:1.6;">
+      💡 <strong>How it works:</strong> Share your unique link. When a friend joins via your link, you get a permanent +1% mining rate (stacks up to 50%). Your boost applies to all mining earnings – both manual taps and auto‑miner.
+    </div>
+  </div>
+</div>
   </div><!-- end game-shell -->
 </div>
 </section>
@@ -1524,6 +1591,10 @@ document.addEventListener('touchend',e=>{
 // ============================================================
 // TELEGRAM INIT
 // ============================================================
+  // Add near the top of your script, after the Telegram init
+function isTelegramWebView() {
+    return !!(window.Telegram && window.Telegram.WebApp);
+}
 let TG_USER_ID=null,TG_WALLET=null,_activeProvider=null;
 (function(){
   try{
@@ -1547,7 +1618,7 @@ const S={
   upgrades:{pickaxe:0,drill:0,laser:0},
   autoMining:false,autoSec:0,autoMax:3600,
   shop:{autominer:0,shield:0,extralife:0,timewarp:0,mempeek:0,mathhint:0,
-        simonslow:0,loadeddice:0,snakeslow:0,paddleboost:0,padwide:0,earnpassUntil:0},
+  simonslow:0,loadeddice:0,snakeslow:0,paddleboost:0,padwide:0,earnpassUntil:0},
   multLeft:0,xpBoostUntil:0,weaponsOwned:[true,false,false,false,false],
   airdropsClaimed:0,testerClaimed:false,
   diceStreak:0,diceWins:0,
@@ -1563,7 +1634,10 @@ const S={
   simonSeq:[],simonPlayer:[],simonRound:0,simonBest:0,simonActive:false,
   mbScore:0,mbStreak:0,mbActive:false,mbTimerInterval:null,
   boScore:0,boLives:3,boLevel:1,
-  shWeapon:0 // 0=single,1=double,2=spread,3=laser
+  shWeapon:0, // 0=single,1=double,2=spread,3=laser
+  referralBoost: 1.0,
+  referralCount: 0,
+  referralCode: null,
 };
 
 const API_URL='https://zyforix-backend.onrender.com';
@@ -1648,6 +1722,12 @@ async function loadUserFromDB(){
     if(data.wallet_address){TG_WALLET=data.wallet_address;S.walletAddress=data.wallet_address;S.walletConnected=true;setTimeout(()=>showConnectedWallet(data.wallet_address),300);}
     updateUI();updateMineUpgradeUI();updateShopUI();
     toast(`💎 Balance synced: ${S.balance.toFixed(4)} $FORGE`,'info');
+    S.referralBoost = data.referral_boost || 1.0;
+    S.referralCount = data.referral_count || 0;
+    S.referralCode = data.referral_code;
+    S.userId = data.user_id;
+    updateReferralUI();
+    updateUI(); // will refresh the mining rate display
   }catch(e){console.warn('DB sync:',e);}
 }
 
@@ -1670,6 +1750,12 @@ async function loadWebUserBalance(addr){
     updateUI();updateMineUpgradeUI();updateShopUI();
     const wb=document.getElementById('wallet-balance-display');if(wb)wb.textContent=fmt(S.balance);
     toast(`💎 Balance: ${S.balance.toFixed(4)} $FORGE`,'info');
+    S.referralBoost = data.referral_boost || 1.0;
+    S.referralCount = data.referral_count || 0;
+    S.referralCode = data.referral_code;
+    S.userId = data.user_id;
+    updateReferralUI();
+    updateUI(); // will refresh the mining rate display
   }catch(err){console.warn('loadWebUser:',err);}
 }
 
@@ -1802,7 +1888,11 @@ function updateUI(){
   const wb=document.getElementById('wallet-balance-display');if(wb)wb.textContent=fmt(S.balance);
 }
 
-function getMineMultiplier(){ let mult = 1 + S.upgrades.pickaxe*0.4 + S.upgrades.drill*0.6 + S.upgrades.laser*1.0; return Math.min(mult, 5); }
+function getMineMultiplier(){ 
+    let upgradeMult = 1 + S.upgrades.pickaxe*0.4 + S.upgrades.drill*0.6 + S.upgrades.laser*1.0;
+    upgradeMult = Math.min(upgradeMult, 5);
+    return upgradeMult * (S.referralBoost || 1.0);
+}
 
 function updateDifficulty(){
   const d=getDiff();const needed=S.level*100;
@@ -1894,6 +1984,10 @@ function switchToWalletTab(){
 }
 
 async function connectWallet(type){
+    if (isTelegramWebView() && (type === 'metamask' || type === 'coinbase')) {
+        toast('MetaMask and Coinbase do not work inside Telegram. Please open this page in an external browser or use WalletConnect.', 'err');
+        return;
+    }
   let provider=null;
   if(type==='metamask'){
     if(window.ethereum?.isMetaMask)provider=window.ethereum;
@@ -1920,31 +2014,61 @@ async function connectWallet(type){
   }catch(err){toast(`❌ ${type} failed: ${err.message.slice(0,80)}`,'err');}
 }
 
-async function connectWalletConnect(){
-  let w=0;while(!window.EthereumProvider&&w<5000){await new Promise(r=>setTimeout(r,200));w+=200;}
-  const WCP=window.EthereumProvider;
-  if(!WCP)return toast('❌ WalletConnect failed to load. Try MetaMask.','err');
-  try{
-    toast('⏳ Initialising WalletConnect...','info');
-    const p=await WCP.init({projectId:'48cab64c0ce3e427fea4ed6643c95496',chains:[80002],optionalChains:[137,1],showQrModal:false,metadata:{name:'Zyforix',description:'Play-to-Earn on Polygon',url:window.location.origin,icons:['https://avatars.githubusercontent.com/u/37784886']}});
-    p.on('display_uri',async(uri)=>{
-      const ov=document.getElementById('wc-overlay'),uriEl=document.getElementById('wc-uri'),cv=document.getElementById('wc-qr');
-      if(uriEl)uriEl.textContent=uri;if(ov)ov.style.display='flex';
-      if(cv&&window.QRCode){const ctx=cv.getContext('2d');if(ctx)ctx.clearRect(0,0,cv.width,cv.height);await QRCode.toCanvas(cv,uri,{width:240,margin:1,color:{dark:'#000',light:'#fff'}});}
-    });
-    await p.connect();
-    const ov=document.getElementById('wc-overlay');if(ov)ov.style.display='none';
-    const accs=p.accounts;if(!accs?.length)throw new Error('No accounts');
-    S.walletAddress=accs[0];localStorage.setItem('zyforix_wallet',accs[0]);S.walletConnected=true;_activeProvider=p;
-    showConnectedWallet(accs[0]);await syncWalletToDB(accs[0]);await loadWebUserBalance(accs[0]);
-    toast('✅ WalletConnect connected!','success');addTx('🔷 WalletConnect Connected','—');
-  }catch(err){
-    const ov=document.getElementById('wc-overlay');if(ov)ov.style.display='none';
-    if(err.message?.includes('rejected'))return toast('Connection cancelled','');
-    toast('❌ WalletConnect: '+(err.message||'').slice(0,80),'err');
-  }
+async function connectWalletConnect() {
+    if (typeof window.WalletConnectProvider === 'undefined' && typeof window.EthereumProvider === 'undefined') {
+        toast('Loading WalletConnect... Please wait or refresh.', 'info');
+        return;
+    }
+    try {
+        const provider = new window.EthereumProvider({
+            projectId: '48cab64c0ce3e427fea4ed6643c95496',
+            chains: [80002],
+            optionalChains: [137, 1],
+            showQrModal: false,
+            qrModalOptions: { themeMode: 'dark' },
+            methods: ['eth_sendTransaction', 'eth_sign', 'personal_sign'],
+            events: ['chainChanged', 'accountsChanged'],
+        });
+        await provider.connect();
+        const accounts = provider.accounts;
+        if (!accounts || accounts.length === 0) throw new Error('No accounts');
+        const address = accounts[0];
+        S.walletAddress = address;
+        localStorage.setItem('zyforix_wallet', address);
+        S.walletConnected = true;
+        _activeProvider = provider;
+        showConnectedWallet(address);
+        await syncWalletToDB(address);
+        await loadWebUserBalance(address);
+        toast('✅ Wallet connected!', 'success');
+        addTx('🔷 WalletConnect', '—');
+        provider.on('accountsChanged', async (accs) => {
+            if (!accs.length) {
+                S.walletConnected = false;
+                S.walletAddress = '';
+                localStorage.removeItem('zyforix_wallet');
+                const btn = document.getElementById('connect-btn');
+                if (btn) { btn.textContent = '🔗 Connect Wallet'; btn.classList.remove('connected'); }
+                document.getElementById('wallet-not-connected').style.display = 'block';
+                document.getElementById('wallet-connected-view').style.display = 'none';
+            } else {
+                S.walletAddress = accs[0];
+                localStorage.setItem('zyforix_wallet', accs[0]);
+                showConnectedWallet(accs[0]);
+                await syncWalletToDB(accs[0]);
+                await loadWebUserBalance(accs[0]);
+            }
+        });
+    } catch (err) {
+        console.error(err);
+        if (err.message.includes('rejected')) {
+            toast('Connection cancelled', 'info');
+            document.getElementById('wc-overlay').style.display = 'none';
+        } else {
+            toast('WalletConnect failed: ' + err.message.slice(0, 80), 'err');
+        }
+    }
 }
-
 // ============================================================
 // WITHDRAW
 // ============================================================
@@ -1998,7 +2122,7 @@ function toggleSession(){
       const st=document.getElementById('session-time');if(st)st.textContent=m+':'+s;
       if(S.energy<S.maxEnergy)S.energy=Math.min(S.maxEnergy,S.energy+0.1);
       if(S.autoMining&&S.autoSec>0){
-        S.autoSec--;const r=S.mineRate*getMineMultiplier()*0.3;earn(r,null,2);
+        S.autoSec--;const r = S.mineRate * getMineMultiplier() * 0.3;earn(r,null,2);
         const ab=document.getElementById('auto-bar');if(ab)ab.style.width=(S.autoSec/S.autoMax*100)+'%';
         const atl=document.getElementById('auto-time-left');if(atl)atl.textContent=Math.floor(S.autoSec/60)+'m '+(S.autoSec%60)+'s';
         if(S.autoSec<=0){S.autoMining=false;const as=document.getElementById('auto-section');if(as)as.style.display='none';toast('🤖 Auto-miner expired!');}
@@ -2029,7 +2153,7 @@ function tapRock(){
   setTimeout(()=>{rock.style.transform='scale(1)';rock.style.filter='drop-shadow(0 0 18px rgba(245,200,66,.3))';},85);
 }
 
-const MINE_UPGRADES = {pickaxe:{costs:[3.00,7.20,15.00,30.00,60.00]},drill:{costs:[6.00,13.20,27.00,54.00,120.00]},laser:{costs:[15.00,33.00,66.00,132.00,300.00]}};
+const MINE_UPGRADES = {pickaxe:{costs:[0.30,0.72,1.50,3.00,6.00]},drill:{costs:[0.60,1.32,2.70,5.40,12.00]},laser:{costs:[1.50,3.30,6.60,13.20,30.00]}};
 async function buyMineUpgrade(type){
   const lvl=S.upgrades[type];if(lvl>=5)return toast('Max level!');
   const cost=MINE_UPGRADES[type].costs[lvl];
@@ -2053,7 +2177,7 @@ function updateMineUpgradeUI(){
 // ============================================================
 async function shopBuy(item){
   const costs = {
-  autominer: 3.00, shield: 1.80, energy: 0.75, xpboost: 2.25,
+  autominer: 0.015, shield: 1.80, energy: 0.75, xpboost: 2.25,
   multiplier: 4.50, mystery: 1.20, extralife: 0.90, timewarp: 0.75,
   earnpass: 22.50, snakeslow: 4.50, paddleboost: 6.00, padwide: 5.25,
   mempeek: 12.00, mathhint: 7.50, simonslow: 6.00, loadeddice: 9.00
@@ -2110,6 +2234,15 @@ updateShopUI = function() {
 };
 // also call once on page load
 setTimeout(fixShopScroll, 500);
+
+function updateReferralUI() {
+  const refCount = S.referralCount || 0;
+  const boostPercent = Math.min(refCount, 50);
+  const boostMultiplier = 1 + boostPercent / 100;
+  document.getElementById('ref-count') && (document.getElementById('ref-count').textContent = refCount);
+  document.getElementById('boost-percent') && (document.getElementById('boost-percent').textContent = boostPercent + '%');
+  document.getElementById('ref-boost') && (document.getElementById('ref-boost').textContent = boostMultiplier.toFixed(2) + 'x');
+}
   
 function openMysteryBox(){
   const roll=Math.random();let reward=0,msg='';
@@ -2196,8 +2329,8 @@ async function airdropClaim(type){
   if(res)res.innerHTML=`<div class="drop-result">✅ ${msg}</div>`;
   toast(msg,'success');updateUI();
 }
-function copyReferral(){
-  const link=`${location.origin}${location.pathname}?ref=${S.walletAddress||'CONNECT_WALLET'}`;
+function copyReferralLink() {
+  const link = `${location.origin}${location.pathname}?ref=${S.referralCode || 'CONNECT_WALLET'}`;
   navigator.clipboard?.writeText(link).then(()=>toast('📋 Referral link copied!','success')).catch(()=>toast('Copy: '+link));
 }
 
@@ -2366,23 +2499,30 @@ function startShooter(){
     const shw=document.getElementById('sh-wave');if(shw)shw.textContent=wave;
   }
 
-  function endShooter(sc,wv){
-    clearInterval(shLoop);_activeGame=null;
-    shCtx.fillStyle='rgba(0,0,0,.8)';shCtx.fillRect(0,0,W,H);
-    shCtx.fillStyle='#f5c842';shCtx.font='bold 20px Orbitron,monospace';shCtx.textAlign='center';
-    shCtx.fillText('GAME OVER',W/2,H/2-18);
-    shCtx.fillStyle='#e2e8f0';shCtx.font='13px monospace';
-    shCtx.fillText(`Score: ${sc} | Wave: ${wv}`,W/2,H/2+12);
-    const r=(sc * 0.00003*(wv*0.5+0.5)).toFixed(4);
-    earn(parseFloat(r),'🎯 Shooter',sc/10);
-    if(wv>=3+stage){incrementStage('shooter');}
-    toast(`🎯 Game over! +${r} $FORGE`,'success');
-  }
-
+  async function endShooter(sc, wv) {
+    clearInterval(shLoop);
+    _activeGame = null;
+    shCtx.fillStyle = 'rgba(0,0,0,.8)';
+    shCtx.fillRect(0, 0, W, H);
+    shCtx.fillStyle = '#f5c842';
+    shCtx.font = 'bold 20px Orbitron,monospace';
+    shCtx.textAlign = 'center';
+    shCtx.fillText('GAME OVER', W / 2, H / 2 - 18);
+    shCtx.fillStyle = '#e2e8f0';
+    shCtx.font = '13px monospace';
+    shCtx.fillText(`Score: ${sc} | Wave: ${wv}`, W / 2, H / 2 + 12);
+    const r = (sc * 0.00003 * (wv * 0.5 + 0.5)).toFixed(4);
+    earn(parseFloat(r), '🎯 Shooter', sc / 10);
+    await submitGameScore('shooter', sc);
+    if (wv >= 3 + stage) {
+        incrementStage('shooter');
+    }
+    toast(`🎯 Game over! +${r} $FORGE`, 'success');
+}
   if(shLoop)clearInterval(shLoop);enemies=[];bullets=[];score=0;lives=3;wave=1;frame=0;
   spawnWave();shLoop=setInterval(tick,1000/60);
 }
-
+  
 // ============================================================
 // SNAKE — stage-based speed
 // ============================================================
@@ -2410,27 +2550,42 @@ async function startSnake() {
   if (ss) ss.textContent = stage;
 }
 function placeSnakeFood(){SN.food={x:Math.floor(Math.random()*SN.COLS),y:Math.floor(Math.random()*SN.ROWS)};}
-function snakeTick(){
-  const h={x:SN.snake[0].x+SN.dir.x,y:SN.snake[0].y+SN.dir.y};
-  if(h.x<0||h.y<0||h.x>=SN.COLS||h.y>=SN.ROWS||SN.snake.some(s=>s.x===h.x&&s.y===h.y)){
-    clearInterval(snakeLoop);SN.running=false;_activeGame=null;
-    const r=(SN.score*0.0003).toFixed(4);earn(parseFloat(r),'🐍 Snake',SN.score);
-    if(SN.score>=20*(getGameStage('snake')))incrementStage('snake');
-    toast(`🐍 Game over! Score:${SN.score} → +${r} $FORGE`,SN.score>0?'success':'');return;
-  }
-  SN.snake.unshift(h);
-  if(h.x===SN.food.x&&h.y===SN.food.y){SN.score+=10;placeSnakeFood();const ss=document.getElementById('snake-score');if(ss)ss.textContent=SN.score;const sl=document.getElementById('snake-len');if(sl)sl.textContent=SN.snake.length;}
-  else SN.snake.pop();
-  if(!snakeCtx)return;
-  const ctx=snakeCtx,C=SN.CELL;
-  ctx.fillStyle='#000';ctx.fillRect(0,0,SN.COLS*C,SN.ROWS*C);
-  SN.snake.forEach((s,i)=>{ctx.globalAlpha=i===0?1:.7;ctx.fillStyle=i===0?'#f5c842':'#e6a800';ctx.fillRect(s.x*C+1,s.y*C+1,C-2,C-2);});
-  ctx.globalAlpha=1;ctx.fillStyle='#00ff9d';ctx.fillRect(SN.food.x*C+2,SN.food.y*C+2,C-4,C-4);
-}
-function snakeDir(dx,dy){
-  if(!SN.running)return startSnake();
-  if(dx!==0&&SN.dir.x!==0)return;if(dy!==0&&SN.dir.y!==0)return;
-  SN.dir={x:dx,y:dy};
+async function snakeTick() {
+    const h = { x: SN.snake[0].x + SN.dir.x, y: SN.snake[0].y + SN.dir.y };
+    if (h.x < 0 || h.y < 0 || h.x >= SN.COLS || h.y >= SN.ROWS || SN.snake.some(s => s.x === h.x && s.y === h.y)) {
+        clearInterval(snakeLoop);
+        SN.running = false;
+        _activeGame = null;
+        const r = (SN.score * 0.0003).toFixed(4);
+        earn(parseFloat(r), '🐍 Snake', SN.score);
+        await submitGameScore('snake', SN.score);
+        if (SN.score >= 20 * (getGameStage('snake'))) incrementStage('snake');
+        toast(`🐍 Game over! Score:${SN.score} → +${r} $FORGE`, SN.score > 0 ? 'success' : '');
+        return;
+    }
+    SN.snake.unshift(h);
+    if (h.x === SN.food.x && h.y === SN.food.y) {
+        SN.score += 10;
+        placeSnakeFood();
+        const ss = document.getElementById('snake-score');
+        if (ss) ss.textContent = SN.score;
+        const sl = document.getElementById('snake-len');
+        if (sl) sl.textContent = SN.snake.length;
+    } else {
+        SN.snake.pop();
+    }
+    if (!snakeCtx) return;
+    const ctx = snakeCtx, C = SN.CELL;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, SN.COLS * C, SN.ROWS * C);
+    SN.snake.forEach((s, i) => {
+        ctx.globalAlpha = i === 0 ? 1 : 0.7;
+        ctx.fillStyle = i === 0 ? '#f5c842' : '#e6a800';
+        ctx.fillRect(s.x * C + 1, s.y * C + 1, C - 2, C - 2);
+    });
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#00ff9d';
+    ctx.fillRect(SN.food.x * C + 2, SN.food.y * C + 2, C - 4, C - 4);
 }
 
 // ============================================================
@@ -2450,21 +2605,44 @@ function startTetris(){
   const speed=()=>Math.max(80,baseSpeed-level*40);
   function newPiece(){const si=Math.floor(Math.random()*T_SHAPES.length);piece={shape:JSON.parse(JSON.stringify(T_SHAPES[si])),color:T_COLORS[si],x:Math.floor((W-T_SHAPES[si][0].length)/2),y:0};}
   function fits(s,px,py){return s.every((row,r)=>row.every((v,c)=>!v||(py+r>=0&&py+r<H&&px+c>=0&&px+c<W&&!board[py+r][px+c])));}
-  function lock(){
-    piece.shape.forEach((row,r)=>row.forEach((v,c)=>{if(v)board[piece.y+r][piece.x+c]=piece.color;}));
-    let cl=0;for(let r=H-1;r>=0;){if(board[r].every(v=>v)){board.splice(r,1);board.unshift(Array(W).fill(0));cl++;}else r--;}
-    if(cl){lines+=cl;score+=cl*100*level;if(lines%10===0){level++;clearInterval(tetLoop);tetLoop=setInterval(tick,speed());}}
-    const ts=document.getElementById('tet-score');if(ts)ts.textContent=score;
-    const tl=document.getElementById('tet-level');if(tl)tl.textContent=level;
-    const tli=document.getElementById('tet-lines');if(tli)tli.textContent=lines;
-    newPiece();
-    if(!fits(piece.shape,piece.x,piece.y)){
-      clearInterval(tetLoop);_activeGame=null;
-      const r=(score*0.00006).toFixed(4);earn(parseFloat(r),'🟦 Tetris',score/10);
-      if(lines>=10*stage)incrementStage('tetris');
-      toast(`🟦 Game over! +${r} $FORGE`,'success');
+  function lock() {
+    piece.shape.forEach((row, r) => row.forEach((v, c) => { if (v) board[piece.y + r][piece.x + c] = piece.color; }));
+    let cl = 0;
+    for (let r = H - 1; r >= 0;) {
+        if (board[r].every(v => v)) {
+            board.splice(r, 1);
+            board.unshift(Array(W).fill(0));
+            cl++;
+        } else {
+            r--;
+        }
     }
-  }
+    if (cl) {
+        lines += cl;
+        score += cl * 100 * level;
+        if (lines % 10 === 0) {
+            level++;
+            clearInterval(tetLoop);
+            tetLoop = setInterval(tick, speed());
+        }
+    }
+    const ts = document.getElementById('tet-score');
+    if (ts) ts.textContent = score;
+    const tl = document.getElementById('tet-level');
+    if (tl) tl.textContent = level;
+    const tli = document.getElementById('tet-lines');
+    if (tli) tli.textContent = lines;
+    newPiece();
+    if (!fits(piece.shape, piece.x, piece.y)) {
+        clearInterval(tetLoop);
+        _activeGame = null;
+        const r = (score * 0.00006).toFixed(4);
+        earn(parseFloat(r), '🟦 Tetris', score / 10);
+        submitGameScore('tetris', score);   // no await
+        if (lines >= 10 * stage) incrementStage('tetris');
+        toast(`🟦 Game over! +${r} $FORGE`, 'success');
+    }
+}
   function draw(){
     tetCtx.fillStyle='#000';tetCtx.fillRect(0,0,W*CS,H*CS);
     board.forEach((row,r)=>row.forEach((v,c)=>{if(v){tetCtx.fillStyle=v;tetCtx.fillRect(c*CS,r*CS,CS-1,CS-1);}}));
@@ -2563,6 +2741,7 @@ async function startPong() {
       const won = ps >= 7;
       const r = (won ? 0.0075 : 0.0018).toFixed(4);
       earn(parseFloat(r), '🏓 Pong', won ? 40 : 10);
+      submitGameScore('pong', ps);
       if (won) incrementStage('pong');
       toast(`🏓 ${won ? 'You Win!' : 'CPU Wins...'} → +${r} $FORGE`, won ? 'success' : '');
     }
@@ -2651,6 +2830,7 @@ async function startBreakout() {
         _activeGame = null;
         const r = (score * 0.00009).toFixed(4);
         earn(parseFloat(r), '🧱 Breakout', score / 5);
+        submitGameScore('breakout', score);
         toast(`🧱 Game over! +${r} $FORGE`, 'success');
         return;
       }
@@ -2719,6 +2899,7 @@ async function startBreakout() {
   if (boLoop) clearInterval(boLoop);
   boLoop = setInterval(tick, 1000 / 60);
 }
+
 // ============================================================
 // MINESWEEPER — stage-based mine count
 // ============================================================
@@ -2757,7 +2938,9 @@ function msClick(r,c){
   if(msFirst){msFirst=false;placeMines(r,c);msTimer=setInterval(()=>{msSec++;const mt=document.getElementById('ms-time');if(mt)mt.textContent=msSec+'s';},1000);}
   if(msBoard[r][c].mine){clearInterval(msTimer);msBoard.forEach(row=>row.forEach(cell=>{if(cell.mine)cell.revealed=true;}));renderMs();toast('💥 BOOM! Mine hit!','err');return;}
   msReveal(r,c);renderMs();
-  if(msRevealed>=msRows*msCols-msMines){clearInterval(msTimer);const rw = (Math.max(1,100/msSec)*0.0003).toFixed(4);;earn(parseFloat(rw),'💣 Minesweeper',50);incrementStage('minesweeper');toast(`🎉 Board cleared in ${msSec}s! +${rw} $FORGE`,'success');}
+  if(msRevealed>=msRows*msCols-msMines){clearInterval(msTimer);const rw = (Math.max(1,100/msSec)*0.0003).toFixed(4);;earn(parseFloat(rw),'💣 Minesweeper',50);
+  submitGameScore('minesweeper', msRevealed);                                      
+  incrementStage('minesweeper');toast(`🎉 Board cleared in ${msSec}s! +${rw} $FORGE`,'success');}
 }
 function msReveal(r,c){if(r<0||r>=msRows||c<0||c>=msCols||msBoard[r][c].revealed||msBoard[r][c].flagged||msBoard[r][c].mine)return;msBoard[r][c].revealed=true;msRevealed++;if(msBoard[r][c].adj===0)for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)msReveal(r+dr,c+dc);}
 function msFlag(r,c){if(msBoard[r][c].revealed)return;msBoard[r][c].flagged=!msBoard[r][c].flagged;msFlags+=msBoard[r][c].flagged?1:-1;const mf=document.getElementById('ms-flags');if(mf)mf.textContent=msFlags;renderMs();}
@@ -2815,6 +2998,7 @@ function flipCard(card,numPairs){
         clearInterval(S.memTimer);
         const bonus=(Math.max(0,200-S.memSec)*0.00003+0.003).toFixed(4);
         earn(parseFloat(bonus),'🃏 Memory Bonus',30);
+        submitGameScore('memory', S.memPairs);
         S.memStage++;saveLocalState();
         toast(`🎉 All ${numPairs} pairs! Stage ${S.memStage} unlocked → +${bonus} $FORGE`,'success');
         setTimeout(()=>initMemory(),2000);
@@ -2860,6 +3044,7 @@ function reactClick(){
   if(rs)rs.textContent=diff<200?'⚡ Lightning!':(diff<350?'👍 Good':'🐢 Slow');
 const earned = diff<150?0.002:diff<250?0.0015:diff<350?0.0009:0.0003;
   earn(earned,'⚡ Reaction '+diff+'ms',15);
+  submitGameScore('reaction', diff);
   if(diff<200&&S.reactTimes.length>=5)incrementStage('reaction');
   toast(`⚡ ${diff}ms → +${fmt(earned)} $FORGE`,'success');
   const badge=document.createElement('div');badge.className='time-badge'+(diff===S.reactBest&&S.reactTimes.length>1?' best':'');badge.textContent=diff+'ms';
@@ -2872,21 +3057,160 @@ const earned = diff<150?0.002:diff<250?0.0015:diff<350?0.0009:0.0003;
 // Timer only runs when scramble tab is active
 // ============================================================
 const SC_WORDS=[
-  {w:'WALLET',h:'Where you store crypto keys'},{w:'BLOCKCHAIN',h:'Decentralised ledger tech'},
-  {w:'MINING',h:'How new coins are created'},{w:'TOKEN',h:'Digital asset on a chain'},
-  {w:'DEFI',h:'Decentralised finance'},{w:'POLYGON',h:'Layer-2 Ethereum network'},
-  {w:'STAKING',h:'Lock tokens to earn rewards'},{w:'YIELD',h:'Return on DeFi investment'},
-  {w:'HASHRATE',h:'Mining computation power'},{w:'NONCE',h:'Number used once in mining'},
-  {w:'AIRDROP',h:'Free token distribution'},{w:'LIQUIDITY',h:'Asset pool for trading'},
-  {w:'CONSENSUS',h:'Agreement in blockchain'},{w:'VALIDATOR',h:'Confirms transactions'},
-  {w:'MEMPOOL',h:'Pending transactions area'},{w:'GENESIS',h:'The very first block'},
-  {w:'ORACLE',h:'Real-world data on-chain'},{w:'SLIPPAGE',h:'Price change during swap'},
-  {w:'FORGE',h:'Our native token'},{w:'TESTNET',h:'Test version of blockchain'},
-  {w:'MAINNET',h:'Live production blockchain'},{w:'LEDGER',h:'Transaction record book'},
-  {w:'BRIDGE',h:'Move assets cross-chain'},{w:'VAULT',h:'Secure token storage'},
-  {w:'PROTOCOL',h:'Rules governing network'},{w:'ROLLUP',h:'L2 scaling solution'},
-  {w:'SANDWICH',h:'MEV attack type'},{w:'FLASHLOAN',h:'Uncollateralised DeFi loan'},
-  {w:'SMART',h:'Self-executing contract'},{w:'MULTISIG',h:'Multi-signature wallet'},
+  // Core blockchain
+  {w:'WALLET',h:'Where you store crypto keys'},
+  {w:'BLOCKCHAIN',h:'Decentralised ledger tech'},
+  {w:'MINING',h:'How new coins are created'},
+  {w:'TOKEN',h:'Digital asset on a chain'},
+  {w:'DEFI',h:'Decentralised finance'},
+  {w:'POLYGON',h:'Layer-2 Ethereum network'},
+  {w:'STAKING',h:'Lock tokens to earn rewards'},
+  {w:'YIELD',h:'Return on DeFi investment'},
+  {w:'HASHRATE',h:'Mining computation power'},
+  {w:'NONCE',h:'Number used once in mining'},
+  {w:'AIRDROP',h:'Free token distribution'},
+  {w:'LIQUIDITY',h:'Asset pool for trading'},
+  {w:'CONSENSUS',h:'Agreement in blockchain'},
+  {w:'VALIDATOR',h:'Confirms transactions'},
+  {w:'MEMPOOL',h:'Pending transactions area'},
+  {w:'GENESIS',h:'The very first block'},
+  {w:'ORACLE',h:'Real-world data on-chain'},
+  {w:'SLIPPAGE',h:'Price change during swap'},
+  {w:'FORGE',h:'Our native token'},
+  {w:'TESTNET',h:'Test version of blockchain'},
+  {w:'MAINNET',h:'Live production blockchain'},
+  {w:'LEDGER',h:'Transaction record book'},
+  {w:'BRIDGE',h:'Move assets cross-chain'},
+  {w:'VAULT',h:'Secure token storage'},
+  {w:'PROTOCOL',h:'Rules governing network'},
+  {w:'ROLLUP',h:'L2 scaling solution'},
+  {w:'SANDWICH',h:'MEV attack type'},
+  {w:'FLASHLOAN',h:'Uncollateralised DeFi loan'},
+  {w:'SMART',h:'Self-executing contract'},
+  {w:'MULTISIG',h:'Multi-signature wallet'},
+  // NFTs & collectibles
+  {w:'MINTING',h:'Creating a new NFT'},
+  {w:'ROYALTY',h:'Creator fee on resales'},
+  {w:'METADATA',h:'Data describing an NFT'},
+  {w:'IPFS',h:'Decentralised file storage'},
+  {w:'RARITY',h:'How scarce an NFT is'},
+  {w:'FLOOR',h:'Lowest NFT price in collection'},
+  {w:'BURNER',h:'Address that destroys tokens'},
+  {w:'REVEAL',h:'Unveiling NFT artwork post-mint'},
+  {w:'ALLOWLIST',h:'Pre-approved mint addresses'},
+  {w:'PROVENANCE',h:'Verified origin of an asset'},
+  // DeFi mechanics
+  {w:'SWAP',h:'Exchange one token for another'},
+  {w:'POOL',h:'Shared liquidity reserve'},
+  {w:'FARM',h:'Earn yield by providing LP'},
+  {w:'HARVEST',h:'Claim accumulated rewards'},
+  {w:'IMPERMANENT',h:'Temporary LP value loss'},
+  {w:'REBASE',h:'Elastic supply adjustment'},
+  {w:'COLLATERAL',h:'Asset backing a loan'},
+  {w:'LEVERAGE',h:'Borrowed capital for bigger position'},
+  {w:'LIQUIDATION',h:'Forced close of underfunded position'},
+  {w:'SPREAD',h:'Gap between buy and sell price'},
+  {w:'ARBITRAGE',h:'Profit from price differences'},
+  {w:'FRONTRUN',h:'Exploit pending transactions'},
+  {w:'ROUTING',h:'Best path for a trade'},
+  {w:'CURVE',h:'Stablecoin AMM protocol'},
+  {w:'UNISWAP',h:'Pioneering DEX protocol'},
+  {w:'AAVE',h:'Lending and borrowing protocol'},
+  {w:'COMPOUND',h:'Interest-bearing lending protocol'},
+  {w:'BALANCER',h:'Multi-asset AMM protocol'},
+  // Wallets & keys
+  {w:'MNEMONIC',h:'Seed phrase for wallet recovery'},
+  {w:'SEEDPHRASE',h:'12 or 24-word wallet backup'},
+  {w:'PRIVATEKEY',h:'Secret key controlling funds'},
+  {w:'PUBLICKEY',h:'Shareable wallet address key'},
+  {w:'SIGNATURE',h:'Cryptographic proof of approval'},
+  {w:'HARDWARE',h:'Physical cold-storage device'},
+  {w:'CUSTODIAL',h:'Exchange holds your keys'},
+  {w:'NONCUSTODIAL',h:'You control your own keys'},
+  {w:'COLDWALLET',h:'Offline key storage'},
+  {w:'HOTWALLET',h:'Internet-connected wallet'},
+  // Layer 1 & 2
+  {w:'ETHEREUM',h:'Smart contract platform'},
+  {w:'BITCOIN',h:'Original cryptocurrency'},
+  {w:'SOLANA',h:'High-speed L1 blockchain'},
+  {w:'AVALANCHE',h:'Fast finality L1 chain'},
+  {w:'ARBITRUM',h:'Optimistic rollup on Ethereum'},
+  {w:'OPTIMISM',h:'Another Ethereum L2 rollup'},
+  {w:'ZKSYNC',h:'ZK rollup scaling Ethereum'},
+  {w:'SHARDING',h:'Splitting chain for scalability'},
+  {w:'FINALITY',h:'Transaction permanently confirmed'},
+  {w:'THROUGHPUT',h:'Transactions per second capacity'},
+  {w:'LATENCY',h:'Transaction confirmation delay'},
+  {w:'FORK',h:'Split in blockchain history'},
+  {w:'HARDFORK',h:'Non-backward-compatible upgrade'},
+  {w:'SOFTFORK',h:'Backward-compatible upgrade'},
+  // Consensus & security
+  {w:'PROOF',h:'Verification mechanism type'},
+  {w:'STAKE',h:'Collateral in PoS system'},
+  {w:'EPOCH',h:'Set period in PoS validation'},
+  {w:'SLASHING',h:'Penalty for bad validators'},
+  {w:'QUORUM',h:'Minimum nodes for agreement'},
+  {w:'BYZANTINE',h:'Fault-tolerant consensus problem'},
+  {w:'MERKLE',h:'Tree structure for hashing'},
+  {w:'HASH',h:'Fixed-length data fingerprint'},
+  {w:'CHECKSUM',h:'Error-detection value'},
+  {w:'ENCRYPTION',h:'Securing data with keys'},
+  {w:'ZEROKNOWLEDGE',h:'Proof without revealing data'},
+  {w:'SYBIL',h:'Fake identity attack type'},
+  // Governance & DAOs
+  {w:'DAO',h:'Decentralised autonomous org'},
+  {w:'GOVERNANCE',h:'Token-based voting system'},
+  {w:'PROPOSAL',h:'On-chain vote submission'},
+  {w:'QUORUM',h:'Votes needed to pass proposal'},
+  {w:'DELEGATE',h:'Assign voting power to another'},
+  {w:'SNAPSHOT',h:'Off-chain voting platform'},
+  {w:'TREASURY',h:'DAO-controlled funds pool'},
+  {w:'MULTISIG',h:'Shared control wallet'},
+  {w:'TIMELOCK',h:'Delay before executing changes'},
+  // Tokens & economics
+  {w:'SUPPLY',h:'Total tokens in existence'},
+  {w:'INFLATION',h:'Increasing token supply'},
+  {w:'DEFLATION',h:'Decreasing token supply'},
+  {w:'BURNING',h:'Permanently removing tokens'},
+  {w:'VESTING',h:'Scheduled token unlocking'},
+  {w:'EMISSION',h:'Rate new tokens are released'},
+  {w:'TOKENOMICS',h:'Economic design of a token'},
+  {w:'CIRCULATING',h:'Tokens currently in market'},
+  {w:'MAXSUPPLY',h:'Hard cap on total tokens'},
+  {w:'MARKETCAP',h:'Price times circulating supply'},
+  // Market & trading
+  {w:'CANDLE',h:'Price chart single bar'},
+  {w:'VOLUME',h:'Tokens traded in a period'},
+  {w:'ORDERBOOK',h:'List of open buy/sell orders'},
+  {w:'SUPPORT',h:'Price level buyers defend'},
+  {w:'RESISTANCE',h:'Price level sellers dominate'},
+  {w:'BREAKOUT',h:'Price leaving a range'},
+  {w:'DUMPENING',h:'Sustained selling pressure'},
+  {w:'PUMPING',h:'Rapid price increase'},
+  {w:'FOMO',h:'Fear of missing out'},
+  {w:'FUD',h:'Fear uncertainty and doubt'},
+  {w:'BULLISH',h:'Expecting price to rise'},
+  {w:'BEARISH',h:'Expecting price to fall'},
+  {w:'SIDEWAYS',h:'Price moving without direction'},
+  {w:'CAPITULATE',h:'Panic-selling at the bottom'},
+  {w:'REKT',h:'Suffered heavy financial loss'},
+  {w:'DIAMOND',h:'Holding through volatility'},
+  {w:'PAPER',h:'Selling quickly under pressure'},
+  {w:'WHALE',h:'Holder with huge bag'},
+  {w:'SHRIMP',h:'Small retail crypto holder'},
+  {w:'ALPHA',h:'Exclusive early information'},
+  {w:'DEGEN',h:'High-risk DeFi participant'},
+  // Misc Web3
+  {w:'GAS',h:'Fee for Ethereum transactions'},
+  {w:'GWEI',h:'Smallest unit of ETH gas'},
+  {w:'CALLDATA',h:'Data sent to smart contract'},
+  {w:'ABI',h:'Contract interaction interface'},
+  {w:'BYTECODE',h:'Compiled smart contract code'},
+  {w:'PROXY',h:'Upgradeable contract pattern'},
+  {w:'ESCROW',h:'Neutral third-party holding'},
+  {w:'ATOMIC',h:'All-or-nothing transaction'},
+  {w:'PERMIT',h:'Gasless token approval'},
+  {w:'REVOKE',h:'Cancel token spending approval'},
 ];
 function scrambleStr(w){let s=w.split('').sort(()=>Math.random()-.5).join('');let tries=0;while(s===w&&tries<20){s=w.split('').sort(()=>Math.random()-.5).join('');tries++;}return s;}
 function loadScramble(){
@@ -2935,6 +3259,7 @@ function checkScramble(){
     clearInterval(S.scTimerInterval);S.scSolved++;S.scStreak++;
 const earned = 0.0015 * (1 + Math.floor(S.scStreak / 3) * 0.5);
     earn(earned,'🔤 Scramble',10);
+    submitGameScore('scramble', S.scSolved);
     const ss=document.getElementById('sc-solved');if(ss)ss.textContent=S.scSolved;
     const ssk=document.getElementById('sc-streak');if(ssk)ssk.textContent='🔥 '+S.scStreak;
     if(S.scStreak>=5)incrementStage('scramble');
@@ -2973,7 +3298,9 @@ function rollDice(guessHigh){
     const won=(guessHigh&&sum>7)||(!guessHigh&&sum<=7);
     if(won){S.diceWins++;S.diceStreak++;
     const earned = 0.001 * (1 + Math.floor(S.diceStreak / 3) * 0.5);
-    earn(earned,'🎲 Dice Win',10);toast(`🎉 Win! Sum=${sum} → +${fmt(earned)} $FORGE (streak ${S.diceStreak})`,'success');}
+    earn(earned,'🎲 Dice Win',10);
+    submitGameScore('dice', S.diceWins);
+    toast(`🎉 Win! Sum=${sum} → +${fmt(earned)} $FORGE (streak ${S.diceStreak})`,'success');}
     else{const prev=S.diceStreak;S.diceStreak=0;if(prev>1&&S.shop.shield>0)triggerStreakModal('dice',prev);toast(`😞 Lose! Sum=${sum}`,'err');}
     const dw=document.getElementById('dice-wins');if(dw)dw.textContent=S.diceWins;
     const ds=document.getElementById('dice-streak');if(ds)ds.textContent=S.diceStreak;
@@ -3005,7 +3332,7 @@ function makeGuess(){
   if(g===S.ngTarget){
     if(hint){hint.textContent='🎉 Correct! '+S.ngTarget;hint.className='diff-badge diff-easy';}
     S.ngWins++;const nw=document.getElementById('ng-wins');if(nw)nw.textContent=S.ngWins;
-    const earned=(S.ngAttempts*0.0006 + 0.0015).toFixed(4);earn(parseFloat(earned),'🔢 Guess Win',20);
+    const earned=(S.ngAttempts*0.0006 + 0.0015).toFixed(4);earn(parseFloat(earned),'🔢 Guess Win',20);submitGameScore('numguess', S.ngWins);
     toast(`✅ Got it! +${earned} $FORGE`,'success');setTimeout(resetGuess,1800);
   }else if(S.ngAttempts<=0){
     if(hint){hint.textContent='Answer was: '+S.ngTarget;hint.className='diff-badge diff-hard';}
@@ -3054,7 +3381,7 @@ function simonPress(color){
   if(S.simonPlayer[idx]!==S.simonSeq[idx]){
     S.simonActive=false;const rs=document.getElementById('simon-status');if(rs)rs.textContent='WRONG! Game Over';
     if(S.simonRound>S.simonBest){S.simonBest=S.simonRound;const sb=document.getElementById('simon-best');if(sb)sb.textContent=S.simonBest;}
-    const earned=(S.simonRound*0.001).toFixed(4);earn(parseFloat(earned),'🔵 Simon Says',S.simonRound*5);
+    const earned=(S.simonRound*0.001).toFixed(4);earn(parseFloat(earned),'🔵 Simon Says',S.simonRound*5);submitGameScore('simon', S.simonRound);
     toast(`🔵 Wrong! Round ${S.simonRound} → +${earned} $FORGE`,'err');
     return;
   }
@@ -3087,7 +3414,7 @@ function startMathBlitz(){
     const tf=document.getElementById('mb-timer-fill');if(tf)tf.style.width=pct+'%';
     if(timeLeft<=0){
       clearInterval(S.mbTimerInterval);S.mbActive=false;
-      const earned=(S.mbScore*0.0015).toFixed(4);earn(parseFloat(earned),'➕ Math Blitz',S.mbScore*3);
+      const earned=(S.mbScore*0.0015).toFixed(4);earn(parseFloat(earned),'➕ Math Blitz',S.mbScore*3);submitGameScore('mathblitz', S.mbScore);
       if(S.mbScore>=10+stage*3)incrementStage('mathblitz');
       const q=document.getElementById('mb-question');if(q)q.textContent='Time\'s Up!';
       const opts=document.getElementById('mb-options');if(opts)opts.innerHTML=`<div style="font-family:var(--font-head);color:var(--gold);font-size:1.2rem;grid-column:1/-1;text-align:center;">Score: ${S.mbScore} → +${earned} $FORGE</div>`;
@@ -3143,7 +3470,22 @@ function nextMathQuestion(stage){
     optDiv.appendChild(btn);
   });
 }
-
+async function submitGameScore(game, score) {
+  if (!S.userId && !S.walletAddress) return;
+  try {
+    const body = {
+      game: game,
+      score: Math.floor(score),
+      user_id: S.userId,
+      wallet_address: S.walletAddress
+    };
+    await fetch(`${API_URL}/api/game-score`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+  } catch(e) { console.warn('Score submit failed', e); }
+}
 // ============================================================
 // PREMIUM
 // ============================================================
@@ -3182,7 +3524,58 @@ async function buildLeaderboard(){
     });
   }catch(err){tbody.innerHTML='<tr><td colspan="5" style="text-align:center">⚠️ Could not load leaderboard</td></tr>';}
 }
+async function loadGameLeaderboard() {
+  const game = document.getElementById('lb-game-select').value;
+  if (!game) return;
+  const container = document.getElementById('game-lb-container');
+  container.innerHTML = '<div style="padding:20px; text-align:center;">Loading...</div>';
+  try {
+    const res = await fetch(`${API_URL}/api/game-leaderboard?game=${encodeURIComponent(game)}`);
+    if (!res.ok) throw new Error('Failed');
+    const data = await res.json();
+    if (!data.length) {
+      container.innerHTML = '<div style="padding:20px; text-align:center;">No scores yet for this week.</div>';
+      return;
+    }
+    let html = `<table class="lb-table"><thead><tr><th>#</th><th>Player</th><th>Score</th></tr></thead><tbody>`;
+    data.forEach((p, idx) => {
+      const medal = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : `#${idx+1}`));
+      html += `<tr><td class="lb-rank">${medal}</td><td><div class="lb-name"><div class="lb-avatar">${(p.username||'U').charAt(0).toUpperCase()}</div>${p.username||'User_'+p.user_id}</div></td><td class="lb-score">${p.score.toLocaleString()}</td></tr>`;
+    });
+    html += `</tbody></table>`;
+    container.innerHTML = html;
 
+    // Show user's own rank if they have a score
+    if (S && S.userId) {
+      const myScore = await getUserGameScore(game);
+      if (myScore && myScore > 0) {
+        const rank = data.findIndex(p => p.user_id == S.userId) + 1;
+        const rankText = rank ? `#${rank}` : 'not ranked';
+        document.getElementById('my-game-rank').style.display = 'block';
+        document.getElementById('my-game-rank').innerHTML = `🏆 Your best this week: ${myScore} points (${rankText})`;
+      } else {
+        document.getElementById('my-game-rank').style.display = 'none';
+      }
+    }
+  } catch (err) {
+    container.innerHTML = '<div style="padding:20px; text-align:center; color:var(--red);">Failed to load leaderboard</div>';
+    console.error(err);
+  }
+}
+
+async function getUserGameScore(game) {
+  // We need an endpoint to get the current user's weekly best score for a game.
+  // Add a simple GET /api/user-game-score?game=xxx
+  try {
+    const res = await fetch(`${API_URL}/api/user-game-score?game=${game}&user_id=${S.userId}`);
+    if (!res.ok) return 0;
+    const data = await res.json();
+    return data.score || 0;
+  } catch { return 0; }
+}
+
+// Also call loadGameLeaderboard when switching to that tab
+// In switchTab, add case 'gameleaderboard': loadGameLeaderboard(); break;
 // ============================================================
 // FIX 7: TAB SWITCHING — properly stops all games & timers
 // Scramble timer only runs when scramble tab is active
@@ -3220,6 +3613,7 @@ function switchTab(tab,btn){
       const boctx=document.getElementById('breakout-canvas');
       if(boctx){const c=boctx.getContext('2d');c.fillStyle='#000';c.fillRect(0,0,boctx.width,boctx.height);c.fillStyle='#f5c842';c.font='16px Orbitron,monospace';c.textAlign='center';c.fillText('Press ▶ Start',boctx.width/2,boctx.height/2);}
       break;
+    case 'gameleaderboard': loadGameLeaderboard(); break;
   }
   updateShopUI();updateUI();
   if(btn)btn.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});
@@ -3281,25 +3675,32 @@ document.querySelectorAll('canvas').forEach(cv=>{
 // ============================================================
 // INIT
 // ============================================================
-function init(){
+function init() {
   loadLocalState();
   buildLeaderboard();
   initMinesweeper();
   loadScramble();
   resetGuess();
   updateUI();updateMineUpgradeUI();updateShopUI();
-  // Background energy regen
   setInterval(()=>{if(!S.sessionActive&&S.energy<S.maxEnergy){S.energy=Math.min(S.maxEnergy,S.energy+0.02);updateUI();}},1000);
-  // Live stats — fetch immediately and every 30s
   loadStats();
   setInterval(loadStats,30000);
-  // Show placeholder while loading
   const statPlaceholders={'stat-players':'...','stat-earned':'...','stat-withdrawn':'...','stat-game-modes':'14'};
   Object.entries(statPlaceholders).forEach(([id,v])=>{const e=document.getElementById(id);if(e&&e.innerText==='—')e.innerText=v;});
-  // Weapon UI init
   if(!S.weaponsOwned)S.weaponsOwned=[true,false,false,false,false];
   updateWeaponUI();
 }
+
+// Hide MetaMask/Coinbase inside Telegram WebView
+if (isTelegramWebView()) {
+  const mm = document.getElementById('wallet-metamask');
+  const cb = document.getElementById('wallet-coinbase');
+  if (mm) mm.style.display = 'none';
+  if (cb) cb.style.display = 'none';
+  // Warning div already exists in HTML, so no need to create it again
+}
+
+// Start the app
 init();
 </script>
 </body>
