@@ -67,34 +67,31 @@ ENERGY_REGEN_RATE = 0.1
 BASE_MINE_RATE = 0.00003  # was 0.0001
 
 UPGRADE_COSTS = {
-    "pickaxe": [0.05, 0.12, 0.25, 0.5, 1.0],
-    "drill":   [0.10, 0.22, 0.45, 0.9, 2.0],
-    "laser":   [0.25, 0.55, 1.1,  2.2, 5.0],
+    "pickaxe": [0.30, 0.72, 1.50, 3.00, 6.00],
+    "drill":   [0.60, 1.32, 2.70, 5.40, 12.00],
+    "laser":   [1.50, 3.30, 6.60, 13.20, 30.00],
 }
 
 SHOP_ITEMS = {
-    "autominer":  3.00,   # was 0.05
-    "shield":     1.80,   # was 0.03
-    "energy":     0.75,   # was 0.01
-    "xpboost":    2.25,   # was 0.04
-    "multiplier": 4.50,   # was 0.08
-    "mystery":    1.20,   # was 0.02
+    "autominer":  0.015,
+    "shield":     1.80,
+    "energy":     0.75,
+    "xpboost":    2.25,
+    "multiplier": 4.50,
+    "mystery":    1.20,
 }
 
-# ──────────────────────────────────────────────────────────────
-# NEW SHOP ITEMS
-# ──────────────────────────────────────────────────────────────
 NEW_SHOP_ITEMS = {
-    "extralife":   0.90,   # was 0.06
-    "timewarp":    0.75,   # was 0.05
-    "earnpass":    22.50,  # was 1.00
-    "snakeslow":   4.50,   # was 0.30
-    "paddleboost": 6.00,   # was 0.40
-    "padwide":     5.25,   # was 0.35
-    "mempeek":     12.00,  # was 0.80
-    "mathhint":    7.50,   # was 0.50
-    "simonslow":   6.00,   # was 0.40
-    "loadeddice":  9.00,   # was 0.60
+    "extralife":   0.90,
+    "timewarp":    0.75,
+    "earnpass":    22.50,
+    "snakeslow":   4.50,
+    "paddleboost": 6.00,
+    "padwide":     5.25,
+    "mempeek":     12.00,
+    "mathhint":    7.50,
+    "simonslow":   6.00,
+    "loadeddice":  9.00,
 }
 ALL_SHOP_ITEMS = {**SHOP_ITEMS, **NEW_SHOP_ITEMS}
 
@@ -161,6 +158,9 @@ PREMIUM_ITEMS = {
 
 AIRDROP_COSTS = {"spin": 0.01, "wave": 0.005, "champion": 0, "tester": 0}
 
+# Weekly game rewards: 1st=5, 2nd=3, 3rd=1 $FORGE
+WEEKLY_GAME_REWARDS = {1: 5.0, 2: 3.0, 3: 1.0}
+
 # ======================== LOGGING =========================
 logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
@@ -175,6 +175,13 @@ def get_db_connection():
     if "sslmode" not in url:
         url += "?sslmode=require"
     return psycopg2.connect(url, cursor_factory=RealDictCursor)
+
+
+def get_current_week_start():
+    """Return the Monday of the current UTC week as a date."""
+    today = datetime.utcnow().date()
+    start = today - timedelta(days=today.weekday())  # Monday
+    return start
 
 
 def init_db():
@@ -201,7 +208,6 @@ def init_db():
                     created_at TIMESTAMP DEFAULT NOW()
                 )
             """)
-            # Add weapons_owned column if it doesn't exist (for existing DBs)
             cur.execute("""
                 ALTER TABLE users ADD COLUMN IF NOT EXISTS weapons_owned INTEGER DEFAULT 1
             """)
@@ -232,7 +238,6 @@ def init_db():
                     loadeddice INTEGER DEFAULT 0
                 )
             """)
-            # Add new columns to user_shop if they don't exist (for existing DBs)
             new_shop_cols = [
                 ("extralife",   "INTEGER DEFAULT 0"),
                 ("timewarp",    "INTEGER DEFAULT 0"),
@@ -280,6 +285,24 @@ def init_db():
                     amount NUMERIC,
                     tx_hash TEXT,
                     claimed_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+            # ── Weekly game leaderboard tables ──────────────────────
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS game_weekly (
+                    user_id BIGINT,
+                    game TEXT,
+                    week_start DATE,
+                    high_score INTEGER DEFAULT 0,
+                    PRIMARY KEY (user_id, game, week_start)
+                )
+            """)
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS game_weekly_rewards_paid (
+                    week_start DATE,
+                    game TEXT,
+                    paid_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+                    PRIMARY KEY (week_start, game)
                 )
             """)
             conn.commit()
@@ -452,7 +475,10 @@ def end_mining_session(user_id):
 
 def get_mining_multiplier(user_id):
     ups = get_upgrades(user_id)
-    return 1 + ups["pickaxe"] * 0.5 + ups["drill"] * 1.2 + ups["laser"] * 2.5
+    mult = 1 + ups["pickaxe"] * 0.4 + ups["drill"] * 0.6 + ups["laser"] * 1.0
+    mult = min(mult, 5)   # cap at 5×
+    # Referral boost is applied separately in tap_cmd
+    return mult
 
 
 def apply_referral(new_user_id, ref_code):
@@ -468,6 +494,77 @@ def apply_referral(new_user_id, ref_code):
                 conn.commit()
                 return ref["user_id"]
     return None
+
+
+def get_referral_boost(user_id):
+    """Return (ref_count, referral_boost) for a given user_id."""
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT COUNT(*) FROM users WHERE referred_by = %s", (user_id,))
+            ref_count = cur.fetchone()["count"]
+    referral_boost = 1 + min(ref_count * 0.01, 0.5)  # 1% per referral, max +50%
+    return int(ref_count), round(referral_boost, 4)
+
+
+# ======================== WEEKLY GAME REWARDS =========================
+def distribute_weekly_game_rewards(conn, cur, prev_week_start):
+    """
+    Distribute rewards for the top 3 players per game for prev_week_start.
+    Marks each game as paid in game_weekly_rewards_paid.
+    """
+    # Get all distinct games played that week
+    cur.execute(
+        "SELECT DISTINCT game FROM game_weekly WHERE week_start = %s",
+        (prev_week_start,)
+    )
+    games = [row["game"] for row in cur.fetchall()]
+
+    for game in games:
+        # Check if already paid for this week+game combo
+        cur.execute(
+            "SELECT 1 FROM game_weekly_rewards_paid WHERE week_start = %s AND game = %s",
+            (prev_week_start, game)
+        )
+        if cur.fetchone():
+            continue  # Already paid
+
+        # Get top 3 for this game/week
+        cur.execute(
+            """SELECT u.user_id, u.username, w.high_score
+               FROM game_weekly w
+               JOIN users u ON u.user_id = w.user_id
+               WHERE w.game = %s AND w.week_start = %s
+               ORDER BY w.high_score DESC
+               LIMIT 3""",
+            (game, prev_week_start)
+        )
+        top3 = cur.fetchall()
+
+        for rank, row in enumerate(top3, start=1):
+            reward = WEEKLY_GAME_REWARDS.get(rank, 0)
+            if reward > 0:
+                cur.execute(
+                    """UPDATE users
+                       SET balance     = balance + %s,
+                           total_mined = total_mined + %s
+                       WHERE user_id = %s""",
+                    (reward, reward, row["user_id"])
+                )
+                cur.execute(
+                    "INSERT INTO game_stats (user_id, game, score, earned) VALUES (%s, %s, 0, %s)",
+                    (row["user_id"], f"weekly_reward_{game}", reward)
+                )
+                logger.info(
+                    f"Weekly reward: rank={rank} game={game} user={row['user_id']} reward={reward}"
+                )
+
+        # Mark as paid
+        cur.execute(
+            "INSERT INTO game_weekly_rewards_paid (week_start, game) VALUES (%s, %s) ON CONFLICT DO NOTHING",
+            (prev_week_start, game)
+        )
+
+    conn.commit()
 
 
 # ======================== WEB USER HELPERS =========================
@@ -623,8 +720,14 @@ def web_full_state(web_id: str) -> dict:
                 (uid,),
             )
             row = dict(cur.fetchone())
-    wmask        = row.get("weapons_owned", 1) or 1
-    weapons_list = [(wmask >> i) & 1 for i in range(5)]
+
+            # Referral boost
+            cur.execute("SELECT COUNT(*) FROM users WHERE referred_by = %s", (uid,))
+            ref_cnt = int(cur.fetchone()["count"])
+
+    ref_boost        = round(1 + min(ref_cnt * 0.01, 0.5), 4)
+    wmask            = row.get("weapons_owned", 1) or 1
+    weapons_list     = [(wmask >> i) & 1 for i in range(5)]
     return {
         "user_id":        row["user_id"],
         "balance":        float(row["balance"] or 0),
@@ -634,6 +737,8 @@ def web_full_state(web_id: str) -> dict:
         "energy":         float(row["energy"] or 100),
         "wallet_address": row.get("wallet_address"),
         "weapons_owned":  weapons_list,
+        "referral_count": ref_cnt,
+        "referral_boost": ref_boost,
         "upgrades": {
             "pickaxe": int(row.get("pickaxe") or 0),
             "drill":   int(row.get("drill")   or 0),
@@ -722,12 +827,19 @@ class APIHandler(BaseHTTPRequestHandler):
                                 "SELECT * FROM users WHERE user_id = %s", (int(identifier),)
                             )
                         user = cur.fetchone()
-                if not user:
-                    send_json(self, {"error": "User not found"}, 404)
-                    return
-                u    = dict(user)
-                ups  = get_upgrades(u["user_id"])
-                shop = get_shop(u["user_id"])
+                        if not user:
+                            send_json(self, {"error": "User not found"}, 404)
+                            return
+                        u = dict(user)
+                        uid = u["user_id"]
+
+                        # Referral boost
+                        cur.execute("SELECT COUNT(*) FROM users WHERE referred_by = %s", (uid,))
+                        ref_count = int(cur.fetchone()["count"])
+                        referral_boost = round(1 + min(ref_count * 0.01, 0.5), 4)
+
+                ups  = get_upgrades(uid)
+                shop = get_shop(uid)
                 wmask        = u.get("weapons_owned", 1) or 1
                 weapons_list = [(wmask >> i) & 1 for i in range(5)]
                 send_json(self, {
@@ -743,6 +855,8 @@ class APIHandler(BaseHTTPRequestHandler):
                     "referral_code":  u["referral_code"],
                     "streak":         u["streak"],
                     "weapons_owned":  weapons_list,
+                    "referral_count": ref_count,
+                    "referral_boost": referral_boost,
                     "upgrades": {k: v for k, v in ups.items() if k != "user_id"},
                     "shop": {
                         "autominer":               shop["autominer"],
@@ -823,6 +937,64 @@ class APIHandler(BaseHTTPRequestHandler):
                         rows = cur.fetchall()
                 send_json(self, [dict(r) for r in rows])
             except Exception as e:
+                send_json(self, {"error": str(e)}, 500)
+
+        # ── Weekly game leaderboard ──────────────────────────────
+        elif path.startswith("/api/game-leaderboard"):
+            try:
+                game = params.get("game", [None])[0]
+                if not game:
+                    send_json(self, {"error": "Missing game parameter"}, 400)
+                    return
+
+                week_start = get_current_week_start()
+
+                with get_db_connection() as conn:
+                    with conn.cursor() as cur:
+                        # Check and distribute rewards for the PREVIOUS week first
+                        from datetime import timedelta as _td
+                        prev_week_start = week_start - _td(weeks=1)
+                        distribute_weekly_game_rewards(conn, cur, prev_week_start)
+
+                        # Return current week leaderboard
+                        cur.execute(
+                            """SELECT u.user_id, u.username, w.high_score
+                               FROM game_weekly w
+                               JOIN users u ON u.user_id = w.user_id
+                               WHERE w.game = %s AND w.week_start = %s
+                               ORDER BY w.high_score DESC
+                               LIMIT 10""",
+                            (game, week_start)
+                        )
+                        rows = cur.fetchall()
+                send_json(self, [
+                    {"user_id": r["user_id"], "username": r["username"], "score": r["high_score"]}
+                    for r in rows
+                ])
+            except Exception as e:
+                logger.error(f"game-leaderboard error: {e}")
+                send_json(self, {"error": str(e)}, 500)
+
+        # ── User's own weekly high score for a game ──────────────
+        elif path.startswith("/api/user-game-score"):
+            try:
+                game    = params.get("game",    [None])[0]
+                uid_str = params.get("user_id", [None])[0]
+                if not game or not uid_str:
+                    send_json(self, {"error": "Missing game or user_id"}, 400)
+                    return
+                uid        = int(uid_str)
+                week_start = get_current_week_start()
+                with get_db_connection() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            "SELECT high_score FROM game_weekly WHERE user_id = %s AND game = %s AND week_start = %s",
+                            (uid, game, week_start)
+                        )
+                        row = cur.fetchone()
+                send_json(self, {"score": row["high_score"] if row else 0})
+            except Exception as e:
+                logger.error(f"user-game-score error: {e}")
                 send_json(self, {"error": str(e)}, 500)
 
         else:
@@ -922,8 +1094,7 @@ class APIHandler(BaseHTTPRequestHandler):
                 if amount <= 0 or amount > 10:
                     send_json(self, {"error": "Invalid amount"}, 400)
                     return
-                    # Add this line — cap single earn calls to v2.0 max per action
-                amount = min(amount, 0.5)  # no single action should send more than 0.5 $F
+                amount = min(amount, 0.5)
                 result = web_earn(web_id, amount, game, xp)
                 send_json(self, {"ok": True, **result})
             except Exception as e:
@@ -949,7 +1120,7 @@ class APIHandler(BaseHTTPRequestHandler):
             except Exception as e:
                 logger.error(f"spend error: {e}")
                 send_json(self, {"error": str(e)}, 500)
-                
+
         # ── Spend (web user) ───────────────────────────────────
         elif path == "/api/web-spend":
             try:
@@ -970,6 +1141,56 @@ class APIHandler(BaseHTTPRequestHandler):
                 send_json(self, {"error": str(e)}, 402)
             except Exception as e:
                 logger.error(f"web-spend error: {e}")
+                send_json(self, {"error": str(e)}, 500)
+
+        # ── Submit game score (weekly leaderboard) ─────────────
+        elif path == "/api/game-score":
+            try:
+                body    = read_body(self)
+                user_id = body.get("user_id")
+                web_id  = extract_web_id(body)
+                game    = body.get("game")
+                score   = int(body.get("score", 0))
+                if not game or score <= 0:
+                    send_json(self, {"error": "Invalid game or score"}, 400)
+                    return
+
+                if user_id is not None:
+                    uid = int(user_id)
+                elif web_id:
+                    uid = web_user_id(web_id)
+                    web_get_or_create(web_id)
+                else:
+                    send_json(self, {"error": "Missing user identifier"}, 400)
+                    return
+
+                week_start = get_current_week_start()
+                with get_db_connection() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            "SELECT high_score FROM game_weekly WHERE user_id = %s AND game = %s AND week_start = %s",
+                            (uid, game, week_start)
+                        )
+                        row = cur.fetchone()
+                        current_best = row["high_score"] if row else 0
+                        is_new_best  = score > current_best
+                        if is_new_best:
+                            cur.execute(
+                                """INSERT INTO game_weekly (user_id, game, week_start, high_score)
+                                   VALUES (%s, %s, %s, %s)
+                                   ON CONFLICT (user_id, game, week_start)
+                                   DO UPDATE SET high_score = EXCLUDED.high_score""",
+                                (uid, game, week_start, score)
+                            )
+                        # Always record in game_stats for history
+                        cur.execute(
+                            "INSERT INTO game_stats (user_id, game, score, earned) VALUES (%s, %s, %s, 0)",
+                            (uid, game, score)
+                        )
+                        conn.commit()
+                send_json(self, {"ok": True, "new_best": is_new_best})
+            except Exception as e:
+                logger.error(f"game-score error: {e}")
                 send_json(self, {"error": str(e)}, 500)
 
         # ── Unlock weapon ──────────────────────────────────────
@@ -1436,15 +1657,17 @@ Use the menu below 👇
 async def balance_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
     u = get_user(user_id)
+    ref_count, ref_boost = get_referral_boost(user_id)
     text = f"""
 💰 *Your Zyforix Balance*
 
 ├ 💎 Balance: `{u['balance']:.6f} FORGE`
 ├ ⛏️ Total Mined: `{u['total_mined']:.6f} FORGE`
 ├ 🔗 Wallet: `{u.get('wallet_address') or 'Not connected'}`
-└ Level {u['level']} │ XP {u['xp']}/{u['level']*100}
+├ Level {u['level']} │ XP {u['xp']}/{u['level']*100}
+├ 👥 Referrals: {ref_count} → Mining boost: `{ref_boost:.2f}x`
+└ _Min withdrawal: 0.001 FORGE_
 
-_Min withdrawal: 0.001 FORGE_
 _Connect wallet via the Web Game button_
 """
     kb = InlineKeyboardMarkup([
@@ -1487,7 +1710,8 @@ async def tap_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("⚡ Out of energy! Wait for regen or buy a refill in /shop")
         return
     mult   = get_mining_multiplier(user_id)
-    reward = BASE_MINE_RATE * mult
+    _, ref_boost = get_referral_boost(user_id)
+    reward = BASE_MINE_RATE * get_mining_multiplier(user_id) * ref_boost
     shop   = get_shop(user_id)
     if shop["multiplier_actions_left"] > 0:
         reward *= 1.5
@@ -1519,7 +1743,7 @@ async def daily_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await safe_reply(update, f"⏰ Already claimed! Next in {hours}h {mins}m", reply_markup=back_keyboard())
         return
     streak  = u["streak"] + 1 if last and (now - last).total_seconds() < 172800 else 1
-    rewards = [0.001, 0.002, 0.003, 0.005, 0.008, 0.013, 0.021]
+    rewards = [0.0003, 0.0006, 0.0009, 0.0015, 0.0024, 0.0039, 0.005]
     reward  = rewards[min(streak - 1, 6)]
     update_balance(user_id, reward, "daily")
     with get_db_connection() as conn:
@@ -1547,7 +1771,7 @@ Balance: `{u['balance']:.6f} FORGE`
 Use `/buy <item>`:
 
 *⚙️ Core Items:*
-- `autominer`   – 3.00 FORGE (auto-mines 1h)
+- `autominer`   – 0.015 FORGE (auto-mines 1h)
 - `shield`      – 1.80 FORGE (protects streak)
 - `energy`      – 0.75 FORGE (full refill)
 - `xpboost`     – 2.25 FORGE (2x XP 30min)
@@ -1600,13 +1824,13 @@ async def buy_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 roll = random.random()
                 reward = 0
                 if roll < 0.04:
-                    reward = 0.1;  msg = "🎰 JACKPOT!"
+                    reward = 0.03;  msg = "🎰 JACKPOT!"
                 elif roll < 0.14:
-                    reward = 0.05; msg = "💰 Big Win!"
+                    reward = 0.015; msg = "💰 Big Win!"
                 elif roll < 0.38:
-                    reward = 0.02; msg = "✨ Nice!"
+                    reward = 0.006; msg = "✨ Nice!"
                 elif roll < 0.65:
-                    reward = 0.005; msg = "🎁 Small reward"
+                    reward = 0.0015; msg = "🎁 Small reward"
                     cur.execute("UPDATE user_shop SET shield = shield + 1 WHERE user_id = %s", (user_id,))
                 else:
                     cur.execute("UPDATE users SET energy = %s WHERE user_id = %s", (ENERGY_CAP, user_id))
@@ -1646,9 +1870,9 @@ async def airdrop_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = """
 🪂 *Active Airdrops*
 
-• `/airdrop spin`     – 0.01 FORGE to spin for 0.002–0.1 FORGE
-• `/airdrop wave`     – 0.005 FORGE for 0.008 FORGE (daily pool)
-• `/airdrop tester`   – Free for early testers (0.02 FORGE, once)
+• `/airdrop spin`     – 0.01 FORGE to spin for 0.0006–0.03 FORGE
+• `/airdrop wave`     – 0.005 FORGE for 0.002 FORGE (daily pool)
+• `/airdrop tester`   – Free for early testers (0.005 FORGE, once)
 • `/airdrop champion` – Weekly top10 prize (free check)
 """
     await safe_reply(update, text, parse_mode="Markdown", reply_markup=back_keyboard())
@@ -1688,17 +1912,17 @@ async def do_airdrop(update: Update, context: ContextTypes.DEFAULT_TYPE, airdrop
             return
     msg = ""
     if airdrop_type == "spin":
-        reward = random.uniform(0.002, 0.1)
+        reward = uniform(0.0006, 0.03)
         update_balance(user_id, reward, "airdrop_spin")
         msg = f"🎰 Spin! +{reward:.4f} FORGE"
     elif airdrop_type == "wave":
-        reward = 0.008
+        reward = 0.002
         update_balance(user_id, reward, "airdrop_wave")
         msg = f"🌊 Wave drop! +{reward:.4f} FORGE"
     elif airdrop_type == "tester":
-        reward = 0.02
+        reward = 0.005
         update_balance(user_id, reward, "airdrop_tester")
-        msg = "🧪 Tester badge claimed! +0.02 FORGE"
+        msg = "🧪 Tester badge claimed! +0.005 FORGE"
     else:
         msg = "🏆 Champion drop: Top 10 at weekly snapshot share 50 FORGE."
 
@@ -1720,16 +1944,15 @@ async def referral_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     code = u["referral_code"]
     bot_info = await context.bot.get_me()
     link     = f"https://t.me/{bot_info.username}?start={code}"
-    with get_db_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute("SELECT COUNT(*) FROM users WHERE referred_by = %s", (user.id,))
-            count = cur.fetchone()["count"]
+    ref_count, ref_boost = get_referral_boost(user.id)
     text = f"""
 👥 *Referral Program*
 Your code: `{code}`
 Link: {link}
 
-Referred friends: {count}
+Referred friends: {ref_count}
+Mining boost: `{ref_boost:.2f}x` _(+1% per referral, max +50%)_
+
 You earn 5% of everything they mine (bot & web game).
 
 Share your link and start earning!
