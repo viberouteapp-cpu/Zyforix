@@ -1154,13 +1154,22 @@ class APIHandler(BaseHTTPRequestHandler):
                 if not game or score <= 0:
                     send_json(self, {"error": "Invalid game or score"}, 400)
                     return
-
+        
+                uid = None
+                # Try numeric user_id first
                 if user_id is not None:
-                    uid = int(user_id)
-                elif web_id:
+                    try:
+                        uid = int(user_id)
+                    except (ValueError, TypeError):
+                        # user_id was a wallet address string — treat as web_id
+                        if str(user_id).startswith("0x"):
+                            web_id = str(user_id)
+                            uid = None
+                # Fall back to wallet address
+                if uid is None and web_id:
                     uid = web_user_id(web_id)
                     web_get_or_create(web_id)
-                else:
+                if uid is None:
                     send_json(self, {"error": "Missing user identifier"}, 400)
                     return
 
