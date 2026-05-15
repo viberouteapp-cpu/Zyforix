@@ -1570,53 +1570,53 @@ class APIHandler(BaseHTTPRequestHandler):
                 send_json(self, {"error": str(e)}, 200)
         
         elif path == "/api/apply-referral":
-    try:
-        body     = read_body(self)
-        web_id   = extract_web_id(body)
-        ref_code = body.get("ref_code", "").strip()
-        if not web_id or not ref_code:
-            send_json(self, {"error": "Missing web_id or ref_code"}, 400)
-            return
-        user = web_get_or_create(web_id)
-        uid  = user["user_id"]
-        referrer_id = None
-        ref_boost   = 1.0
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "SELECT referred_by FROM users WHERE user_id = %s", (uid,)
-                )
-                row = cur.fetchone()
-                if row and row["referred_by"]:
-                    send_json(self, {"ok": True, "msg": "Already referred"})
+            try:
+                body     = read_body(self)
+                web_id   = extract_web_id(body)
+                ref_code = body.get("ref_code", "").strip()
+                if not web_id or not ref_code:
+                    send_json(self, {"error": "Missing web_id or ref_code"}, 400)
                     return
-                cur.execute(
-                    "SELECT user_id FROM users WHERE referral_code = %s", (ref_code,)
-                )
-                ref_row = cur.fetchone()
-                if not ref_row:
-                    send_json(self, {"error": "Invalid referral code"}, 404)
-                    return
-                referrer_id = ref_row["user_id"]
-                if referrer_id == uid:
-                    send_json(self, {"error": "Cannot refer yourself"}, 400)
-                    return
-                cur.execute(
-                    "UPDATE users SET referred_by = %s WHERE user_id = %s",
-                    (referrer_id, uid)
-                )
-                cur.execute(
-                    """INSERT INTO referrals (referrer_id, referred_id)
-                       VALUES (%s, %s) ON CONFLICT DO NOTHING""",
-                    (referrer_id, uid)
-                )
-                conn.commit()
-                _, ref_boost = get_referral_boost(referrer_id)
-        send_json(self, {
-            "ok": True,
-            "referrer_id": referrer_id,
-            "referrer_boost": ref_boost
-        })
+                user = web_get_or_create(web_id)
+                uid  = user["user_id"]
+                referrer_id = None
+                ref_boost   = 1.0
+                with get_db_connection() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            "SELECT referred_by FROM users WHERE user_id = %s", (uid,)
+                        )
+                        row = cur.fetchone()
+                        if row and row["referred_by"]:
+                            send_json(self, {"ok": True, "msg": "Already referred"})
+                            return
+                        cur.execute(
+                            "SELECT user_id FROM users WHERE referral_code = %s", (ref_code,)
+                        )
+                        ref_row = cur.fetchone()
+                        if not ref_row:
+                            send_json(self, {"error": "Invalid referral code"}, 404)
+                            return
+                        referrer_id = ref_row["user_id"]
+                        if referrer_id == uid:
+                            send_json(self, {"error": "Cannot refer yourself"}, 400)
+                            return
+                        cur.execute(
+                            "UPDATE users SET referred_by = %s WHERE user_id = %s",
+                            (referrer_id, uid)
+                        )
+                        cur.execute(
+                            """INSERT INTO referrals (referrer_id, referred_id)
+                               VALUES (%s, %s) ON CONFLICT DO NOTHING""",
+                            (referrer_id, uid)
+                        )
+                        conn.commit()
+                        _, ref_boost = get_referral_boost(referrer_id)
+                send_json(self, {
+                    "ok": True,
+                    "referrer_id": referrer_id,
+                    "referrer_boost": ref_boost
+                })
         
     else:
         send_cors_headers(self, 404, "text/plain")
