@@ -2030,7 +2030,7 @@ async function connectWallet(type){
     if(!accs.length)throw new Error('No accounts');
     try{await provider.request({method:'wallet_switchEthereumChain',params:[{chainId:AMOY_CHAIN_ID}]});}
     catch(sw){if(sw.code===4902)await provider.request({method:'wallet_addEthereumChain',params:[{chainId:AMOY_CHAIN_ID,chainName:'Polygon Amoy Testnet',nativeCurrency:{name:'POL',symbol:'POL',decimals:18},rpcUrls:['https://rpc-amoy.polygon.technology/'],blockExplorerUrls:['https://amoy.polygonscan.com/']}]});}
-    S.walletAddress=accs[0];localStorage.setItem('zyforix_wallet',accs[0]);S.walletConnected=true;if(!S.userId) S.userId = accs[0];_activeProvider=provider;
+    S.walletAddress=accs[0];localStorage.setItem('zyforix_wallet',accs[0]);S.walletConnected=true;_activeProvider=provider;
     showConnectedWallet(accs[0]);await syncWalletToDB(accs[0]);await loadWebUserBalance(accs[0]);
     toast(`✅ ${type} connected to Polygon Amoy!`,'success');addTx(`🔗 ${type} Connected`,'—');
     provider.on('accountsChanged',async(a)=>{
@@ -2066,7 +2066,6 @@ async function connectWalletConnect() {
         if (!accounts || accounts.length === 0) throw new Error('No accounts');
         const address = accounts[0];
         S.walletAddress = address;
-        if(!S.userId) S.userId = address;
         localStorage.setItem('zyforix_wallet', address);
         S.walletConnected = true;
         _activeProvider = provider;
@@ -2476,10 +2475,12 @@ function startShooter(){
   shCtx=cv.getContext('2d');
   // Responsive canvas
   const container=cv.parentElement;
-  const maxW=Math.min(container.clientWidth-16,480);
+  const maxW=Math.max(320, Math.min(container.clientWidth-16,480));
   cv.width=maxW;cv.height=Math.round(maxW*0.67);
   const W=cv.width,H=cv.height,stage=getGameStage('shooter');
-  let player={x:W/2-18,y:H-46,w:36,h:22,speed:5};
+  // Reset all key states when starting
+  shK={};
+  let player={x:Math.max(0, W/2-18),y:H-46,w:36,h:22,speed:6};
   let bullets=[],enemies=[],enemyBullets=[],score=0,lives=3+(S.shop.extralife>0?1:0),wave=1,frame=0,lastFire=0;
   if(S.shop.extralife>0){S.shop.extralife=Math.max(0,S.shop.extralife-1);updateShopUI();}
   if(!S.weaponsOwned)S.weaponsOwned=[true,false,false,false,false];
@@ -2528,8 +2529,8 @@ function startShooter(){
     shCtx.fillStyle='rgba(0,0,0,.85)';shCtx.fillRect(0,0,W,H);
     // Stars
     if(frame%3===0){shCtx.fillStyle='rgba(255,255,255,.5)';shCtx.fillRect(Math.random()*W,Math.random()*H,1,1);}
-    if(shK['ArrowLeft']&&player.x>0)player.x-=player.speed;
-    if(shK['ArrowRight']&&player.x<W-player.w)player.x+=player.speed;
+    if(shK['ArrowLeft']  || shK['a'] || shK['A']) player.x = Math.max(0, player.x - player.speed);
+    if(shK['ArrowRight'] || shK['d'] || shK['D']) player.x = Math.min(W - player.w, player.x + player.speed);
     // Fire rate: plasma slower
     const fireRate=S.shWeapon===4?550:S.shWeapon===3?160:200;
     if(shK[' ']&&Date.now()-lastFire>fireRate){fireBullets(player.x+player.w/2,player.y);lastFire=Date.now();}
@@ -3588,18 +3589,21 @@ function nextMathQuestion(stage){
   });
 }
 async function submitGameScore(game, score) {
-  if (!S.userId && !S.walletAddress) {
-    console.warn('submitGameScore: no user id or wallet, skipping', game, score);
+  if (!S.walletAddress && !TG_USER_ID) {
+    console.warn('submitGameScore: no identity, skipping', game, score);
     return;
   }
   try {
+    // Always use numeric userId from DB, never the wallet string as user_id
+    const numericId = (typeof S.userId === 'number') ? S.userId : 
+                      (TG_USER_ID ? TG_USER_ID : null);
     const body = {
       game: game,
       score: Math.floor(score),
-      user_id: S.userId || null,
+      user_id: numericId,
       wallet_address: S.walletAddress || null
     };
-    console.log('Submitting score:', body);
+    console.log('Submitting score:', game, score, body);
     await fetch(`${API_URL}/api/game-score`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
