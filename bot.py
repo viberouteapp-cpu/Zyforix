@@ -1617,9 +1617,13 @@ class APIHandler(BaseHTTPRequestHandler):
                     "referrer_id": referrer_id,
                     "referrer_boost": ref_boost
                 })
-    else:
-        send_cors_headers(self, 404, "text/plain")
-        self.wfile.write(b"Not Found")
+            except Exception as e:
+                logger.error(f"apply-referral error: {e}")
+                send_json(self, {"error": str(e)}, 500)
+
+        else:
+            send_cors_headers(self, 404, "text/plain")
+            self.wfile.write(b"Not Found")
 
     def log_message(self, *args):
         pass  # silence default HTTP access logs
@@ -1960,7 +1964,7 @@ async def do_airdrop(update: Update, context: ContextTypes.DEFAULT_TYPE, airdrop
             return
     msg = ""
     if airdrop_type == "spin":
-        reward = uniform(0.0006, 0.03)
+        reward = random.uniform(0.0006, 0.03)
         update_balance(user_id, reward, "airdrop_spin")
         msg = f"🎰 Spin! +{reward:.4f} FORGE"
     elif airdrop_type == "wave":
