@@ -1617,7 +1617,6 @@ class APIHandler(BaseHTTPRequestHandler):
                     "referrer_id": referrer_id,
                     "referrer_boost": ref_boost
                 })
-        
     else:
         send_cors_headers(self, 404, "text/plain")
         self.wfile.write(b"Not Found")
