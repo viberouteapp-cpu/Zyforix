@@ -27,7 +27,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;600;700;900&family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@walletconnect/ethereum-provider@2.10.0/dist/index.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@walletconnect/ethereum-provider@2.11.2/dist/index.umd.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 <style>
 :root{
@@ -1564,6 +1564,10 @@ document.addEventListener('keydown', function(e) {
     if (e.key==='ArrowUp') tetRotate();
     if (e.key==='ArrowDown') tetDrop();
   }
+  if (_activeGame === 'breakout') {
+    if (e.key==='ArrowLeft')  boKeys['left']  = true;
+    if (e.key==='ArrowRight') boKeys['right'] = true;
+  }
   if (_activeGame === 'pong') {
     if (e.key==='ArrowUp'||e.key==='w') pongUp=true;
     if (e.key==='ArrowDown'||e.key==='s') pongDn=true;
@@ -1575,6 +1579,10 @@ document.addEventListener('keyup', function(e) {
   if (_activeGame === 'pong') {
     if (e.key==='ArrowUp'||e.key==='w') pongUp=false;
     if (e.key==='ArrowDown'||e.key==='s') pongDn=false;
+  }
+  if (_activeGame === 'breakout') {
+    if (e.key==='ArrowLeft')  boKeys['left']  = false;
+    if (e.key==='ArrowRight') boKeys['right'] = false;
   }
 });
 
@@ -1844,6 +1852,23 @@ function earn(amount,label,xp=10){
   // Update hero stats live without API call
   const ee=document.getElementById('stat-earned');
   if(ee){ee.innerText=fmtStat(S.balance);}
+  // Refresh referral boost display every 10 earn events
+  if (!earn._count) earn._count = 0;
+  earn._count++;
+  if (earn._count % 10 === 0 && (S.walletAddress || TG_USER_ID)) {
+    // Re-fetch referral count from backend silently
+    const uid = TG_USER_ID || S.walletAddress;
+    fetch(`${API_URL}/api/user/${uid}`)
+      .then(r => r.json())
+      .then(d => {
+        if (d.referral_boost) {
+          S.referralBoost = d.referral_boost;
+          S.referralCount = d.referral_count || S.referralCount;
+          updateReferralUI();
+        }
+      })
+      .catch(() => {});
+  }
   return amount;
 }
 
@@ -2005,7 +2030,7 @@ async function connectWallet(type){
     if(!accs.length)throw new Error('No accounts');
     try{await provider.request({method:'wallet_switchEthereumChain',params:[{chainId:AMOY_CHAIN_ID}]});}
     catch(sw){if(sw.code===4902)await provider.request({method:'wallet_addEthereumChain',params:[{chainId:AMOY_CHAIN_ID,chainName:'Polygon Amoy Testnet',nativeCurrency:{name:'POL',symbol:'POL',decimals:18},rpcUrls:['https://rpc-amoy.polygon.technology/'],blockExplorerUrls:['https://amoy.polygonscan.com/']}]});}
-    S.walletAddress=accs[0];localStorage.setItem('zyforix_wallet',accs[0]);S.walletConnected=true;_activeProvider=provider;
+    S.walletAddress=accs[0];localStorage.setItem('zyforix_wallet',accs[0]);S.walletConnected=true;if(!S.userId) S.userId = accs[0];_activeProvider=provider;
     showConnectedWallet(accs[0]);await syncWalletToDB(accs[0]);await loadWebUserBalance(accs[0]);
     toast(`✅ ${type} connected to Polygon Amoy!`,'success');addTx(`🔗 ${type} Connected`,'—');
     provider.on('accountsChanged',async(a)=>{
@@ -2016,8 +2041,14 @@ async function connectWallet(type){
 }
 
 async function connectWalletConnect() {
-    if (typeof window.WalletConnectProvider === 'undefined' && typeof window.EthereumProvider === 'undefined') {
-        toast('Loading WalletConnect... Please wait or refresh.', 'info');
+    // Wait up to 8 seconds for the WalletConnect script to load
+    let waited = 0;
+    while (typeof window.EthereumProvider === 'undefined' && typeof window.WalletConnectProvider === 'undefined' && waited < 8000) {
+        await new Promise(r => setTimeout(r, 300));
+        waited += 300;
+    }
+    if (typeof window.EthereumProvider === 'undefined' && typeof window.WalletConnectProvider === 'undefined') {
+        toast('WalletConnect failed to load. Try opening in Chrome or Brave browser.', 'err');
         return;
     }
     try {
@@ -2035,6 +2066,7 @@ async function connectWalletConnect() {
         if (!accounts || accounts.length === 0) throw new Error('No accounts');
         const address = accounts[0];
         S.walletAddress = address;
+        if(!S.userId) S.userId = address;
         localStorage.setItem('zyforix_wallet', address);
         S.walletConnected = true;
         _activeProvider = provider;
@@ -2238,11 +2270,33 @@ setTimeout(fixShopScroll, 500);
 
 function updateReferralUI() {
   const refCount = S.referralCount || 0;
-  const boostPercent = Math.min(refCount, 50);
-  const boostMultiplier = 1 + boostPercent / 100;
-  document.getElementById('ref-count') && (document.getElementById('ref-count').textContent = refCount);
-  document.getElementById('boost-percent') && (document.getElementById('boost-percent').textContent = boostPercent + '%');
-  document.getElementById('ref-boost') && (document.getElementById('ref-boost').textContent = boostMultiplier.toFixed(2) + 'x');
+  // Always derive boost from server value; fall back to local calculation
+  const boostMultiplier = S.referralBoost || (1 + Math.min(refCount * 0.01, 0.5));
+  const boostPercent = Math.round((boostMultiplier - 1) * 100);
+
+  const rcEl = document.getElementById('ref-count');
+  if (rcEl) rcEl.textContent = refCount;
+
+  const bpEl = document.getElementById('boost-percent');
+  if (bpEl) bpEl.textContent = boostPercent + '%';
+
+  const rbEl = document.getElementById('ref-boost');
+  if (rbEl) rbEl.textContent = boostMultiplier.toFixed(2) + 'x';
+
+  // Update referral link display
+  const code = S.referralCode || S.walletAddress || null;
+  const refLinkEl = document.getElementById('ref-link');
+  if (refLinkEl) {
+    if (code) {
+      refLinkEl.textContent = `${location.origin}${location.pathname}?ref=${code}`;
+    } else {
+      refLinkEl.textContent = 'Connect wallet to generate your referral link';
+      refLinkEl.style.color = 'var(--text3)';
+    }
+  }
+
+  // Also sync S.referralBoost so getMineMultiplier stays accurate
+  S.referralBoost = boostMultiplier;
 }
   
 function openMysteryBox(){
@@ -2331,8 +2385,16 @@ async function airdropClaim(type){
   toast(msg,'success');updateUI();
 }
 function copyReferralLink() {
-  const link = `${location.origin}${location.pathname}?ref=${S.referralCode || 'CONNECT_WALLET'}`;
-  navigator.clipboard?.writeText(link).then(()=>toast('📋 Referral link copied!','success')).catch(()=>toast('Copy: '+link));
+  const code = S.referralCode || S.walletAddress;
+  if (!code) {
+    toast('⚠️ Connect your wallet first to get a referral link', 'err');
+    switchToWalletTab();
+    return;
+  }
+  const link = `${location.origin}${location.pathname}?ref=${code}`;
+  navigator.clipboard?.writeText(link)
+    .then(() => toast('📋 Referral link copied!', 'success'))
+    .catch(() => toast('Copy this link: ' + link));
 }
 
 // ============================================================
@@ -2418,7 +2480,7 @@ function startShooter(){
   cv.width=maxW;cv.height=Math.round(maxW*0.67);
   const W=cv.width,H=cv.height,stage=getGameStage('shooter');
   let player={x:W/2-18,y:H-46,w:36,h:22,speed:5};
-  let bullets=[],enemies=[],score=0,lives=3+(S.shop.extralife>0?1:0),wave=1,frame=0,lastFire=0;
+  let bullets=[],enemies=[],enemyBullets=[],score=0,lives=3+(S.shop.extralife>0?1:0),wave=1,frame=0,lastFire=0;
   if(S.shop.extralife>0){S.shop.extralife=Math.max(0,S.shop.extralife-1);updateShopUI();}
   if(!S.weaponsOwned)S.weaponsOwned=[true,false,false,false,false];
   updateWeaponUI();
@@ -2427,7 +2489,18 @@ function startShooter(){
     const cols=Math.min(5+wave+Math.floor(stage/3),9);
     const rows=Math.min(2+Math.floor((wave+stage)/4),5);
     for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
-      enemies.push({x:40+c*((W-80)/cols),y:24+r*32,w:22,h:16,hp:1+Math.floor(stage/5),maxHp:1+Math.floor(stage/5),speed:0.3+wave*0.08+stage*0.04,dir:1,icon:['👾','🛸','💀','🔺','☠️'][Math.min(Math.floor((r+wave)/2),4)]});
+      // HP scales heavily with stage: stage 1=1hp, stage5=3hp, stage10=6hp
+      const hp = Math.max(1, Math.floor(1 + stage * 0.5 + wave * 0.2));
+      enemies.push({
+        x:40+c*((W-80)/cols), y:24+r*32, w:22, h:16,
+        hp: hp, maxHp: hp,
+        speed: 0.3+wave*0.1+stage*0.06, dir:1,
+        icon:['👾','🛸','💀','🔺','☠️'][Math.min(Math.floor((r+wave)/2),4)],
+        // Shooting: each enemy has a random fire cooldown
+        lastShot: Date.now() + Math.random()*3000,
+        // Shoot frequency increases with stage/wave
+        shootCooldown: Math.max(1200, 4000 - stage*200 - wave*100)
+      });
     }
   }
 
@@ -2467,8 +2540,41 @@ function startShooter(){
     enemies.forEach(e=>{e.x+=e.speed*e.dir;if(e.x>W-40||e.x<8)wallHit=true;});
     if(wallHit){enemies.forEach(e=>{e.dir*=-1;e.y+=10;});
       if(enemies.some(e=>e.y>H-70)){lives--;enemies=[];if(lives<=0){endShooter(score,wave);return;}spawnWave();}}
-    // Draw enemies
-    enemies.forEach(e=>{shCtx.font='20px serif';shCtx.fillText(e.icon,e.x+e.w/2,e.y+e.h);});
+    // Draw enemies + enemy shooting
+    const now = Date.now();
+    enemies.forEach(e=>{
+      shCtx.font='20px serif';
+      // HP bar above enemy
+      if(e.maxHp > 1) {
+        const bw = e.w; const bh = 3;
+        shCtx.fillStyle='#333';shCtx.fillRect(e.x,e.y-5,bw,bh);
+        shCtx.fillStyle=e.hp/e.maxHp>0.5?'#00ff9d':'#ff4466';
+        shCtx.fillRect(e.x,e.y-5,bw*(e.hp/e.maxHp),bh);
+      }
+      shCtx.fillText(e.icon,e.x+e.w/2,e.y+e.h);
+      // Enemy shooting (only stage >= 3 and only bottom-row enemies)
+      const isBottomRow = !enemies.some(o => o.x===e.x && o.y > e.y);
+      if(stage >= 3 && isBottomRow && now - e.lastShot > e.shootCooldown) {
+        e.lastShot = now;
+        enemyBullets.push({x:e.x+e.w/2-2,y:e.y+e.h,w:4,h:10,speed:3+stage*0.3+wave*0.2});
+      }
+    });
+    // Enemy bullets
+    enemyBullets = enemyBullets.filter(b=>{
+      b.y += b.speed;
+      shCtx.fillStyle='#ff4466';
+      shCtx.shadowColor='#ff4466';shCtx.shadowBlur=6;
+      shCtx.fillRect(b.x,b.y,b.w,b.h);
+      shCtx.shadowBlur=0;
+      // Hit player
+      if(b.x < player.x+player.w && b.x+b.w > player.x && b.y+b.h > player.y && b.y < player.y+player.h){
+        lives--;
+        if(lives<=0){endShooter(score,wave);return false;}
+        toast('💥 Hit! Lives: '+lives,'err');
+        return false;
+      }
+      return b.y < H;
+    });
     // Bullets
     bullets=bullets.filter(b=>{
       if(b.vx)b.x+=b.vx;b.y-=b.speed;
@@ -2512,14 +2618,18 @@ function startShooter(){
     shCtx.fillStyle = '#e2e8f0';
     shCtx.font = '13px monospace';
     shCtx.fillText(`Score: ${sc} | Wave: ${wv}`, W / 2, H / 2 + 12);
-    const r = (sc * 0.00003 * (wv * 0.5 + 0.5)).toFixed(4);
-    earn(parseFloat(r), '🎯 Shooter', sc / 10);
+    const r = parseFloat((sc * 0.00003 * (wv * 0.5 + 0.5)).toFixed(4));
+    earn(r, '🎯 Shooter', sc / 10);
+    // Submit score — retry once if userId not yet set
+    if (!S.userId && !S.walletAddress) {
+      await new Promise(res => setTimeout(res, 1500));
+    }
     await submitGameScore('shooter', sc);
     if (wv >= 3 + stage) {
-        incrementStage('shooter');
+      incrementStage('shooter');
     }
-    toast(`🎯 Game over! +${r} $FORGE`, 'success');
-}
+    toast(`🎯 Game over! Score: ${sc} → +${r} $FORGE`, 'success');
+  }
   if(shLoop)clearInterval(shLoop);enemies=[];bullets=[];score=0;lives=3;wave=1;frame=0;
   spawnWave();shLoop=setInterval(tick,1000/60);
 }
@@ -2660,7 +2770,7 @@ function tetDrop(){if(!tetState)return;const t=tetState,p=t.getPiece();if(!p)ret
 // ============================================================
 // PONG — proper mobile buttons, stage-based CPU
 // ============================================================
-let pongCtx,pongLoop,pongUp=false,pongDn=false;
+let pongCtx,pongLoop,pongUp=false,pongDn=false;let boKeys={left:false,right:false};
 async function startPong() {
   _activeGame = 'pong';
   const cv = document.getElementById('pong-canvas');
@@ -2869,7 +2979,12 @@ async function startBreakout() {
       toast(`🎉 All bricks! +${r} $FORGE`, 'success');
       return;
     }
-
+    
+    // Keyboard paddle control
+    const padSpeed = 6 + stage * 0.3;
+    if (boKeys['left'])  pad.x = Math.max(0, pad.x - padSpeed);
+    if (boKeys['right']) pad.x = Math.min(W - pad.w, pad.x + padSpeed);
+    
     // Draw paddle
     boCtx.fillStyle = '#f5c842';
     boCtx.fillRect(pad.x, pad.y, pad.w, pad.h);
@@ -2897,6 +3012,7 @@ async function startBreakout() {
     boCtx.fillText(`Score: ${score}  Lives: ${'❤️'.repeat(lives)}`, 8, 16);
   }
 
+  boKeys = {left: false, right: false};
   if (boLoop) clearInterval(boLoop);
   boLoop = setInterval(tick, 1000 / 60);
 }
@@ -3472,14 +3588,18 @@ function nextMathQuestion(stage){
   });
 }
 async function submitGameScore(game, score) {
-  if (!S.userId && !S.walletAddress) return;
+  if (!S.userId && !S.walletAddress) {
+    console.warn('submitGameScore: no user id or wallet, skipping', game, score);
+    return;
+  }
   try {
     const body = {
       game: game,
       score: Math.floor(score),
-      user_id: S.userId,
-      wallet_address: S.walletAddress
+      user_id: S.userId || null,
+      wallet_address: S.walletAddress || null
     };
+    console.log('Submitting score:', body);
     await fetch(`${API_URL}/api/game-score`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -3677,6 +3797,36 @@ document.querySelectorAll('canvas').forEach(cv=>{
 // INIT
 // ============================================================
 function init() {
+   // Process referral code from URL
+  (async function processReferral() {
+    const params = new URLSearchParams(window.location.search);
+    const refCode = params.get('ref');
+    if (!refCode) return;
+    // Wait for wallet/user to be identified (up to 5s)
+    let waited = 0;
+    while (!S.walletAddress && !TG_USER_ID && waited < 5000) {
+      await new Promise(r => setTimeout(r, 500));
+      waited += 500;
+    }
+    const webId = S.walletAddress || null;
+    if (!webId) return; // can't apply without identity
+    // Don't re-apply if already stored
+    const alreadyApplied = localStorage.getItem('ref_applied_' + refCode);
+    if (alreadyApplied) return;
+    try {
+      const res = await fetch(`${API_URL}/api/apply-referral`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({wallet_address: webId, ref_code: refCode})
+      });
+      const data = await res.json();
+      if (data.ok) {
+        localStorage.setItem('ref_applied_' + refCode, '1');
+        toast('🎉 Referral applied! Your referrer gets a mining boost.', 'success');
+      }
+    } catch(e) { console.warn('Referral apply failed:', e); }
+  })();
+
   loadLocalState();
   buildLeaderboard();
   initMinesweeper();
