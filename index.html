@@ -1303,26 +1303,33 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
               <span class="tip">✅ It's completely free — get test POL from the faucets below!</span>
             </div>
           <div class="wallet-options" id="wallet-options">
-  <!-- MetaMask (hidden if inside Telegram) -->
+  <div class="wallet-opt" id="wallet-auto" onclick="connectAuto()" style="border-color:rgba(0,255,157,.3);">
+    <div class="wallet-opt-badge" style="background:linear-gradient(135deg,var(--green),#009960);">AUTO</div>
+    <div class="wallet-opt-icon">⚡</div>
+    <div class="wallet-opt-name">Auto-Connect</div>
+    <div class="wallet-opt-desc">Detects your wallet</div>
+  </div>
   <div class="wallet-opt" id="wallet-metamask" onclick="connectWallet('metamask')">
     <div class="wallet-opt-badge">POPULAR</div>
     <div class="wallet-opt-icon">🦊</div>
     <div class="wallet-opt-name">MetaMask</div>
     <div class="wallet-opt-desc">Browser ext & mobile</div>
   </div>
-  <!-- Coinbase (hidden if inside Telegram) -->
   <div class="wallet-opt" id="wallet-coinbase" onclick="connectWallet('coinbase')">
     <div class="wallet-opt-icon">🔵</div>
     <div class="wallet-opt-name">Coinbase</div>
     <div class="wallet-opt-desc">Browser ext & mobile</div>
   </div>
-  <!-- WalletConnect (always visible) -->
   <div class="wallet-opt" onclick="connectWalletConnect()">
     <div class="wallet-opt-icon">🔷</div>
     <div class="wallet-opt-name">WalletConnect</div>
     <div class="wallet-opt-desc">Trust, Rainbow +300</div>
   </div>
-  <!-- Telegram Bot (always visible) -->
+  <div class="wallet-opt" onclick="openInWalletBrowser()">
+    <div class="wallet-opt-icon">📱</div>
+    <div class="wallet-opt-name">Open in App</div>
+    <div class="wallet-opt-desc">Trust / MetaMask app</div>
+  </div>
   <div class="wallet-opt" style="border-color:rgba(0,136,204,.3);" onclick="window.open('https://t.me/ZyforixGameBot','_blank')">
     <div class="wallet-opt-icon">✈️</div>
     <div class="wallet-opt-name">Telegram Bot</div>
@@ -1822,6 +1829,13 @@ function loadLocalState(){
 (async function restoreWallet(){
   if(TG_USER_ID)return;
   const saved=localStorage.getItem('zyforix_wallet');
+  if(!saved||!saved.startsWith('0x'))return;
+  // Wait for ethereum injection on mobile
+  let waited=0;
+  while(!window.ethereum&&waited<3000){
+    await new Promise(r=>setTimeout(r,300));
+    waited+=300;
+  }
   if(saved&&saved.startsWith('0x')&&window.ethereum){
     try{
       const accs=await window.ethereum.request({method:'eth_accounts'});
@@ -1829,8 +1843,14 @@ function loadLocalState(){
         S.walletAddress=saved;S.walletConnected=true;_activeProvider=window.ethereum;
         showConnectedWallet(saved);await loadWebUserBalance(saved);
         toast(`🔗 Wallet reconnected: ${saved.slice(0,6)}...`,'info');
-      }else localStorage.removeItem('zyforix_wallet');
+      }else{
+        localStorage.removeItem('zyforix_wallet');
+      }
     }catch(e){console.warn('[Restore]',e);}
+  } else if(saved&&saved.startsWith('0x')&&!window.ethereum){
+    // No injected wallet but we have a saved address — load balance anyway
+    S.walletAddress=saved;
+    await loadWebUserBalance(saved);
   }
 })();
 
@@ -2008,98 +2028,215 @@ function switchToWalletTab(){
   const btns=document.querySelectorAll('.tab-btn');
   for(let b of btns){if(b.textContent.includes('Wallet')){b.click();break;}}
 }
-
-async function connectWallet(type){
-    if (isTelegramWebView() && (type === 'metamask' || type === 'coinbase')) {
-        toast('MetaMask and Coinbase do not work inside Telegram. Please open this page in an external browser or use WalletConnect.', 'err');
-        return;
-    }
-  let provider=null;
-  if(type==='metamask'){
-    if(window.ethereum?.isMetaMask)provider=window.ethereum;
-    else if(window.ethereum?.providers)provider=window.ethereum.providers.find(p=>p.isMetaMask)||null;
-    if(!provider){toast('MetaMask not detected. Installing...','info');setTimeout(()=>window.open('https://metamask.io/download/','_blank'),600);return;}
-  }else if(type==='coinbase'){
-    if(window.ethereum?.isCoinbaseWallet)provider=window.ethereum;
-    else if(window.ethereum?.providers)provider=window.ethereum.providers.find(p=>p.isCoinbaseWallet)||null;
-    if(!provider&&window.ethereum)provider=window.ethereum;
-    if(!provider){toast('Coinbase Wallet not detected.','err');setTimeout(()=>window.open('https://www.coinbase.com/wallet/downloads','_blank'),600);return;}
+function openInWalletBrowser() {
+  const url = encodeURIComponent(window.location.href);
+  const isIOS = /iPhone|iPad/i.test(navigator.userAgent);
+  // Show choice
+  const choice = confirm('Open in:\n\nOK = Trust Wallet\nCancel = MetaMask Mobile');
+  if (choice) {
+    window.location.href = isIOS
+      ? `trust://browser_enable`
+      : `https://link.trustwallet.com/open_url?coin_id=966&url=${url}`;
+  } else {
+    window.location.href = `https://metamask.app.link/dapp/${window.location.host}`;
   }
-  try{
-    const accs=await provider.request({method:'eth_requestAccounts'});
-    if(!accs.length)throw new Error('No accounts');
-    try{await provider.request({method:'wallet_switchEthereumChain',params:[{chainId:AMOY_CHAIN_ID}]});}
-    catch(sw){if(sw.code===4902)await provider.request({method:'wallet_addEthereumChain',params:[{chainId:AMOY_CHAIN_ID,chainName:'Polygon Amoy Testnet',nativeCurrency:{name:'POL',symbol:'POL',decimals:18},rpcUrls:['https://rpc-amoy.polygon.technology/'],blockExplorerUrls:['https://amoy.polygonscan.com/']}]});}
-    S.walletAddress=accs[0];localStorage.setItem('zyforix_wallet',accs[0]);S.walletConnected=true;_activeProvider=provider;
-    showConnectedWallet(accs[0]);await syncWalletToDB(accs[0]);await loadWebUserBalance(accs[0]);
-    toast(`✅ ${type} connected to Polygon Amoy!`,'success');addTx(`🔗 ${type} Connected`,'—');
-    provider.on('accountsChanged',async(a)=>{
-      if(!a.length){S.walletConnected=false;S.walletAddress='';localStorage.removeItem('zyforix_wallet');const b=document.getElementById('connect-btn');if(b){b.textContent='🔗 Connect Wallet';b.classList.remove('connected');}document.getElementById('wallet-not-connected').style.display='block';document.getElementById('wallet-connected-view').style.display='none';}
-      else{S.walletAddress=a[0];localStorage.setItem('zyforix_wallet',a[0]);showConnectedWallet(a[0]);await syncWalletToDB(a[0]);await loadWebUserBalance(a[0]);}
+}
+async function connectAuto() {
+  // Wait for ethereum injection
+  let waited = 0;
+  while (!window.ethereum && waited < 3000) {
+    await new Promise(r => setTimeout(r, 300));
+    waited += 300;
+  }
+  if (window.ethereum) {
+    // Detected injected wallet — use it directly
+    await connectWallet('metamask');
+  } else if (isTelegramWebView()) {
+    // Inside Telegram — use WalletConnect
+    await connectWalletConnect();
+  } else {
+    // No wallet detected — show options or redirect
+    toast('No wallet detected. Install MetaMask or open in your wallet browser.', 'err');
+    setTimeout(() => window.open('https://metamask.io/download/', '_blank'), 800);
+  }
+}
+async function connectWallet(type) {
+  if (isTelegramWebView() && (type === 'metamask' || type === 'coinbase')) {
+    toast('Use WalletConnect inside Telegram', 'err');
+    return;
+  }
+
+  let provider = null;
+
+  // Wait up to 3s for ethereum to inject (mobile browsers are slow)
+  let waited = 0;
+  while (!window.ethereum && waited < 3000) {
+    await new Promise(r => setTimeout(r, 200));
+    waited += 200;
+  }
+
+  if (type === 'metamask') {
+    if (window.ethereum?.isMetaMask) {
+      provider = window.ethereum;
+    } else if (window.ethereum?.providers) {
+      provider = window.ethereum.providers.find(p => p.isMetaMask) || null;
+    } else if (window.ethereum) {
+      // Mobile wallet browser — use whatever is injected
+      provider = window.ethereum;
+    }
+    if (!provider) {
+      // Deep link to MetaMask mobile
+      const url = encodeURIComponent(window.location.href);
+      window.location.href = `https://metamask.app.link/dapp/${window.location.host}`;
+      return;
+    }
+  } else if (type === 'coinbase') {
+    if (window.ethereum?.isCoinbaseWallet) {
+      provider = window.ethereum;
+    } else if (window.ethereum?.providers) {
+      provider = window.ethereum.providers.find(p => p.isCoinbaseWallet) || null;
+    } else if (window.ethereum) {
+      provider = window.ethereum;
+    }
+    if (!provider) {
+      window.location.href = `https://go.cb-wallet.io/dapp?url=${encodeURIComponent(window.location.href)}`;
+      return;
+    }
+  }
+
+  try {
+    const accs = await provider.request({ method: 'eth_requestAccounts' });
+    if (!accs.length) throw new Error('No accounts');
+
+    // Switch to Polygon Amoy
+    try {
+      await provider.request({
+        method: 'wallet_switchEthereumChain',
+        params: [{ chainId: AMOY_CHAIN_ID }]
+      });
+    } catch (sw) {
+      if (sw.code === 4902 || sw.code === -32603) {
+        await provider.request({
+          method: 'wallet_addEthereumChain',
+          params: [{
+            chainId: AMOY_CHAIN_ID,
+            chainName: 'Polygon Amoy Testnet',
+            nativeCurrency: { name: 'POL', symbol: 'POL', decimals: 18 },
+            rpcUrls: ['https://rpc-amoy.polygon.technology/'],
+            blockExplorerUrls: ['https://amoy.polygonscan.com/']
+          }]
+        });
+      }
+    }
+
+    S.walletAddress = accs[0];
+    localStorage.setItem('zyforix_wallet', accs[0]);
+    S.walletConnected = true;
+    _activeProvider = provider;
+    showConnectedWallet(accs[0]);
+    await syncWalletToDB(accs[0]);
+    await loadWebUserBalance(accs[0]);
+    toast(`✅ Connected: ${accs[0].slice(0,6)}...${accs[0].slice(-4)}`, 'success');
+    addTx(`🔗 ${type} Connected`, '—');
+
+    provider.on('accountsChanged', async (a) => {
+      if (!a.length) {
+        S.walletConnected = false;
+        S.walletAddress = '';
+        localStorage.removeItem('zyforix_wallet');
+        const b = document.getElementById('connect-btn');
+        if (b) { b.textContent = '🔗 Connect Wallet'; b.classList.remove('connected'); }
+        document.getElementById('wallet-not-connected').style.display = 'block';
+        document.getElementById('wallet-connected-view').style.display = 'none';
+      } else {
+        S.walletAddress = a[0];
+        localStorage.setItem('zyforix_wallet', a[0]);
+        showConnectedWallet(a[0]);
+        await syncWalletToDB(a[0]);
+        await loadWebUserBalance(a[0]);
+      }
     });
-  }catch(err){toast(`❌ ${type} failed: ${err.message.slice(0,80)}`,'err');}
+  } catch (err) {
+    toast(`❌ ${err.message.slice(0, 80)}`, 'err');
+  }
 }
 
 async function connectWalletConnect() {
-    // Wait up to 8 seconds for the WalletConnect script to load
-    let waited = 0;
-    while (typeof window.EthereumProvider === 'undefined' && typeof window.WalletConnectProvider === 'undefined' && waited < 8000) {
-        await new Promise(r => setTimeout(r, 300));
-        waited += 300;
+  toast('⏳ Loading WalletConnect...', 'info');
+
+  // Wait up to 10s for the CDN script
+  let waited = 0;
+  while (typeof window.EthereumProvider === 'undefined' && waited < 10000) {
+    await new Promise(r => setTimeout(r, 400));
+    waited += 400;
+  }
+  if (typeof window.EthereumProvider === 'undefined') {
+    // CDN failed — offer direct wallet browser links
+    const isMobile = /iPhone|iPad|Android/i.test(navigator.userAgent);
+    if (isMobile) {
+      const url = encodeURIComponent(window.location.href);
+      const choice = confirm('WalletConnect failed to load.\n\nTap OK to open in Trust Wallet, or Cancel for MetaMask Mobile.');
+      if (choice) {
+        window.location.href = `https://link.trustwallet.com/open_url?coin_id=966&url=${url}`;
+      } else {
+        window.location.href = `https://metamask.app.link/dapp/${window.location.host}`;
+      }
+    } else {
+      toast('WalletConnect failed to load. Try refreshing.', 'err');
     }
-    if (typeof window.EthereumProvider === 'undefined' && typeof window.WalletConnectProvider === 'undefined') {
-        toast('WalletConnect failed to load. Try opening in Chrome or Brave browser.', 'err');
-        return;
+    return;
+  }
+
+  try {
+    const provider = new window.EthereumProvider({
+      projectId: '48cab64c0ce3e427fea4ed6643c95496',
+      chains: [80002],
+      optionalChains: [137, 1],
+      showQrModal: true,  // ← changed to true so mobile gets the QR popup
+      qrModalOptions: { themeMode: 'dark' },
+      methods: ['eth_sendTransaction', 'eth_sign', 'personal_sign', 'eth_accounts'],
+      events: ['chainChanged', 'accountsChanged'],
+    });
+
+    await provider.connect();
+    const accounts = provider.accounts;
+    if (!accounts || accounts.length === 0) throw new Error('No accounts returned');
+
+    const address = accounts[0];
+    S.walletAddress = address;
+    localStorage.setItem('zyforix_wallet', address);
+    S.walletConnected = true;
+    _activeProvider = provider;
+    showConnectedWallet(address);
+    await syncWalletToDB(address);
+    await loadWebUserBalance(address);
+    toast('✅ WalletConnect connected!', 'success');
+    addTx('🔷 WalletConnect', '—');
+
+    provider.on('accountsChanged', async (accs) => {
+      if (!accs.length) {
+        S.walletConnected = false;
+        S.walletAddress = '';
+        localStorage.removeItem('zyforix_wallet');
+        const btn = document.getElementById('connect-btn');
+        if (btn) { btn.textContent = '🔗 Connect Wallet'; btn.classList.remove('connected'); }
+        document.getElementById('wallet-not-connected').style.display = 'block';
+        document.getElementById('wallet-connected-view').style.display = 'none';
+      } else {
+        S.walletAddress = accs[0];
+        localStorage.setItem('zyforix_wallet', accs[0]);
+        showConnectedWallet(accs[0]);
+        await syncWalletToDB(accs[0]);
+        await loadWebUserBalance(accs[0]);
+      }
+    });
+  } catch (err) {
+    if (err.message?.includes('rejected') || err.message?.includes('User rejected')) {
+      toast('Connection cancelled', 'info');
+    } else {
+      toast('WalletConnect error: ' + err.message?.slice(0, 80), 'err');
     }
-    try {
-        const provider = new window.EthereumProvider({
-            projectId: '48cab64c0ce3e427fea4ed6643c95496',
-            chains: [80002],
-            optionalChains: [137, 1],
-            showQrModal: false,
-            qrModalOptions: { themeMode: 'dark' },
-            methods: ['eth_sendTransaction', 'eth_sign', 'personal_sign'],
-            events: ['chainChanged', 'accountsChanged'],
-        });
-        await provider.connect();
-        const accounts = provider.accounts;
-        if (!accounts || accounts.length === 0) throw new Error('No accounts');
-        const address = accounts[0];
-        S.walletAddress = address;
-        localStorage.setItem('zyforix_wallet', address);
-        S.walletConnected = true;
-        _activeProvider = provider;
-        showConnectedWallet(address);
-        await syncWalletToDB(address);
-        await loadWebUserBalance(address);
-        toast('✅ Wallet connected!', 'success');
-        addTx('🔷 WalletConnect', '—');
-        provider.on('accountsChanged', async (accs) => {
-            if (!accs.length) {
-                S.walletConnected = false;
-                S.walletAddress = '';
-                localStorage.removeItem('zyforix_wallet');
-                const btn = document.getElementById('connect-btn');
-                if (btn) { btn.textContent = '🔗 Connect Wallet'; btn.classList.remove('connected'); }
-                document.getElementById('wallet-not-connected').style.display = 'block';
-                document.getElementById('wallet-connected-view').style.display = 'none';
-            } else {
-                S.walletAddress = accs[0];
-                localStorage.setItem('zyforix_wallet', accs[0]);
-                showConnectedWallet(accs[0]);
-                await syncWalletToDB(accs[0]);
-                await loadWebUserBalance(accs[0]);
-            }
-        });
-    } catch (err) {
-        console.error(err);
-        if (err.message.includes('rejected')) {
-            toast('Connection cancelled', 'info');
-            document.getElementById('wc-overlay').style.display = 'none';
-        } else {
-            toast('WalletConnect failed: ' + err.message.slice(0, 80), 'err');
-        }
-    }
+  }
 }
 // ============================================================
 // WITHDRAW
@@ -2259,9 +2396,9 @@ function fixShopScroll() {
   }
 }
 // call after every shop update
-const origUpdateShopUI = updateShopUI;
-updateShopUI = function() {
-  origUpdateShopUI();
+const _origUpdateShopUI = updateShopUI;
+window.updateShopUI = function() {
+  _origUpdateShopUI();
   fixShopScroll();
 };
 // also call once on page load
