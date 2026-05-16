@@ -2661,6 +2661,13 @@ async function startSnake() {
   const ss = document.getElementById('snake-stage');
   if (ss) ss.textContent = stage;
 }
+function snakeDir(dx, dy) {
+  if (!SN.running) return;
+  if (dx !== 0 && SN.dir.x === -dx) return;
+  if (dy !== 0 && SN.dir.y === -dy) return;
+  SN.dir.x = dx;
+  SN.dir.y = dy;
+}
 function placeSnakeFood(){SN.food={x:Math.floor(Math.random()*SN.COLS),y:Math.floor(Math.random()*SN.ROWS)};}
 async function snakeTick() {
     const h = { x: SN.snake[0].x + SN.dir.x, y: SN.snake[0].y + SN.dir.y };
