@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="canonical" href="https://www.zyforix.com/">
+<link rel="shortcut icon" href="/favicon.ico" type="image/x-icon">
+<meta name="description" content="Zyforix — Skill-based Play-to-Earn gaming on Polygon Amoy Testnet. Mine, play retro games, and earn $FORGE tokens. Built by Swapplee Technologies Ltd.">
+<meta name="keywords" content="Play-to-Earn, Polygon, Crypto Game, Retro Games, Forge Token, Web3 Gaming">
+<meta name="author" content="Swapplee Technologies Ltd.">
+<meta name="robots" content="index, follow">
+<meta property="og:title" content="Zyforix — Mine. Play. Earn.">
+<meta property="og:description" content="Play-to-Earn gaming on Polygon Amoy Testnet. No real money involved — testnet tokens only.">
+<meta property="og:image" content="https://www.zyforix.com/Zyforix%20Logo.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:url" content="https://www.zyforix.com/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Zyforix — Mine. Play. Earn.">
+<meta name="twitter:description" content="Skill-based Play-to-Earn on Polygon Amoy.">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zyforix — Mine. Play Retro Games. Earn. | Swapplee Technologies</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;600;700;900&family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --gold:#f5c842;--gold2:#e6a800;--cyan:#00e5ff;--cyan2:#0099bb;
+  --green:#00ff9d;--red:#ff4466;--purple:#b44fff;--orange:#ff8c00;
+  --bg:#030609;--bg2:#080d14;--bg3:#0d1520;
+  --surface:rgba(255,255,255,0.03);--surface2:rgba(255,255,255,0.06);
+  --border:rgba(0,229,255,0.15);--border2:rgba(0,229,255,0.30);
+  --gold-border:rgba(245,200,66,0.25);
+  --text:#e2e8f0;--text2:#94a3b8;--text3:#4a5568;
+  --font-head:'Orbitron',monospace;--font-body:'Rajdhani',sans-serif;--font-mono:'JetBrains Mono',monospace;
+  --radius:12px;--radius2:20px;--shadow:0 20px 60px rgba(0,0,0,0.6);
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);overflow-x:hidden;min-height:100vh;}
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:var(--bg2);}::-webkit-scrollbar-thumb{background:var(--cyan2);border-radius:2px;}
+  
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Zyforix",
+  "description": "Play-to-Earn gaming platform on Polygon Amoy Testnet. Earn $FORGE tokens playing retro and brain games.",
+  "applicationCategory": "Game",
+  "operatingSystem": "Web Browser",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "author": {
+    "@type": "Organization",
+    "name": "Swapplee Technologies Ltd."
+  }
+}
+</script>
+
+/* BG EFFECTS */
+.bg-grid{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(0,229,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.025) 1px,transparent 1px);background-size:60px 60px;}
+.bg-radial{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(0,80,120,.3) 0%,transparent 70%);}
+.scanlines{position:fixed;inset:0;z-index:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,.06) 3px,rgba(0,0,0,.06) 4px);}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 30px;background:rgba(3,6,9,.93);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+.nav-logo{display:flex;align-items:center;gap:10px;font-family:var(--font-head);font-size:1rem;font-weight:900;color:var(--gold);letter-spacing:3px;text-decoration:none;}
+.logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;box-shadow:0 0 18px rgba(245,200,66,.4);}
+.nav-logo span{color:var(--cyan);}
+.nav-links{display:flex;align-items:center;gap:22px;}
+.nav-links a{color:var(--text2);font-size:.76rem;font-weight:600;text-decoration:none;letter-spacing:1.5px;text-transform:uppercase;transition:color .2s;cursor:pointer;}
+.nav-links a:hover{color:var(--gold);}
+.nav-right{display:flex;align-items:center;gap:8px;}
+.nav-stat{background:var(--surface2);border:1px solid var(--gold-border);border-radius:7px;padding:5px 11px;font-family:var(--font-mono);font-size:.73rem;color:var(--gold);}
+.level-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(180,79,255,.15);border:1px solid rgba(180,79,255,.3);border-radius:6px;padding:4px 10px;font-family:var(--font-mono);font-size:.68rem;color:var(--purple);}
+.connect-btn{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;font-family:var(--font-head);font-size:.66rem;font-weight:700;letter-spacing:1px;border:none;border-radius:8px;padding:9px 16px;cursor:pointer;transition:all .2s;text-transform:uppercase;}
+.connect-btn:hover{transform:translateY(-1px);box-shadow:0 5px 18px rgba(245,200,66,.4);}
+.connect-btn.connected{background:linear-gradient(135deg,var(--green),#009960);color:#000;}
+
+/* Telegram Banner */
+.tg-banner{position:relative;z-index:1;background:linear-gradient(135deg,rgba(0,136,204,.15),rgba(0,229,255,.08));border-bottom:1px solid rgba(0,136,204,.3);padding:10px 30px;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:68px;}
+.tg-banner a{color:var(--cyan);font-family:var(--font-mono);font-size:.72rem;font-weight:700;text-decoration:none;background:rgba(0,136,204,.2);border:1px solid rgba(0,136,204,.4);border-radius:6px;padding:5px 12px;transition:all .2s;display:inline-flex;align-items:center;gap:5px;}
+.tg-banner a:hover{background:rgba(0,136,204,.35);transform:translateY(-1px);}
+.tg-banner-text{font-family:var(--font-mono);font-size:.7rem;color:var(--text2);}
+
+/* HERO */
+#home{position:relative;min-height:calc(100vh - 68px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px 60px;text-align:center;z-index:1;}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(0,229,255,.08);border:1px solid rgba(0,229,255,.25);color:var(--cyan);padding:5px 16px;border-radius:50px;font-size:.7rem;font-family:var(--font-mono);letter-spacing:1px;margin-bottom:28px;animation:pulseBorder 2s infinite;}
+@keyframes pulseBorder{0%,100%{box-shadow:0 0 0 0 rgba(0,229,255,.2);}50%{box-shadow:0 0 0 6px rgba(0,229,255,0);}}
+.live-dot{width:7px;height:7px;background:var(--green);border-radius:50%;animation:blink 1.2s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.3;}}
+.hero-title{font-family:var(--font-head);font-size:clamp(2.5rem,7vw,5rem);font-weight:900;line-height:1.05;margin-bottom:22px;}
+.hero-title .line1{color:#fff;display:block;}
+.hero-title .line2{display:block;background:linear-gradient(135deg,var(--gold) 0%,var(--orange) 50%,var(--gold) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-size:200% auto;animation:shimmer 3s linear infinite;}
+@keyframes shimmer{to{background-position:200% center;}}
+.hero-sub{max-width:560px;font-size:1.08rem;color:var(--text2);margin-bottom:36px;line-height:1.7;}
+.hero-sub strong{color:var(--cyan);}
+.hero-btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:55px;}
+.btn-primary{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;font-family:var(--font-head);font-size:.74rem;font-weight:700;letter-spacing:1.5px;border:none;border-radius:10px;padding:14px 30px;cursor:pointer;transition:all .2s;text-transform:uppercase;}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(245,200,66,.4);}
+.btn-ghost{background:transparent;color:var(--cyan);font-family:var(--font-head);font-size:.74rem;font-weight:600;letter-spacing:1.5px;border:1px solid var(--border2);border-radius:10px;padding:14px 30px;cursor:pointer;transition:all .2s;text-transform:uppercase;}
+.btn-ghost:hover{background:rgba(0,229,255,.08);border-color:var(--cyan);transform:translateY(-2px);}
+.btn-tg{background:linear-gradient(135deg,#0088cc,#006699);color:#fff;font-family:var(--font-head);font-size:.74rem;font-weight:700;letter-spacing:1.5px;border:none;border-radius:10px;padding:14px 30px;cursor:pointer;transition:all .2s;text-transform:uppercase;text-decoration:none;display:inline-flex;align-items:center;gap:8px;}
+.btn-tg:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(0,136,204,.4);}
+.hero-stats{display:flex;gap:48px;justify-content:center;flex-wrap:wrap;}
+.hstat{text-align:center;}
+.hstat-num{font-family:var(--font-head);font-size:1.7rem;font-weight:700;color:var(--gold);display:block;}
+.hstat-label{font-size:.73rem;color:var(--text3);letter-spacing:1px;text-transform:uppercase;}
+
+/* SECTIONS */
+.section{position:relative;z-index:1;padding:90px 40px;max-width:1200px;margin:0 auto;}
+.section-label{font-family:var(--font-mono);font-size:.67rem;color:var(--cyan);letter-spacing:3px;text-transform:uppercase;margin-bottom:10px;}
+.section-title{font-family:var(--font-head);font-size:clamp(1.7rem,4vw,2.8rem);font-weight:700;margin-bottom:18px;color:#fff;}
+.section-title span{color:var(--gold);}
+.section-sub{color:var(--text2);font-size:.98rem;max-width:600px;margin-bottom:50px;}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);padding:28px;transition:all .3s;position:relative;overflow:hidden;}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:0;transition:opacity .3s;}
+.card:hover{border-color:var(--border2);transform:translateY(-3px);box-shadow:0 0 30px rgba(0,229,255,.15);}
+.card:hover::before{opacity:1;}
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:25px;}
+.grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;}
+.grid-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;}
+
+/* FEATURE CARDS */
+.feature-icon{width:52px;height:52px;background:linear-gradient(135deg,rgba(0,229,255,.15),rgba(0,229,255,.04));border:1px solid rgba(0,229,255,.2);border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;margin-bottom:18px;}
+.feature-title{font-family:var(--font-head);font-size:.83rem;font-weight:700;color:#fff;margin-bottom:8px;letter-spacing:1px;}
+.feature-desc{font-size:.88rem;color:var(--text2);line-height:1.7;}
+
+/* STEPS */
+.steps{display:flex;flex-wrap:wrap;}
+.step{flex:1;min-width:180px;padding:28px;position:relative;}
+.step-num{font-family:var(--font-head);font-size:2.8rem;font-weight:900;color:rgba(0,229,255,.1);line-height:1;margin-bottom:12px;}
+.step-title{font-family:var(--font-head);font-size:.78rem;color:var(--gold);margin-bottom:8px;letter-spacing:1px;}
+.step-desc{font-size:.86rem;color:var(--text2);}
+
+/* TOKEN */
+.token-ring{position:relative;width:250px;height:250px;margin:0 auto 30px;}
+.token-ring svg{width:100%;height:100%;}
+.token-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.token-symbol{font-family:var(--font-head);font-size:1.4rem;font-weight:900;color:var(--gold);}
+.token-supply{font-size:.68rem;color:var(--text2);font-family:var(--font-mono);}
+.legend-item{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.legend-dot{width:11px;height:11px;border-radius:3px;flex-shrink:0;}
+.legend-label{flex:1;font-size:.86rem;color:var(--text2);}
+.legend-pct{font-family:var(--font-mono);font-size:.8rem;font-weight:700;}
+.network-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(130,71,229,.1);border:1px solid rgba(130,71,229,.3);border-radius:6px;padding:4px 10px;font-family:var(--font-mono);font-size:.68rem;color:var(--purple);margin-top:10px;}
+
+/* GAME AREA */
+#game-section{position:relative;z-index:1;padding:80px 20px;}
+.game-wrapper{max-width:1000px;margin:0 auto;}
+.game-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:16px;scrollbar-width:none;}
+.game-tabs::-webkit-scrollbar{display:none;}
+.tab-btn{background:var(--surface);border:1px solid var(--border);color:var(--text2);padding:8px 14px;border-radius:7px;cursor:pointer;white-space:nowrap;font-family:var(--font-body);font-size:.8rem;font-weight:600;transition:all .2s;flex-shrink:0;}
+.tab-btn:hover{border-color:var(--border2);color:var(--text);}
+.tab-btn.active{background:linear-gradient(135deg,var(--gold),var(--gold2));border-color:transparent;color:#000;font-weight:700;}
+.game-shell{background:var(--bg2);border:1px solid var(--border);border-radius:0 var(--radius2) var(--radius2) var(--radius2);overflow:hidden;min-height:530px;}
+.game-panel{display:none;}
+.game-panel.active{display:flex;flex-direction:column;}
+.game-topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-bottom:1px solid var(--border);background:rgba(0,0,0,.3);flex-wrap:wrap;gap:8px;}
+.game-topbar-title{font-family:var(--font-head);font-size:.8rem;font-weight:700;color:var(--gold);letter-spacing:2px;}
+.game-topbar-stats{display:flex;gap:10px;flex-wrap:wrap;}
+.stat-pill{display:flex;align-items:center;gap:5px;background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:4px 9px;font-family:var(--font-mono);font-size:.7rem;}
+.stat-pill .label{color:var(--text3);}
+.stat-pill .val{color:var(--gold);font-weight:700;}
+.game-body{flex:1;padding:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+
+/* BUTTONS */
+.action-btn{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;font-family:var(--font-head);font-size:.7rem;font-weight:700;letter-spacing:1.5px;border:none;border-radius:9px;padding:12px 24px;cursor:pointer;transition:all .2s;text-transform:uppercase;margin:5px;}
+.action-btn:hover{transform:translateY(-2px);box-shadow:0 5px 16px rgba(245,200,66,.35);}
+.action-btn:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+.action-btn.secondary{background:transparent;color:var(--cyan);border:1px solid var(--border2);}
+.action-btn.secondary:hover{background:rgba(0,229,255,.08);box-shadow:0 4px 16px rgba(0,229,255,.2);}
+.action-btn.purple{background:linear-gradient(135deg,var(--purple),#8800cc);color:#fff;}
+.action-btn.danger{background:linear-gradient(135deg,var(--red),#cc0033);color:#fff;}
+.action-btn.tg-btn{background:linear-gradient(135deg,#0088cc,#006699);color:#fff;}
+.action-btn.tg-btn:hover{box-shadow:0 5px 16px rgba(0,136,204,.35);}
+.form-input{background:rgba(0,0,0,.5);border:1px solid var(--border);border-radius:9px;color:var(--text);font-family:var(--font-mono);font-size:.86rem;padding:12px 15px;width:100%;max-width:400px;margin:6px auto;display:block;transition:border-color .2s;}
+.form-input:focus{outline:none;border-color:var(--cyan);}
+
+/* MINING */
+.mine-rock{font-size:6rem;cursor:pointer;display:block;margin:8px auto;user-select:none;filter:drop-shadow(0 0 18px rgba(245,200,66,.3));transition:transform .08s;}
+.mine-rock:active{transform:scale(.78);}
+.bar-wrap{width:100%;max-width:320px;margin:14px auto 0;}
+.bar-label{display:flex;justify-content:space-between;font-size:.7rem;color:var(--text3);margin-bottom:5px;font-family:var(--font-mono);}
+.bar-track{height:7px;background:rgba(255,255,255,.05);border-radius:10px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:10px;transition:width .3s;}
+.energy-fill{background:linear-gradient(90deg,var(--cyan),var(--green));}
+.auto-fill{background:linear-gradient(90deg,var(--purple),var(--cyan));}
+.xp-fill{background:linear-gradient(90deg,var(--purple),var(--cyan));}
+.mine-status-row{font-family:var(--font-mono);font-size:.76rem;color:var(--text2);margin-top:10px;display:flex;align-items:center;gap:8px;justify-content:center;}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--red);flex-shrink:0;}
+.status-dot.active{background:var(--green);animation:blink 1s infinite;}
+.upgrade-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:390px;margin-top:14px;}
+.upgrade-card{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:10px;text-align:center;cursor:pointer;transition:all .2s;}
+.upgrade-card:hover{border-color:var(--gold-border);transform:translateY(-2px);}
+.uc-icon{font-size:1.4rem;margin-bottom:4px;}
+.uc-name{font-size:.62rem;color:var(--text2);font-family:var(--font-mono);}
+.uc-cost{font-size:.62rem;color:var(--gold);font-family:var(--font-mono);margin-top:3px;}
+.uc-level{font-size:.58rem;color:var(--cyan);margin-top:2px;}
+
+/* CANVASES */
+#shooter-canvas,#snake-canvas,#tetris-canvas,#pong-canvas,#breakout-canvas,#simon-canvas{display:block;margin:0 auto;border:1px solid var(--border);border-radius:10px;background:#000;max-width:100%;}
+.dpad{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);gap:4px;margin:10px auto 0;}
+.dpad-btn{background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--cyan);font-size:.9rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;user-select:none;}
+.dpad-btn:hover{background:var(--surface);border-color:var(--cyan);}
+.dpad-btn:active{transform:scale(.88);}
+
+/* MINESWEEPER */
+.ms-board{display:grid;gap:2px;margin:0 auto;}
+.ms-cell{width:30px;height:30px;background:var(--surface2);border:1px solid var(--border);border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-family:var(--font-mono);cursor:pointer;transition:all .12s;user-select:none;}
+.ms-cell:hover:not(.revealed){background:var(--surface);border-color:var(--border2);}
+.ms-cell.revealed{background:rgba(0,0,0,.5);border-color:rgba(255,255,255,.04);cursor:default;}
+.ms-cell.flagged{color:var(--red);}
+.ms-cell.mine-hit{background:rgba(255,68,102,.3);border-color:var(--red);}
+
+/* MEMORY */
+.mem-grid{display:grid;gap:8px;max-width:480px;margin:16px auto;}
+.mem-card{aspect-ratio:1;background:var(--surface2);border:1px solid var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.65rem;cursor:pointer;transition:all .3s;user-select:none;}
+.mem-card.flipped{border-color:var(--gold-border);background:rgba(245,200,66,.05);}
+.mem-card.matched{border-color:rgba(0,255,157,.5);background:rgba(0,255,157,.05);cursor:default;}
+.mem-card.nope{animation:shake .4s;}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-5px);}75%{transform:translateX(5px);}}
+
+/* REACTION */
+.reaction-area{width:100%;max-width:400px;height:200px;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer;font-size:1.4rem;font-family:var(--font-head);font-weight:700;letter-spacing:2px;text-transform:uppercase;transition:all .2s;user-select:none;border:2px solid;}
+.reaction-area.wait{background:rgba(255,68,102,.1);border-color:rgba(255,68,102,.4);color:var(--red);}
+.reaction-area.ready{background:rgba(0,255,157,.08);border-color:rgba(0,255,157,.4);color:var(--green);animation:pulseG .5s infinite;}
+@keyframes pulseG{0%,100%{box-shadow:0 0 0 0 rgba(0,255,157,.4);}50%{box-shadow:0 0 0 12px rgba(0,255,157,0);}}
+.react-sub{font-size:.65rem;color:var(--text2);font-family:var(--font-mono);font-weight:400;}
+.time-badge{background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:3px 8px;font-family:var(--font-mono);font-size:.7rem;color:var(--text2);}
+.time-badge.best{border-color:var(--gold-border);color:var(--gold);}
+
+/* SCRAMBLE */
+.sc-word{font-family:var(--font-head);font-size:2.2rem;font-weight:900;letter-spacing:8px;color:var(--cyan);text-shadow:0 0 22px rgba(0,229,255,.5);margin:14px 0;}
+.sc-timer-bar{width:100%;max-width:370px;height:6px;background:rgba(255,255,255,.06);border-radius:10px;overflow:hidden;margin:0 auto 14px;}
+.sc-timer-fill{height:100%;background:linear-gradient(90deg,var(--green),var(--gold));border-radius:10px;transition:width .1s linear;}
+
+/* DICE */
+.dice-display{display:flex;gap:16px;justify-content:center;margin:16px 0;}
+.die{width:76px;height:76px;background:var(--surface2);border:2px solid var(--border);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:2.3rem;transition:all .3s;}
+.die.rolling{animation:roll .55s ease;}
+@keyframes roll{0%,100%{transform:rotate(0);}25%{transform:rotate(-15deg) scale(1.1);}75%{transform:rotate(15deg) scale(1.1);}}
+
+/* SIMON SAYS */
+.simon-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;width:200px;margin:0 auto;}
+.simon-btn{height:80px;border-radius:12px;cursor:pointer;transition:all .15s;border:3px solid transparent;user-select:none;}
+.simon-btn.lit{filter:brightness(2);transform:scale(1.04);}
+.simon-btn[data-color="green"]{background:#1a8a3c;border-color:#27c75c;}
+.simon-btn[data-color="red"]{background:#8a1a1a;border-color:#c72727;}
+.simon-btn[data-color="yellow"]{background:#8a7a1a;border-color:#c7b327;}
+.simon-btn[data-color="blue"]{background:#1a3a8a;border-color:#2757c7;}
+
+/* BREAKOUT */
+/* styles handled by canvas */
+
+/* SUDOKU */
+.sudoku-grid{display:grid;grid-template-columns:repeat(9,32px);gap:1px;margin:0 auto;background:#333;}
+.sudoku-cell{width:32px;height:32px;background:var(--bg2);display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:.85rem;cursor:pointer;transition:all .15s;user-select:none;border:none;}
+.sudoku-cell:nth-child(3n){border-right:2px solid var(--cyan);}
+.sudoku-cell.fixed{color:var(--text);font-weight:700;}
+.sudoku-cell.player{color:var(--gold);}
+.sudoku-cell.error{color:var(--red);}
+.sudoku-cell.selected{background:rgba(0,229,255,.15);}
+.sudoku-row-3{border-bottom:2px solid var(--cyan);}
+.num-pad{display:flex;gap:5px;margin-top:10px;flex-wrap:wrap;justify-content:center;}
+.num-key{width:32px;height:32px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:.88rem;cursor:pointer;color:var(--text);transition:all .15s;}
+.num-key:hover{border-color:var(--gold);color:var(--gold);}
+
+/* MATH CHALLENGE */
+.math-display{font-family:var(--font-head);font-size:2.8rem;font-weight:900;color:#fff;margin:14px 0;text-align:center;}
+.math-options{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:320px;margin:0 auto;}
+.math-opt{background:var(--surface2);border:2px solid var(--border);border-radius:12px;padding:16px;font-family:var(--font-head);font-size:1.3rem;color:#fff;cursor:pointer;transition:all .2s;text-align:center;}
+.math-opt:hover{border-color:var(--gold);color:var(--gold);}
+.math-opt.correct{border-color:var(--green);background:rgba(0,255,157,.1);color:var(--green);}
+.math-opt.wrong{border-color:var(--red);background:rgba(255,68,102,.1);color:var(--red);}
+
+/* SHOP */
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:12px;width:100%;max-width:700px;}
+.shop-item{background:var(--surface2);border:1px solid var(--border);border-radius:13px;padding:16px;text-align:center;transition:all .2s;}
+.shop-item:hover{border-color:var(--gold-border);transform:translateY(-2px);}
+.si-icon{font-size:2rem;margin-bottom:8px;}
+.si-name{font-family:var(--font-head);font-size:.72rem;color:#fff;margin-bottom:5px;letter-spacing:1px;}
+.si-desc{font-size:.78rem;color:var(--text2);margin-bottom:10px;line-height:1.5;}
+.si-cost{font-family:var(--font-mono);font-size:.75rem;color:var(--gold);margin-bottom:8px;}
+.si-owned{font-family:var(--font-mono);font-size:.65rem;color:var(--cyan);margin-bottom:6px;}
+
+/* === FIX: SHOP FULL VISIBILITY === */
+.game-panel#tab-shop .game-body {
+  max-height: 500vh !important;      /* dynamic height, not fixed 520px */
+  min-height: 480px;
+  overflow-y: auto;
+  align-items: flex-start;
+  padding: 12px 8px 20px 12px;
+}
+
+/* make scrollbar always visible on WebKit (Chrome, Edge) */
+.game-panel#tab-shop .game-body::-webkit-scrollbar {
+  width: 6px;
+  background: var(--bg2);
+}
+.game-panel#tab-shop .game-body::-webkit-scrollbar-thumb {
+  background: var(--cyan2);
+  border-radius: 3px;
+}
+
+/* ensure all three sections stack without clipping */
+.shop-section-title {
+  margin-top: 20px;
+  margin-bottom: 12px;
+}
+.shop-grid-wide, .weapons-grid {
+  margin-bottom: 16px;
+}
+
+/* if weapons grid is squashed on small screens */
+.weapons-grid {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+    
+/* AIRDROPS */
+.airdrop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;width:100%;max-width:700px;}
+.airdrop-card{background:var(--surface2);border:1px solid var(--border);border-radius:13px;padding:18px;text-align:center;position:relative;overflow:hidden;}
+.airdrop-card::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(180,79,255,.12),transparent 70%);pointer-events:none;}
+.ac-icon{font-size:2.3rem;margin-bottom:8px;}
+.ac-title{font-family:var(--font-head);font-size:.75rem;color:#fff;margin-bottom:5px;letter-spacing:1px;}
+.ac-desc{font-size:.78rem;color:var(--text2);margin-bottom:10px;}
+.ac-cost{font-family:var(--font-mono);font-size:.75rem;color:var(--purple);margin-bottom:10px;}
+.airdrop-pulse{position:absolute;top:10px;right:10px;width:7px;height:7px;background:var(--purple);border-radius:50%;animation:blink 1.5s infinite;}
+.cs-badge{display:inline-block;background:rgba(180,79,255,.15);border:1px solid rgba(180,79,255,.3);color:var(--purple);padding:2px 9px;border-radius:20px;font-family:var(--font-mono);font-size:.63rem;letter-spacing:1px;margin-bottom:8px;}
+.drop-result{background:var(--surface2);border:1px solid var(--gold-border);border-radius:10px;padding:12px;margin-top:12px;font-family:var(--font-mono);font-size:.8rem;color:var(--gold);text-align:center;animation:fadeIn .4s ease;}
+@keyframes fadeIn{from{opacity:0;transform:scale(.95);}to{opacity:1;transform:scale(1);}}
+
+/* WALLET */
+.wallet-panel{width:100%;max-width:520px;}
+.wallet-card{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:14px;}
+.wallet-addr{font-family:var(--font-mono);font-size:.75rem;color:var(--cyan);background:rgba(0,229,255,.05);border:1px solid rgba(0,229,255,.15);border-radius:7px;padding:10px 13px;margin:10px 0;word-break:break-all;}
+.wallet-balance{font-family:var(--font-head);font-size:1.9rem;font-weight:900;color:var(--gold);margin:8px 0 4px;}
+.wallet-balance-label{font-size:.72rem;color:var(--text3);font-family:var(--font-mono);}
+.tx-item{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-family:var(--font-mono);font-size:.72rem;}
+.tx-item:last-child{border-bottom:none;}
+.tx-type{color:var(--text2);}
+.tx-amount{color:var(--green);}
+.tx-time{color:var(--text3);}
+.withdraw-info{font-size:.74rem;color:var(--text3);font-family:var(--font-mono);line-height:1.6;padding:10px;background:rgba(0,229,255,.04);border:1px solid rgba(0,229,255,.1);border-radius:8px;margin-top:10px;}
+
+/* WALLET OPTIONS */
+.wallet-options{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-bottom:20px;}
+.wallet-opt{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:12px;width:110px;cursor:pointer;transition:all .2s;text-align:center;position:relative;}
+.wallet-opt:hover{transform:translateY(-3px);border-color:var(--gold-border);background:var(--surface);}
+.wallet-opt-badge{position:absolute;top:-8px;right:6px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;font-size:.55rem;font-weight:bold;font-family:var(--font-mono);padding:2px 6px;border-radius:20px;letter-spacing:.5px;}
+.wallet-opt-icon{font-size:2rem;margin-bottom:4px;}
+.wallet-opt-name{font-family:var(--font-head);font-size:.7rem;font-weight:700;color:#fff;margin-bottom:2px;}
+.wallet-opt-desc{font-size:.6rem;color:var(--text3);font-family:var(--font-mono);}
+.gas-explainer{background:rgba(245,200,66,.08);border:1px solid var(--gold-border);border-radius:14px;padding:14px;margin-bottom:18px;text-align:left;font-size:.8rem;line-height:1.6;color:var(--text2);}
+.gas-explainer strong{color:var(--gold);}
+.gas-explainer .tip{color:var(--green);font-weight:600;}
+.faucet-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:14px 0;}
+.faucet-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:left;}
+.faucet-card-title{font-family:var(--font-head);font-size:.7rem;font-weight:700;color:var(--cyan);margin-bottom:4px;}
+.faucet-card-desc{font-size:.7rem;color:var(--text2);margin-bottom:6px;}
+.faucet-limit{font-size:.65rem;color:var(--text3);font-family:var(--font-mono);margin-bottom:8px;}
+
+/* DIFF BADGES */
+.diff-badge{display:inline-block;padding:2px 8px;border-radius:4px;font-family:var(--font-mono);font-size:.6rem;letter-spacing:1px;text-transform:uppercase;}
+.diff-easy{background:rgba(0,255,157,.15);color:var(--green);}
+.diff-med{background:rgba(245,200,66,.15);color:var(--gold);}
+.diff-hard{background:rgba(255,68,102,.15);color:var(--red);}
+.diff-expert{background:rgba(180,79,255,.15);color:var(--purple);}
+
+/* STREAK MODAL */
+.overlay{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);}
+.modal-box{background:var(--bg3);border:1px solid var(--gold-border);border-radius:var(--radius2);padding:36px;max-width:420px;width:90%;text-align:center;box-shadow:0 0 60px rgba(245,200,66,.15);}
+.modal-box h3{font-family:var(--font-head);font-size:1.1rem;color:var(--gold);margin-bottom:12px;}
+.modal-box p{color:var(--text2);font-size:.88rem;margin-bottom:22px;line-height:1.6;}
+
+/* LEADERBOARD */
+.lb-table{width:100%;border-collapse:collapse;}
+.lb-table th{padding:11px 13px;text-align:left;font-family:var(--font-mono);font-size:.66rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid var(--border);}
+.lb-table td{padding:12px 13px;font-size:.86rem;border-bottom:1px solid rgba(255,255,255,.03);}
+.lb-table tr:hover td{background:var(--surface2);}
+.lb-rank{font-family:var(--font-head);font-size:.8rem;color:var(--text3);}
+.lb-rank.gold{color:var(--gold);}
+.lb-rank.silver{color:#94a3b8;}
+.lb-rank.bronze{color:#cd7f32;}
+.lb-name{display:flex;align-items:center;gap:8px;}
+.lb-avatar{width:28px;height:28px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:.82rem;}
+.lb-score{font-family:var(--font-mono);color:var(--gold);}
+.lb-earned{font-family:var(--font-mono);color:var(--green);font-size:.8rem;}
+
+/* ROADMAP */
+.rm-phase{font-family:var(--font-mono);font-size:.66rem;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;}
+.rm-phase.done{color:var(--green);}
+.rm-phase.act{color:var(--gold);}
+.rm-phase.plan{color:var(--text3);}
+.rm-title{font-family:var(--font-head);font-size:.8rem;color:#fff;margin-bottom:8px;}
+.rm-desc{font-size:.83rem;color:var(--text2);line-height:1.6;}
+
+/* TOAST */
+#toast-container{position:fixed;bottom:26px;right:26px;z-index:9999;display:flex;flex-direction:column;gap:7px;}
+.toast-msg{display:flex;align-items:center;gap:9px;background:var(--bg3);border:1px solid var(--border);border-left:3px solid var(--gold);border-radius:9px;padding:11px 16px;font-size:.83rem;font-family:var(--font-body);font-weight:600;min-width:190px;max-width:330px;box-shadow:var(--shadow);animation:tIn .3s ease;}
+.toast-msg.err{border-left-color:var(--red);}
+.toast-msg.success{border-left-color:var(--green);}
+.toast-msg.info{border-left-color:var(--cyan);}
+@keyframes tIn{from{transform:translateX(110%);opacity:0;}to{transform:translateX(0);opacity:1;}}
+@keyframes tOut{from{transform:translateX(0);opacity:1;}to{transform:translateX(110%);opacity:0;}}
+.toast-msg.out{animation:tOut .3s ease forwards;}
+
+/* FOOTER */
+footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid var(--border);padding:65px 40px 36px;}
+.footer-inner{max-width:1200px;margin:0 auto;}
+.footer-top{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:40px;margin-bottom:50px;}
+.footer-brand .logo{font-family:var(--font-head);font-size:1.05rem;font-weight:900;color:var(--gold);letter-spacing:3px;}
+.footer-brand .logo span{color:var(--cyan);}
+.footer-brand p{color:var(--text2);font-size:.84rem;margin:13px 0;line-height:1.7;max-width:280px;}
+.footer-brand .made-by{font-family:var(--font-mono);font-size:.68rem;color:var(--text3);}
+.footer-brand .made-by strong{color:var(--cyan);}
+.footer-col h5{font-family:var(--font-head);font-size:.68rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text);margin-bottom:16px;}
+.footer-col a{display:block;color:var(--text2);text-decoration:none;font-size:.84rem;margin-bottom:9px;transition:color .2s;}
+.footer-col a:hover{color:var(--gold);}
+.footer-bottom{display:flex;align-items:center;justify-content:space-between;padding-top:26px;border-top:1px solid var(--border);flex-wrap:wrap;gap:12px;}
+.footer-bottom p{font-size:.73rem;color:var(--text3);font-family:var(--font-mono);}
+.footer-bottom p strong{color:var(--cyan);}
+.footer-socials{display:flex;gap:8px;}
+.social-btn{width:33px;height:33px;background:var(--surface);border:1px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:.88rem;cursor:pointer;transition:all .2s;text-decoration:none;color:var(--text);}
+.social-btn:hover{border-color:var(--border2);transform:translateY(-2px);}
+
+/* TG PANEL */
+.tg-panel{width:100%;max-width:600px;text-align:center;}
+.tg-card{background:linear-gradient(135deg,rgba(0,136,204,.12),rgba(0,80,120,.08));border:1px solid rgba(0,136,204,.3);border-radius:14px;padding:24px;margin-bottom:16px;text-align:left;}
+.tg-card-title{font-family:var(--font-head);font-size:.8rem;color:#00aaff;margin-bottom:8px;letter-spacing:1px;}
+.tg-card p{font-size:.86rem;color:var(--text2);line-height:1.7;margin-bottom:10px;}
+.tg-link{display:inline-flex;align-items:center;gap:7px;background:rgba(0,136,204,.2);border:1px solid rgba(0,136,204,.4);color:#00aaff;font-family:var(--font-mono);font-size:.75rem;padding:8px 14px;border-radius:7px;text-decoration:none;margin:4px;transition:all .2s;}
+.tg-link:hover{background:rgba(0,136,204,.35);transform:translateY(-1px);}
+.tg-commands{list-style:none;padding:0;}
+.tg-commands li{padding:6px 0;border-bottom:1px solid var(--border);font-family:var(--font-mono);font-size:.76rem;color:var(--text2);display:flex;align-items:center;gap:8px;}
+.tg-commands li:last-child{border-bottom:none;}
+.tg-commands li code{color:var(--cyan);background:rgba(0,229,255,.08);padding:2px 7px;border-radius:4px;}
+.tg-commands li span{color:var(--text3);font-size:.7rem;}
+
+/* PREMIUM */
+.premium-notice{background:rgba(0,229,255,.04);border:1px solid rgba(0,229,255,.1);border-radius:10px;padding:14px;font-family:var(--font-mono);font-size:.68rem;color:var(--text3);line-height:1.8;text-align:center;}
+
+/* ===== FULLSCREEN ===== */
+.fullscreen-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text2);font-size:.75rem;padding:5px 10px;border-radius:6px;cursor:pointer;transition:all .2s;font-family:var(--font-mono);white-space:nowrap;}
+.fullscreen-btn:hover{border-color:var(--gold);color:var(--gold);}
+.game-shell.is-fullscreen{position:fixed!important;inset:0!important;z-index:2500!important;border-radius:0!important;max-height:100vh!important;overflow-y:auto;}
+.game-shell.is-fullscreen .game-body{min-height:calc(100vh - 120px);}
+.fs-topbar-btn{display:flex;align-items:center;gap:6px;}
+
+/* ===== WEAPON UNLOCK BADGES ===== */
+.weapon-card{background:var(--surface2);border:2px solid var(--border);border-radius:12px;padding:12px;text-align:center;transition:all .2s;position:relative;}
+.weapon-card.owned{border-color:var(--green);background:rgba(0,255,157,.05);}
+.weapon-card.active-weapon{border-color:var(--gold);background:rgba(245,200,66,.08);}
+.weapon-card:hover:not(.owned){border-color:var(--gold-border);transform:translateY(-2px);}
+.weapon-icon{font-size:1.8rem;margin-bottom:6px;}
+.weapon-name{font-family:var(--font-head);font-size:.68rem;color:#fff;letter-spacing:1px;margin-bottom:3px;}
+.weapon-desc{font-size:.68rem;color:var(--text2);margin-bottom:6px;line-height:1.4;}
+.weapon-cost{font-family:var(--font-mono);font-size:.65rem;color:var(--gold);margin-bottom:6px;}
+.weapon-status{font-family:var(--font-mono);font-size:.6rem;color:var(--cyan);}
+.weapons-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;width:100%;max-width:800px;margin-bottom:14px;}
+
+/* ===== GAME UPGRADES IN SHOP ===== */
+.shop-section-title{font-family:var(--font-head);font-size:.72rem;color:var(--gold);letter-spacing:2px;margin:16px 0 8px;width:100%;text-align:left;padding-left:2px;border-bottom:1px solid var(--gold-border);padding-bottom:6px;}
+.shop-grid-wide{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;width:100%;max-width:900px;}
+
+/* ===== MOBILE GAME OPTIMIZATIONS ===== */
+@media(max-width:600px){
+  #shooter-canvas,#pong-canvas,#breakout-canvas{width:100%!important;height:auto!important;}
+  #snake-canvas,#tetris-canvas{max-width:100%;}
+  #simon-canvas{max-width:100%;}
+  .mem-card{font-size:1.2rem!important;}
+  .math-display{font-size:2rem!important;}
+  .sc-word{font-size:1.6rem!important;letter-spacing:4px!important;}
+  .dpad{grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);}
+  .dpad-btn{font-size:1.1rem;}
+  .game-topbar{padding:10px 12px;}
+  .game-body{padding:12px 8px;}
+  .game-tabs{gap:4px;}
+  .tab-btn{padding:7px 10px;font-size:.72rem;}
+  .stat-pill{padding:3px 6px;font-size:.62rem;}
+  .action-btn{padding:10px 16px;font-size:.65rem;}
+  canvas{touch-action:none;}
+}
+@media(max-width:400px){
+  .hero-title{font-size:2rem!important;}
+  .hero-stats{gap:16px;}
+  .hstat-num{font-size:1.3rem!important;}
+  nav{padding:0 10px;}
+  .nav-right{gap:4px;}
+  .connect-btn{padding:7px 10px;font-size:.58rem;}
+}
+
+@media(max-width:768px){nav{padding:0 14px;}.nav-links{display:none;}.nav-stat{display:none;}.section{padding:60px 16px;}.footer-top{grid-template-columns:1fr 1fr;}.hero-stats{gap:26px;}.tg-banner{padding:10px 14px;gap:8px;}}
+@media(max-width:480px){.footer-top{grid-template-columns:1fr;}.footer-bottom{flex-direction:column;text-align:center;}.tg-banner{flex-direction:column;}}
+.account-banner{margin:0 auto 12px;max-width:1100px;padding:10px 14px;border-radius:12px;font-size:.78rem;text-align:center;font-family:var(--font-mono)}
+.account-banner.guest{background:rgba(255,68,102,.08);border:1px solid rgba(255,68,102,.35);color:#ffb3c1}
+.account-banner.ok{background:rgba(0,255,157,.06);border:1px solid rgba(0,255,157,.25);color:var(--green)}
+.wallet-opt-icon img{border-radius:8px;display:block;margin:0 auto}
+/* ── Arena ── */
+.arena-tab{background:linear-gradient(135deg,rgba(245,200,66,.18),rgba(0,229,255,.12))!important;border-color:var(--gold)!important;color:var(--gold)!important}
+.arena-body{display:block!important;text-align:left;padding:16px!important}
+.arena-intro{color:var(--text2);font-size:.82rem;line-height:1.6;margin:0 0 14px}
+.arena-invite{background:rgba(180,79,255,.12);border:1px solid var(--purple);border-radius:12px;padding:12px;margin-bottom:12px;font-size:.85rem;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.arena-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:16px}
+.arena-card{background:var(--surface2);border:1px solid var(--border2);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.arena-card .ac-top{display:flex;align-items:center;gap:8px}.ac-icon{font-size:1.6rem}.ac-name{font-family:var(--font-head);color:#fff;font-size:.95rem;flex:1}
+.ac-players{font-size:.65rem;color:var(--text3);font-family:var(--font-mono)}
+.ac-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.ac-stats div{background:rgba(0,0,0,.25);border-radius:8px;padding:6px;text-align:center}
+.ac-stats span{display:block;font-size:.55rem;color:var(--text3);font-family:var(--font-mono);letter-spacing:1px}.ac-stats b{color:var(--gold);font-family:var(--font-head);font-size:.9rem}
+.ac-how{font-size:.7rem;color:var(--text2);min-height:2.4em}.ac-row{display:flex;gap:6px}.ac-row .action-btn{flex:1;margin:0;font-size:.62rem;padding:8px}
+.arena-card .action-btn{margin:0}.arena-card .action-btn:disabled{opacity:.5;cursor:default}
+.arena-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.arena-sec{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px;min-width:0}
+.arena-sec h3{font-family:var(--font-head);font-size:.78rem;color:var(--cyan);letter-spacing:1px;margin:0 0 10px}.arena-sec h3 small{color:var(--text3);font-size:.6rem}
+.lb-tabs{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}.lb-tab{background:transparent;border:1px solid var(--border);color:var(--text2);border-radius:20px;padding:4px 10px;font-size:.7rem;cursor:pointer}
+.lb-tab.on{border-color:var(--cyan);color:var(--cyan)}
+.arena-table{width:100%;border-collapse:collapse;font-size:.75rem;table-layout:fixed}
+.arena-table td:nth-child(1),.arena-table th:nth-child(1){width:34px}.arena-table td:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arena-table td:nth-child(3),.arena-table th:nth-child(3){width:62px}.arena-table td:nth-child(4),.arena-table th:nth-child(4){width:48px}.arena-table td:nth-child(5),.arena-table th:nth-child(5){width:58px}.arena-table td,.arena-table th{padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.04);text-align:left}
+.arena-table th{color:var(--text3);font-weight:normal;font-size:.6rem;font-family:var(--font-mono)}
+.arena-table .sc{color:#fff;font-family:var(--font-mono);text-align:right}.arena-table .pz{color:var(--gold);font-size:.65rem;text-align:right}
+.arena-table tr.me td{background:rgba(0,229,255,.08)}.arena-table tr.up td:first-child{border-left:3px solid var(--green)}.arena-table tr.down td:first-child{border-left:3px solid var(--red)}
+.arena-table .empty{text-align:center;color:var(--text3);padding:16px}
+.watch{background:none;border:1px solid var(--border);color:var(--cyan);border-radius:6px;font-size:.6rem;padding:2px 6px;cursor:pointer}
+.arena-note{font-size:.7rem;color:var(--text3);line-height:1.5;margin:8px 0}.arena-note b{color:var(--text2)}
+.tiers{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:6px}.tier{font-size:.62rem;font-family:var(--font-mono);padding:3px 7px;border-radius:10px;color:var(--text3);border:1px solid rgba(255,255,255,.06)}
+.tier.on{color:var(--bg);background:var(--gold);border-color:var(--gold);font-weight:bold}.tarrow{color:var(--text3);font-size:.7rem}
+.duel-row{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center;font-size:.75rem;padding:8px;border-bottom:1px solid rgba(255,255,255,.05);cursor:pointer}
+.duel-row .sc{font-family:var(--font-mono);color:#fff}.duel-row .share{background:none;border:1px solid var(--purple);color:var(--purple);border-radius:6px;font-size:.6rem;padding:3px 8px}
+.skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.skin{background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;font-size:.68rem}
+.skin .sw{display:flex;height:14px;border-radius:4px;overflow:hidden}.skin .sw i{flex:1}.sk-name{color:#fff}
+.skin button{background:transparent;border:1px solid var(--cyan);color:var(--cyan);border-radius:6px;padding:4px;font-size:.62rem;cursor:pointer}
+.sk-eq{color:var(--green)}.sk-lock{color:var(--text3)}
+.store-item{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.75rem}
+.store-item b{color:#fff}.store-item span{color:var(--text3);font-size:.65rem;grid-column:1}.store-item button{grid-row:1/3;grid-column:2;background:var(--gold);border:0;color:#000;font-weight:bold;border-radius:8px;padding:8px 12px;cursor:pointer}
+.arena-overlay{position:fixed;inset:0;z-index:5000;background:var(--bg);flex-direction:column;align-items:center;justify-content:flex-start;padding:max(10px,env(safe-area-inset-top)) 10px 10px;gap:8px;touch-action:none;user-select:none;-webkit-user-select:none}
+.ao-top{width:100%;max-width:480px;display:flex;justify-content:space-between;align-items:center;font-family:var(--font-mono);font-size:.65rem;color:var(--gold);letter-spacing:1px}
+.ao-x{background:none;border:1px solid var(--border2);color:var(--text);border-radius:8px;width:34px;height:34px;font-size:1rem;cursor:pointer}
+.ao-hud{width:100%;max-width:480px;display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:.75rem;color:var(--text2)}.ao-hud b{color:#fff;font-size:1rem}
+.ao-stage{position:relative;width:100%;max-width:480px;flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:0}
+#ao-canvas{max-width:100%;max-height:100%;width:auto;height:auto;border:1px solid var(--border2);border-radius:12px;image-rendering:pixelated;touch-action:none}
+.ao-banner{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-family:var(--font-head);font-size:2.4rem;color:var(--gold);text-shadow:0 0 20px rgba(245,200,66,.6);pointer-events:none}
+.ao-result{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92%,380px);background:var(--bg3);border:1px solid var(--border2);border-radius:18px;padding:20px;text-align:center;box-shadow:var(--shadow)}
+.res-score{font-family:var(--font-head);font-size:2.6rem;color:var(--gold)}.res-sub{color:var(--text2);font-size:.75rem;margin-bottom:10px}
+.res-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}.res-chips span{background:rgba(0,229,255,.1);border:1px solid var(--border2);border-radius:20px;padding:4px 10px;font-size:.7rem;color:var(--cyan)}
+.res-btns{display:grid;grid-template-columns:1fr 1fr;gap:6px}.res-btns .action-btn{margin:0;font-size:.62rem;padding:9px}
+.res-bad{color:var(--red);font-family:var(--font-head);margin-bottom:8px}.res-wait{color:var(--text2)}.ao-result p{color:var(--text2);font-size:.75rem}
+.ao-controls{display:flex;gap:8px;justify-content:center;width:100%;max-width:480px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.ao-controls button{flex:1;max-width:84px;height:58px;border-radius:14px;border:1px solid var(--border2);background:var(--surface2);color:#fff;font-size:1.3rem;touch-action:none}
+.ao-controls button:active{background:rgba(0,229,255,.2)}
+.ao-controls.hidden{display:none}.ao-controls .c-snake,.ao-controls .c-tetris{display:none}
+.ao-controls.snake .c-snake,.ao-controls.tetris .c-tetris{display:block}
+</style>
+</head>
+<body>
+<a href="#home" class="skip-link" style="position:absolute; top:-40px; left:0; background:var(--gold); color:#000; padding:8px; z-index:100;">Skip to main content</a>
+<div class="bg-grid"></div><div class="bg-radial"></div><div class="scanlines"></div>
+
+<nav>
+  <a href="#home" class="nav-logo" style="gap:0;">
+    <img src="Zyforix%20Logo.png" alt="Zyforix Logo" style="height:52px;width:52px;object-fit:cover;object-position:50% 30%;border-radius:8px;filter:drop-shadow(0 0 10px rgba(245,200,66,.5));">
+  </a>
+  <div class="nav-links">
+    <a href="about.html">About</a>
+    <a href="tokenomics.html">Tokenomics</a>
+    <a href="#game-section" onclick="switchTab('mining',document.querySelector('.tab-btn'));return false;">Play</a>
+    <a href="leaderboard.html">Leaders</a>
+    <a href="roadmap.html">Roadmap</a>
+    <a href="whitepaper.html">Whitepaper</a>
+    <a href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener" style="color:var(--cyan)">✈️ Telegram</a>
+  </div>
+  <div class="nav-right">
+    <div class="nav-stat" id="nav-balance">🪙 0 · 💎 0.00</div>
+    <div class="level-badge" id="nav-level">LVL 1</div>
+    <button class="connect-btn" id="connect-btn" onclick="switchToWalletTab()">🔗 Connect Wallet</button>
+  </div>
+</nav>
+
+<div class="tg-banner" id="tg-banner">
+  <span class="tg-banner-text">📣 Zyforix is live on Telegram!</span>
+  <a href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener">✈️ @ZyforixGameBot</a>
+  <a href="https://t.me/Zyforixgame" target="_blank" rel="noopener">📢 Join Channel</a>
+  <a href="#" onclick="dismissTgBanner();return false;" style="background:transparent;border:none;color:var(--text3);font-size:.7rem;">✕ dismiss</a>
+</div>
+
+<section id="home">
+  <div class="hero-badge"><div class="live-dot"></div>POLYGON AMOY TESTNET · LIVE · 14 GAME MODES</div>
+  <h1 class="hero-title"><span class="line1">Mine. Play Retro Games.</span><span class="line2">Earn Real Crypto.</span></h1>
+  <p class="hero-sub">Zyforix is a <strong>skill-based Play-to-Earn ecosystem</strong> on Polygon. Play real games, level up through adaptive difficulty, and withdraw <strong>$FORGE tokens</strong> instantly to your MetaMask.</p>
+  <div class="hero-btns">
+    <a class="btn-primary" href="#game-section" onclick="switchTab('mining',document.querySelector('.tab-btn'));return false;">⚡ Start Playing</a>
+    <a class="btn-tg" href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener">✈️ Play on Telegram</a>
+    <a class="btn-ghost" href="about.html">Learn More →</a>
+  </div>
+  <div class="hero-stats">
+    <div class="hstat"><span class="hstat-num" id="stat-players">—</span><span class="hstat-label">Players</span></div>
+    <div class="hstat"><span class="hstat-num" id="stat-earned">—</span><span class="hstat-label">$FORGE Earned</span></div>
+    <div class="hstat"><span class="hstat-num" id="stat-withdrawn">—</span><span class="hstat-label">$FORGE Withdrawn</span></div>
+    <div class="hstat"><span class="hstat-num" id="stat-game-modes">14</span><span class="hstat-label">Game Modes</span></div>
+    <div class="hstat"><span class="hstat-num" id="stat-withdraw-time">~3s</span><span class="hstat-label">Withdrawal Time</span></div>
+  </div>
+</section>
+
+<section id="about" class="section">
+  <div class="section-label">// ABOUT THE PROJECT</div>
+  <h2 class="section-title">Not Another <span>Clicker App.</span></h2>
+  <p class="section-sub">Zyforix rewards real skill with on-chain tokens. Games adapt to your completed stages — the more you complete, the harder and more rewarding everything becomes.</p>
+  <div class="grid-3">
+    <div class="card"><div class="feature-icon">🔗</div><div class="feature-title">On-Chain Rewards</div><p class="feature-desc">$FORGE is a real ERC-20 on Polygon Amoy. Every reward is verifiable via ForgeRewards contract — no fake balances, no rugs.</p></div>
+    <div class="card"><div class="feature-icon">🎯</div><div class="feature-title">Daily Arena Challenge</div><p class="feature-desc">Every day everyone gets the same Snake, Tetris and Shooter level. Best of 3 tries. The server replays every run to verify the score, so the leaderboard is real.</p></div>
+    <div class="card"><div class="feature-icon">🛡️</div><div class="feature-title">Signature-Verified Claims</div><p class="feature-desc">Withdrawals call <code style="color:var(--cyan);font-size:.8rem">claim(amount, claimId, deadline, sig)</code> on-chain. Each signature is unique and single-use — mathematically cheat-proof.</p></div>
+    <div class="card"><div class="feature-icon">⚡</div><div class="feature-title">Weekly Leagues &amp; Duels</div><p class="feature-desc">Climb from Bronze to Diamond in weekly groups of 30. Challenge friends to same-level duels with one link. Top Arena players win $FORGE from capped prize pools.</p></div>
+    <div class="card"><div class="feature-icon">🧠</div><div class="feature-title">Arcade + Coins</div><p class="feature-desc">14 casual arcade and brain games earn Coins for upgrades, power-ups, weapons and skins. Arena runs are pure skill: no paid boosts.</p></div>
+    <div class="card"><div class="feature-icon">✈️</div><div class="feature-title">Telegram Bot</div><p class="feature-desc">Mine, play, earn, and get notified — all inside Telegram. <a href="https://t.me/ZyforixGameBot" target="_blank" style="color:var(--cyan)">@ZyforixGameBot</a> gives you full access anywhere, anytime.</p></div>
+  </div>
+</section>
+
+<section id="how" class="section" style="padding-top:0">
+  <div class="section-label">// HOW IT WORKS</div>
+  <h2 class="section-title">Four Steps to <span>Earning</span></h2>
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div class="steps">
+      <div class="step"><div class="step-num">01</div><div class="step-title">Connect Wallet</div><p class="step-desc">Link MetaMask or WalletConnect. We auto-add Polygon Amoy (Chain ID: 80002). Or use the Telegram bot instantly.</p></div>
+      <div class="step"><div class="step-num">02</div><div class="step-title">Choose a Game</div><p class="step-desc">14 modes: Mining, Shooter, Snake, Tetris, Pong, Minesweeper, Memory, Reaction, Scramble, Dice, Guess, Breakout, Simon Says, Math Blitz.</p></div>
+      <div class="step"><div class="step-num">03</div><div class="step-title">Play Today's Challenge</div><p class="step-desc">Arena: 3 tries at today's level, verified score, Coins every run, $FORGE for the top 10. Arcade: relax and earn Coins.</p></div>
+      <div class="step"><div class="step-num">04</div><div class="step-title">Withdraw Prizes</div><p class="step-desc">$FORGE you win is yours. The server issues a one-time voucher; you claim it on-chain from your own wallet in seconds.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="tokenomics" class="section">
+  <div class="section-label">// TOKEN DISTRIBUTION</div>
+  <h2 class="section-title">$FORGE <span>Tokenomics</span></h2>
+  <p class="section-sub">Total supply: 100,000,000 $FORGE. Majority reserved for players, with locked team allocation and transparent liquidity.</p>
+  <div class="grid-2" style="align-items:center;">
+    <div>
+      <div class="token-ring">
+        <svg viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg">
+          <circle r="100" cx="130" cy="130" fill="transparent" stroke="#f5c842" stroke-width="38" stroke-dasharray="314 628" stroke-dashoffset="0" transform="rotate(-90 130 130)"/>
+          <circle r="100" cx="130" cy="130" fill="transparent" stroke="#00e5ff" stroke-width="38" stroke-dasharray="157 628" stroke-dashoffset="-314" transform="rotate(-90 130 130)"/>
+          <circle r="100" cx="130" cy="130" fill="transparent" stroke="#00ff9d" stroke-width="38" stroke-dasharray="94 628" stroke-dashoffset="-471" transform="rotate(-90 130 130)"/>
+          <circle r="100" cx="130" cy="130" fill="transparent" stroke="#b44fff" stroke-width="38" stroke-dasharray="63 628" stroke-dashoffset="-565" transform="rotate(-90 130 130)"/>
+          <circle r="78" cx="130" cy="130" fill="var(--bg2)"/>
+        </svg>
+        <div class="token-center"><div class="token-symbol">$FORGE</div><div class="token-supply">100M SUPPLY</div></div>
+      </div>
+    </div>
+    <div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div><div class="legend-label"><strong style="color:#fff">Play-to-Earn Rewards</strong><br><span style="font-size:.8rem">Distributed through gameplay, claimable via ForgeRewards</span></div><div class="legend-pct" style="color:var(--gold)">50%</div></div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--cyan)"></div><div class="legend-label"><strong style="color:#fff">Liquidity Pool</strong><br><span style="font-size:.8rem">Locked for DEX trading on QuickSwap</span></div><div class="legend-pct" style="color:var(--cyan)">25%</div></div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div><div class="legend-label"><strong style="color:#fff">Development Fund</strong><br><span style="font-size:.8rem">New games, audits, infrastructure</span></div><div class="legend-pct" style="color:var(--green)">15%</div></div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--purple)"></div><div class="legend-label"><strong style="color:#fff">Team (2yr Vesting)</strong><br><span style="font-size:.8rem">6-month cliff, monthly linear release</span></div><div class="legend-pct" style="color:var(--purple)">10%</div></div>
+      <div class="network-badge">⬡ Polygon Amoy · ForgeRewards: 0xF7e0...0803</div>
+    </div>
+  </div>
+</section>
+
+<!-- GAME SECTION -->
+<section id="game-section">
+<div class="game-wrapper">
+  <div class="section-label" style="margin-bottom:8px">// GAME ARENA</div>
+  <div style="display:flex;align-items:center;gap:14px;margin-bottom:8px;flex-wrap:wrap;">
+    <h2 class="section-title" style="margin-bottom:0">Play & <span>Earn Now</span></h2>
+    <div id="level-display" class="level-badge">LVL 1 · 0 XP</div>
+    <div id="diff-display" class="diff-badge diff-easy">EASY</div>
+  </div>
+  <div style="margin-bottom:12px;">
+    <div class="bar-wrap" style="max-width:100%;margin:0"><div class="bar-label"><span>⚗️ XP PROGRESS</span><span id="xp-label">0 / 100</span></div><div class="bar-track"><div class="bar-fill xp-fill" id="xp-bar" style="width:0%"></div></div></div>
+  </div>
+
+  <div class="game-tabs" id="game-tabs-bar">
+    <button class="tab-btn active arena-tab" onclick="switchTab('arena',this)">🏆 Arena</button>
+    <button class="tab-btn" onclick="switchTab('mining',this)">⛏️ Mining</button>
+    <button class="tab-btn" onclick="switchTab('shooter',this)">🎯 Shooter</button>
+    <button class="tab-btn" onclick="switchTab('snake',this)">🐍 Snake</button>
+    <button class="tab-btn" onclick="switchTab('tetris',this)">🟦 Tetris</button>
+    <button class="tab-btn" onclick="switchTab('pong',this)">🏓 Pong</button>
+    <button class="tab-btn" onclick="switchTab('breakout',this)">🧱 Breakout</button>
+    <button class="tab-btn" onclick="switchTab('minesweeper',this)">💣 Minesweeper</button>
+    <button class="tab-btn" onclick="switchTab('memory',this)">🃏 Memory</button>
+    <button class="tab-btn" onclick="switchTab('reaction',this)">⚡ Reaction</button>
+    <button class="tab-btn" onclick="switchTab('scramble',this)">🔤 Scramble</button>
+    <button class="tab-btn" onclick="switchTab('dice',this)">🎲 Dice</button>
+    <button class="tab-btn" onclick="switchTab('numguess',this)">🔢 Guess</button>
+    <button class="tab-btn" onclick="switchTab('simon',this)">🔵 Simon Says</button>
+    <button class="tab-btn" onclick="switchTab('mathblitz',this)">➕ Math Blitz</button>
+    <button class="tab-btn" onclick="switchTab('shop',this)">🛒 Shop</button>
+    <button class="tab-btn" onclick="switchTab('premium',this)">💎 Premium</button>
+    <button class="tab-btn" onclick="switchTab('airdrops',this)">🪂 Airdrops</button>
+    <button class="tab-btn" onclick="switchTab('telegram',this)">✈️ Telegram</button>
+    <button class="tab-btn" onclick="switchTab('wallet',this)">💳 Wallet</button>
+    <button class="tab-btn" onclick="switchTab('gameleaderboard',this)">🏆 Game LBs</button>
+    <button class="tab-btn" onclick="switchTab('referrals',this)">👥 Referrals</button>
+  </div>
+
+  <div id="account-banner" class="account-banner guest">🔒 Guest mode — connect a wallet or open in Telegram to save your progress.</div>
+  <div class="game-shell">
+
+    <!-- MINING -->
+    <div class="game-panel active" id="tab-arena">
+      <div class="game-topbar">
+        <div class="game-topbar-title">🏆 ARENA · TODAY'S CHALLENGE</div>
+        <div class="game-topbar-stats">
+          <div class="stat-pill"><span class="label">NEW LEVEL IN</span><span class="val" id="arena-ends">—</span></div>
+          <div class="stat-pill"><span class="label">RULES</span><span class="val">SAME LEVEL · 3 TRIES · SKILL ONLY</span></div>
+        </div>
+      </div>
+      <div class="game-body arena-body">
+        <div id="arena-invite" class="arena-invite" style="display:none"></div>
+        <p class="arena-intro">Everyone gets the same Snake, Tetris and Shooter level today. Your best of 3 tries counts.
+          The server replays every run to verify it, so the leaderboard is real. Top 10 per game win <b>$FORGE</b>; every run earns <b>Coins</b>.</p>
+        <div class="arena-cards" id="arena-cards"></div>
+        <div class="arena-grid">
+          <section class="arena-sec"><h3>📊 Today's leaderboard</h3><div id="arena-board"></div></section>
+          <section class="arena-sec"><h3>🏅 Your weekly league</h3><div id="arena-league"></div></section>
+          <section class="arena-sec"><h3>⚔️ Duels</h3><div id="arena-duels"></div></section>
+          <section class="arena-sec"><h3>🎨 Skins <small>cosmetic only</small></h3><div class="skins" id="arena-skins"></div>
+            <h3 style="margin-top:14px">⭐ Store</h3><div id="arena-store"></div></section>
+        </div>
+      </div>
+    </div>
+
+    <div class="game-panel" id="tab-mining">
+      <div class="game-topbar">
+        <div class="game-topbar-title">⛏️ MINING SIMULATOR</div>
+        <div class="game-topbar-stats">
+          <div class="stat-pill"><span class="label">BALANCE</span><span class="val" id="balance-display">0 🪙</span></div>
+          <div class="stat-pill"><span class="label">SESSION</span><span class="val" id="session-time">00:00</span></div>
+          <div class="stat-pill"><span class="label">RATE</span><span class="val" id="mine-rate-display">0.00003/tap</span></div>
+        </div>
+      </div>
+      <div class="game-body">
+        <div class="mine-status-row"><div class="status-dot" id="status-dot"></div><span id="mine-label">Start session to begin earning</span></div>
+        <span class="mine-rock" id="mine-rock" onclick="tapRock()">🪨</span>
+        <div class="bar-wrap"><div class="bar-label"><span>⚡ ENERGY</span><span id="energy-text">100/100</span></div><div class="bar-track"><div class="bar-fill energy-fill" id="energy-bar" style="width:100%"></div></div></div>
+        <div id="auto-section" style="display:none;" class="bar-wrap"><div class="bar-label"><span>🤖 AUTO-MINE</span><span id="auto-time-left">60:00</span></div><div class="bar-track"><div class="bar-fill auto-fill" id="auto-bar" style="width:100%"></div></div></div>
+        <div style="margin-top:12px;">
+          <button class="action-btn" id="session-btn" onclick="toggleSession()">▶ Start Session</button>
+          <button class="action-btn secondary" onclick="switchTab('shop',[...document.querySelectorAll('.tab-btn')].find(b=>b.textContent.includes('Shop')))">🛒 Shop</button>
+        </div>
+        <div class="upgrade-grid">
+          <div class="upgrade-card" onclick="buyMineUpgrade('pickaxe')"><div class="uc-icon">⛏️</div><div class="uc-name">PICKAXE</div><div class="uc-cost" id="uc-cost-pickaxe">0.3 $F</div><div class="uc-level" id="uc-lvl-pickaxe">Lv.0</div></div>
+          <div class="upgrade-card" onclick="buyMineUpgrade('drill')"><div class="uc-icon">🔩</div><div class="uc-name">DRILL</div><div class="uc-cost" id="uc-cost-drill">0.60 $F</div><div class="uc-level" id="uc-lvl-drill">Lv.0</div></div>
+          <div class="upgrade-card" onclick="buyMineUpgrade('laser')"><div class="uc-icon">🔴</div><div class="uc-name">LASER</div><div class="uc-cost" id="uc-cost-laser">1.50 $F</div><div class="uc-level" id="uc-lvl-laser">Lv.0</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SHOOTER — with weapon upgrades -->
+    <div class="game-panel" id="tab-shooter">
+      <div class="game-topbar">
+        <div class="game-topbar-title">🎯 SPACE SHOOTER</div>
+        <div class="game-topbar-stats">
+          <div class="stat-pill"><span class="label">SCORE</span><span class="val" id="sh-score">0</span></div>
+          <div class="stat-pill"><span class="label">LIVES</span><span class="val" id="sh-lives">❤️❤️❤️</span></div>
+          <div class="stat-pill"><span class="label">WAVE</span><span class="val" id="sh-wave">1</span></div>
+          <div class="stat-pill"><span class="label">WEAPON</span><span class="val" id="sh-weapon" style="color:var(--cyan)">SINGLE</span></div>
+          <button class="fullscreen-btn" onclick="toggleFullscreen('shooter')">⛶ FS</button>
+        </div>
+      </div>
+      <div class="game-body" style="padding:14px;">
+        <canvas id="shooter-canvas" width="480" height="320" style="touch-action:none;"></canvas>
+        <!-- Weapon selector row -->
+        <div id="weapon-selector" style="display:flex;gap:6px;margin:8px 0 4px;flex-wrap:wrap;justify-content:center;">
+          <button class="action-btn" id="wbtn-0" style="padding:6px 10px;font-size:.58rem;margin:2px;" onclick="setWeapon(0)">🔫 SINGLE</button>
+          <button class="action-btn secondary" id="wbtn-1" style="padding:6px 10px;font-size:.58rem;margin:2px;" onclick="setWeapon(1)">🔫🔫 DOUBLE</button>
+          <button class="action-btn secondary" id="wbtn-2" style="padding:6px 10px;font-size:.58rem;margin:2px;" onclick="setWeapon(2)">💥 SPREAD</button>
+          <button class="action-btn secondary" id="wbtn-3" style="padding:6px 10px;font-size:.58rem;margin:2px;" onclick="setWeapon(3)">🔴 LASER</button>
+          <button class="action-btn secondary" id="wbtn-4" style="padding:6px 10px;font-size:.58rem;margin:2px;" onclick="setWeapon(4)">💠 PLASMA</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:4px;flex-wrap:wrap;justify-content:center;align-items:center;">
+          <button class="action-btn" onclick="startShooter()">▶ Start</button>
+          <button class="action-btn secondary" style="font-size:.6rem;padding:8px 12px;" onclick="cycleWeapon()">🔄 Cycle</button>
+          <span style="font-family:var(--font-mono);font-size:.62rem;color:var(--text2);">← → MOVE · SPACE FIRE</span>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:6px;justify-content:center;">
+          <button class="dpad-btn" style="width:60px;height:42px;border-radius:8px;font-size:1.1rem;" onpointerdown="shK['ArrowLeft']=true" onpointerup="shK['ArrowLeft']=false;shK['ArrowLeft']=false" ontouchstart="shK['ArrowLeft']=true;event.preventDefault()" ontouchend="shK['ArrowLeft']=false">◀</button>
+          <button class="dpad-btn" style="width:90px;height:42px;border-radius:8px;color:var(--gold);font-size:.85rem;" onpointerdown="shK[' ']=true" onpointerup="shK[' ']=false" ontouchstart="shK[' ']=true;event.preventDefault()" ontouchend="shK[' ']=false">🔫 FIRE</button>
+          <button class="dpad-btn" style="width:60px;height:42px;border-radius:8px;font-size:1.1rem;" onpointerdown="shK['ArrowRight']=true" onpointerup="shK['ArrowRight']=false" ontouchstart="shK['ArrowRight']=true;event.preventDefault()" ontouchend="shK['ArrowRight']=false">▶</button>
+        </div>
+        <div id="sh-weapon-hint" style="font-family:var(--font-mono);font-size:.6rem;color:var(--text3);margin-top:6px;text-align:center;">
+          Unlock weapons in the 🛒 Shop with Coins (Arcade only — the Arena is pure skill)
+        </div>
+      </div>
+    </div>
+
+    <!-- SNAKE -->
+    <div class="game-panel" id="tab-snake">
+      <div class="game-topbar">
+        <div class="game-topbar-title">🐍 SNAKE</div>
+        <div class="game-topbar-stats">
+          <div class="stat-pill"><span class="label">SCORE</span><span class="val" id="snake-score">0</span></div>
+          <div class="stat-pill"><span class="label">LENGTH</span><span class="val" id="snake-len">1</span></div>
+          <div class="stat-pill"><span class="label">STAGE</span><span class="val" id="snake-stage">1</span></div>
+          <button class="fullscreen-btn" onclick="toggleFullscreen('snake')">⛶ FS</button>
+        </div>
+      </div>
+      <div class="game-body" style="gap:10px;">
+        <canvas id="snake-canvas" width="320" height="320" style="max-width:min(320px,100vw - 32px);height:auto;"></canvas>
+        <div class="dpad">
+          <div></div><button class="dpad-btn" onpointerdown="snakeDir(0,-1);event.preventDefault()">▲</button><div></div>
+          <button class="dpad-btn" onpointerdown="snakeDir(-1,0);event.preventDefault()">◀</button>
+          <button class="dpad-btn" onclick="startSnake()" style="font-size:.62rem;color:var(--gold)">GO</button>
+          <button class="dpad-btn" onpointerdown="snakeDir(1,0);event.preventDefault()">▶</button>
+          <div></div><button class="dpad-btn" onpointerdown="snakeDir(0,1);event.preventDefault()">▼</button><div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TETRIS -->
+    <div class="game-panel" id="tab-tetris">
+      <div class="game-topbar">
+        <div class="game-topbar-title">🟦 TETRIS</div>
+        <div class="game-topbar-stats">
+          <div class="stat-pill"><span class="label">SCORE</span><span class="val" id="tet-score">0</span></div>
+          <div class="stat-pill"><span class="label">LEVEL</span><span class="val" id="tet-level">1</span></div>
+          <div class="stat-pill"><span class="label">LINES</span><span class="val" id="tet-lines">0</span></div>
+          <button class="fullscreen-btn" onclick="toggleFullscreen('tetris')">⛶ FS</button>
+        </div>
+      </div>
+      <div class="game-body" style="padding:12px;">
+        <canvas id="tetris-canvas" width="200" height="400" style="max-width:min(200px,50vw);height:auto;"></canvas>
+        <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;justify-content:center;">
+          <button class="dpad-btn" style="width:46px;height:42px;border-radius:8px;" onpointerdown="tetMove(-1)">◀</button>
+          <button class="dpad-btn" style="width:58px;height:42px;border-radius:8px;" onpointerdown="tetRotate()">↻</button>
+          <button class="dpad-btn" style="width:46px;height:42px;border-radius:8px;" onpointerdown="tetMove(1)">▶</button>
+          <button class="dpad-btn" style="width:58px;height:42px;border-radius:8px;" onpointerdown="tetDrop()">▼▼</button>
+          <button class="action-btn" style="margin:0;" onclick="startTetris()">▶ Start</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PONG -->
+    <div class="game-panel" id="tab-pong">
+      <div class="game-topbar">
+        <div class="game-topbar-title">🏓 RETRO PONG</div>
+        <div class="game-topbar-stats">
+          <div class="stat-pill"><span class="label">YOU</span><span class="val" id="pong-p">0</span></div>
+          <div class="stat-pill"><span class="label">CPU</span><span class="val" id="pong-c">0</span></div>
+          <div class="stat-pill"><span class="label">STAGE</span><span class="val" id="pong-stage">1</span></div>
+          <button class="fullscreen-btn" onclick="toggleFullscreen('pong')">⛶ FS</button>
+        </div>
+      </div>
+      <div class="game-body" style="padding:12px;">
+        <canvas id="pong-canvas" width="480" height="300"></canvas>
+        <div style="margin-top:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <button class="action-btn" onclick="startPong()">▶ Start / Restart</button>
+          <span style="font-family:var(--font-mono);font-size:.68rem;color:var(--text2);align-self:center;">↑↓ or W/S to move paddle</span>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:6px;justify-content:center;">
+          <button class="dpad-btn" style="width:80px;height:38px;" onpointerdown="pongUp=true" onpointerup="pongUp=false" ontouchstart="pongUp=true;event.preventDefault()" ontouchend="pongUp=false">▲ UP</button>
+          <button class="dpad-btn" style="width:80px;height:38px;" onpointerdown="pongDn=true" onpointerup="pongDn=false" ontouchstart="pongDn=true;event.preventDefault()" ontouchend="pongDn=false">▼ DN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- BREAKOUT -->
+    <div class="game-panel" id="tab-breakout">
+      <div class="game-topbar">
+        <div class="game-topbar-title">🧱 BREAKOUT</div>
+        <div class="game-topbar-stats">
+          <div class="stat-pill"><span class="label">SCORE</span><span class="val" id="bo-score">0</span></div>
+          <div class="stat-pill"><span class="label">LIVES</span><span class="val" id="bo-lives">3</span></div>
+          <div class="stat-pill"><span class="label">LEVEL</span><span class="val" id="bo-level">1</span></div>
+          <button class="fullscreen-btn" onclick="toggleFullscreen('breakout')">⛶ FS</button>
+        </div>
+      </div>
+      <div class="game-body" style="padding:12px;">
+        <canvas id="breakout-canvas" width="480" height="340"></canvas>
+        <div style="margin-top:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <button class="action-btn" onclick="startBreakout()">▶ Start / Restart</button>
+          <span style="font-family:var(--font-mono);font-size:.68rem;color:var(--text2);align-self:center;">← → or touch drag paddle</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- MINESWEEPER -->
+    <div class="game-panel" id="tab-minesweeper">
+      <div class="game-topbar">
+        <div class="game-topbar-title">💣 MINESWEEPER</div>
+        <div class="game-topbar-stats">
+          <div class="stat-pill"><span class="label">MINES</span><span class="val" id="ms-mines">10</span></div>
+          <div class="stat-pill"><span class="label">FLAGS</span><span class="val" id="ms-flags">0</span></div>
+          <div class="stat-pill"><span class="label">TIME</span><span class="val" id="ms-time">0s</span></div>
+          <div class="stat-pill"><span class="label">STAGE</span><span class="val" id="ms-stage">1</span></div>
+        </div>
+      </div>
+      <div class="game-body">
+        <p style="font-family:var(--font-mono);font-size:.7rem;color:var(--text2);margin-bottom:8px">Left click = reveal · Right click / long press = flag</p>
+        <div class="ms-board" id="ms-board"></div>
+        <button class="action-btn" style="margin-top:14px;" onclick="initMinesweeper()">🔄 New Game</button>
+      </div>
+    </div>
+
+    <!-- MEMORY — scales with stage -->
+    <div class="game-panel" id="tab-memory">
+      <div class="game-topbar">
+        <div class="game-topbar-title">🃏 MEMORY MATCH</div>
+        <div class="game-topbar-stats">
+          <div class="stat-pill"><span class="label">PAIRS</span><span class="val" id="mem-pairs">0/8</span></div>
+          <div class="stat-pill"><span class="label">MOVES</span><span class="val" id="mem-moves">0</span></div>
+          <div class="stat-pill"><span class="label">TIME</span><span class="val" id="mem-time">0s</span></div>
+          <div class="stat-pill"><span class="label">STAGE</span><span class="val" id="mem-stage">1</span></div>
+          <button class="fullscreen-btn" onclick="toggleFullscreen('memory')">⛶ FS</button>
+        </div>
+      </div>
+      <div class="game-body">
+        <p id="mem-status" style="font-family:var(--font-mono);font-size:.76rem;color:var(--text2);margin-bottom:8px">Flip cards and find matching pairs! Stage increases board size.</p>
+        <div class="mem-grid" id="mem-board"></div>
+        <button class="action-btn" style="margin-top:14px;" onclick="initMemory()">🔄 Shuffle</button>
+      </div>
+    </div>
+
+    <!-- REACTION -->
+    <div class="game-panel" id="tab-reaction">
+      <div class="game-topbar">
+        <div class="game-topbar-title">⚡ REACTION TEST</div>
+        <div class="game-topbar-stats">
+          <div class="stat-pill"><span class="label">BEST</span><span class="val" id="react-best">—</span></div>
+          <div class="stat-pill"><span class="label">LAST</span><span class="val" id="react-last">—</span></div>
+          <div class="stat-pill"><span class="label">AVG</span><span class="val" id="react-avg">—</span></div>
+        </div>
+      </div>
+      <div class="game-body">
+        <div class="reaction-area wait" id="react-box" onclick="reactClick()">
+          <span id="react-text">WAIT...</span>
+          <span class="react-sub" id="react-sub">Don't tap — wait for green</span>
+        </div>
+        <div id="react-history" style="margin-top:12px;display:flex;gap:5px;flex-wrap:wrap;justify-content:center;"></div>
+        <button class="action-btn secondary" style="margin-top:14px;" onclick="startReaction()">🔄 Reset</button>
+      </div>
+    </div>
+
+    <!-- SCRAMBLE — bigger word pool, no bleedover -->
+    <div class="game-panel" id="tab-scramble">
+      <div class="game-topbar">
+        <div class="game-topbar-title">🔤 WORD SCRAMBLE</div>
+        <div class="game-topbar-stats">
+          <div class="stat-pill"><span class="label">SOLVED</span><span class="val" id="sc-solved">0</span></div>
+          <div class="stat-pill"><span class="label">STREAK</span><span class="val" id="sc-streak">🔥 0</span></div>
+          <div class="stat-pill"><span class="label">TIME</span><span class="val" id="sc-timer-display" style="color:var(--green)">30s</span></div>
+          <button class="fullscreen-btn" onclick="toggleFullscreen('scramble')">⛶ FS</button>
+        </div>
+      </div>
+      <div class="game-body" style="text-align:center;">
+        <div class="sc-timer-bar"><div class="sc-timer-fill" id="sc-timer-fill" style="width:100%"></div></div>
+        <div style="font-size:.76rem;color:var(--text3);font-family:var(--font-mono);margin-bottom:10px" id="sc-hint">Unscramble the crypto word</div>
+        <div class="sc-word" id="sc-word">TELLAW</div>
+        <input type="text" class="form-input" id="sc-input" placeholder="Type your answer..." onkeydown="if(event.key==='Enter')checkScramble()">
+        <div>
+          <button class="action-btn" onclick="checkScramble()">✓ Submit</button>
+          <button class="action-btn secondary" onclick="nextScramble(true)">↻ Skip (−streak)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DICE -->
+    <div class="game-panel" id="tab-dice">
+      <div class="game-topbar">
+        <div class="game-topbar-title">🎲 DICE DUEL</div>
+        <div class="game-topbar-stats">
+          <div class="stat-pill"><span class="label">WINS</span><span class="val" id="dice-wins">0</span></div>
+          <div class="stat-pill"><span class="label">STREAK</span><span class="val" id="dice-streak">0</span></div>
+        </div>
+      </div>
+      <div class="game-body" style="text-align:center;">
+        <p style="color:var(--text2);font-size:.88rem;margin-bottom:8px">Will the sum of two dice be <strong style="color:var(--gold)">higher</strong> or <strong style="color:var(--cyan)">lower</strong> than 7?</p>
+        <div class="dice-display">
+          <div class="die" id="die1">🎲</div>
+          <div style="font-family:var(--font-head);font-size:1.3rem;align-self:center;color:var(--text3)">+</div>
+          <div class="die" id="die2">🎲</div>
+        </div>
+        <div style="font-family:var(--font-head);font-size:1.1rem;color:var(--gold);margin:8px 0;" id="dice-sum-display">Roll the dice!</div>
+        <div style="display:flex;gap:10px;justify-content:center;margin-top:12px;">
+          <button class="action-btn" onclick="rollDice(true)">📈 Higher (&gt;7)</button>
+          <button class="action-btn secondary" onclick="rollDice(false)">📉 Lower (≤7)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- NUMBER GUESS -->
+    <div class="game-panel" id="tab-numguess">
+      <div class="game-topbar">
+        <div class="game-topbar-title">🔢 NUMBER GUESSER</div>
+        <div class="game-topbar-stats">
+          <div class="stat-pill"><span class="label">ATTEMPTS</span><span class="val" id="ng-attempts">10</span></div>
+          <div class="stat-pill"><span class="label">WINS</span><span class="val" id="ng-wins">0</span></div>
+        </div>
+      </div>
+      <div class="game-body" style="text-align:center;">
+        <p id="ng-range" style="font-family:var(--font-head);font-size:.95rem;color:var(--text2);margin-bottom:12px">Guess 1–100</p>
+        <div id="ng-dots" style="display:flex;gap:4px;margin:0 auto 12px;flex-wrap:wrap;justify-content:center;max-width:200px;"></div>
+        <div class="diff-badge diff-easy" id="ng-hint" style="font-size:.78rem;padding:4px 12px;border-radius:6px;margin-bottom:12px;">Enter your first guess...</div>
+        <input type="number" class="form-input" id="ng-input" placeholder="1 – 100" onkeydown="if(event.key==='Enter')makeGuess()">
+        <button class="action-btn" onclick="makeGuess()">🎯 Guess</button>
+        <button class="action-btn secondary" onclick="resetGuess()">↺ New Game</button>
+      </div>
+    </div>
+
+    <!-- SIMON SAYS — brain game -->
+    <div class="game-panel" id="tab-simon">
+      <div class="game-topbar">
+        <div class="game-topbar-title">🔵 SIMON SAYS</div>
+        <div class="game-topbar-stats">
+          <div class="stat-pill"><span class="label">ROUND</span><span class="val" id="simon-round">0</span></div>
+          <div class="stat-pill"><span class="label">BEST</span><span class="val" id="simon-best">0</span></div>
+          <div class="stat-pill"><span class="label">STAGE</span><span class="val" id="simon-stage">1</span></div>
+          <button class="fullscreen-btn" onclick="toggleFullscreen('simon')">⛶ FS</button>
+        </div>
+      </div>
+      <div class="game-body" style="text-align:center;gap:14px;">
+        <div id="simon-status" style="font-family:var(--font-head);font-size:.8rem;color:var(--gold);letter-spacing:2px;min-height:24px;">PRESS START</div>
+        <div class="simon-grid">
+          <div class="simon-btn" data-color="green" onclick="simonPress('green')"></div>
+          <div class="simon-btn" data-color="red" onclick="simonPress('red')"></div>
+          <div class="simon-btn" data-color="yellow" onclick="simonPress('yellow')"></div>
+          <div class="simon-btn" data-color="blue" onclick="simonPress('blue')"></div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <button class="action-btn" onclick="startSimon()">▶ Start</button>
+          <span style="font-family:var(--font-mono);font-size:.68rem;color:var(--text2);align-self:center;">Watch the pattern, repeat it!</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- MATH BLITZ — brain game -->
+    <div class="game-panel" id="tab-mathblitz">
+      <div class="game-topbar">
+        <div class="game-topbar-title">➕ MATH BLITZ</div>
+        <div class="game-topbar-stats">
+          <div class="stat-pill"><span class="label">SCORE</span><span class="val" id="mb-score">0</span></div>
+          <div class="stat-pill"><span class="label">STREAK</span><span class="val" id="mb-streak">0</span></div>
+          <div class="stat-pill"><span class="label">TIME</span><span class="val" id="mb-time">30s</span></div>
+          <button class="fullscreen-btn" onclick="toggleFullscreen('mathblitz')">⛶ FS</button>
+        </div>
+      </div>
+      <div class="game-body" style="text-align:center;gap:12px;">
+        <div id="mb-question" class="math-display">Press Start!</div>
+        <div class="sc-timer-bar" style="margin:0 auto 10px;"><div class="sc-timer-fill" id="mb-timer-fill" style="width:100%;background:linear-gradient(90deg,var(--cyan),var(--purple));"></div></div>
+        <div class="math-options" id="mb-options"></div>
+        <button class="action-btn" onclick="startMathBlitz()">▶ Start / Restart</button>
+      </div>
+    </div>
+
+    <!-- SHOP -->
+    <div class="game-panel" id="tab-shop">
+      <div class="game-topbar">
+        <div class="game-topbar-title">🛒 FORGE SHOP</div>
+        <div class="game-topbar-stats">
+          <div class="stat-pill"><span class="label">BALANCE</span><span class="val" id="shop-balance">0 🪙</span></div>
+          <div class="stat-pill"><span class="label">SHIELDS</span><span class="val" id="shop-shield-nav">0</span></div>
+          <div class="stat-pill"><span class="label">WEAPON</span><span class="val" id="shop-weapon-display" style="color:var(--cyan)">SINGLE</span></div>
+        </div>
+      </div>
+      <div class="game-body" style="overflow-y:auto;padding-top:8px;width:100%;align-items:flex-start;">
+
+        <div class="shop-section-title">⚡ BOOSTS & CONSUMABLES</div>
+        <div class="shop-grid-wide">
+          <div class="shop-item">
+            <div class="si-icon">🤖</div><div class="si-name">AUTO-MINER (1HR)</div>
+            <div class="si-desc">Mines Coins automatically for 1 hour. Stackable.</div>
+            <div class="si-cost">🪙 100 Coins</div><div class="si-owned" id="s-autominer">Owned: 0</div>
+            <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('autominer')">Buy</button>
+          </div>
+          <div class="shop-item">
+            <div class="si-icon">🛡️</div><div class="si-name">STREAK SHIELD</div>
+            <div class="si-desc">Saves your streak on break. Works for Dice &amp; Scramble.</div>
+            <div class="si-cost">🪙 500 Coins</div><div class="si-owned" id="s-shield">Owned: 0</div>
+            <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('shield')">Buy</button>
+          </div>
+          <div class="shop-item">
+            <div class="si-icon">⚡</div><div class="si-name">ENERGY REFILL</div>
+            <div class="si-desc">Instantly restore mining energy to 100.</div>
+            <div class="si-cost">🪙 200 Coins</div><div class="si-owned" id="s-energy">Buy to refill</div>
+            <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('energy')">Buy</button>
+          </div>
+          <div class="shop-item">
+            <div class="si-icon">🚀</div><div class="si-name">XP BOOSTER (30MIN)</div>
+            <div class="si-desc">Double XP from all games for 30 minutes.</div>
+            <div class="si-cost">🪙 600 Coins</div><div class="si-owned" id="s-xp">Inactive</div>
+            <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('xpboost')">Buy</button>
+          </div>
+          <div class="shop-item">
+            <div class="si-icon">💎</div><div class="si-name">1.5× MULTIPLIER</div>
+            <div class="si-desc">1.5× all earnings for next 50 actions. Stackable.</div>
+            <div class="si-cost">🪙 1,200 Coins</div><div class="si-owned" id="s-mult">Actions left: 0</div>
+            <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('multiplier')">Buy</button>
+          </div>
+          <div class="shop-item">
+            <div class="si-icon">🎁</div><div class="si-name">MYSTERY BOX</div>
+            <div class="si-desc">Random prize: up to 1,500 Coins, a shield or an energy refill.</div>
+            <div class="si-cost">🪙 300 Coins</div><div class="si-owned">Try your luck!</div>
+            <button class="action-btn purple" style="margin-top:6px;width:100%;" onclick="shopBuy('mystery')">Open</button>
+          </div>
+          <div class="shop-item">
+            <div class="si-icon">💣</div><div class="si-name">EXTRA LIFE PACK</div>
+            <div class="si-desc">+1 life in Shooter, Breakout &amp; Pong for next 3 games.</div>
+            <div class="si-cost">🪙 250 Coins</div><div class="si-owned" id="s-extralife">Owned: 0</div>
+            <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('extralife')">Buy</button>
+          </div>
+          <div class="shop-item">
+            <div class="si-icon">⏱️</div><div class="si-name">TIME WARP (SCRAMBLE)</div>
+            <div class="si-desc">+15s to every Scramble timer. 10 uses per pack.</div>
+            <div class="si-cost">🪙 200 Coins</div><div class="si-owned" id="s-timewarp">Uses left: 0</div>
+            <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('timewarp')">Buy</button>
+          </div>
+          <div class="shop-item">
+            <div class="si-icon">💫</div><div class="si-name">2× EARN PASS (1HR)</div>
+            <div class="si-desc">All game earnings doubled for 1 full hour.</div>
+            <div class="si-cost">🪙 6,000 Coins</div><div class="si-owned" id="s-earnpass">Inactive</div>
+            <button class="action-btn purple" style="margin-top:6px;width:100%;" onclick="shopBuy('earnpass')">Buy</button>
+          </div>
+        </div>
+
+        <div class="shop-section-title">🔫 SHOOTER WEAPONS — Unlocks</div>
+        <div class="weapons-grid" id="weapon-shop-grid">
+          <div class="weapon-card owned active-weapon" id="wcard-0">
+            <div class="weapon-icon">🔫</div>
+            <div class="weapon-name">SINGLE SHOT</div>
+            <div class="weapon-desc">Standard bullet. Fast fire rate. Default weapon.</div>
+            <div class="weapon-cost">— Default —</div>
+            <div class="weapon-status">✅ OWNED</div>
+          </div>
+          <div class="weapon-card" id="wcard-1">
+            <div class="weapon-icon">🔫🔫</div>
+            <div class="weapon-name">DOUBLE SHOT</div>
+            <div class="weapon-desc">Two parallel bullets. Double the coverage width.</div>
+            <div class="weapon-cost">🪙 3,000 Coins</div>
+            <div class="weapon-status" id="wstatus-1">🔒 LOCKED</div>
+            <button class="action-btn secondary" style="margin-top:6px;width:100%;font-size:.6rem;padding:7px;" id="wbuy-1" onclick="buyWeapon(1)">Unlock 22.5 $F</button>
+          </div>
+          <div class="weapon-card" id="wcard-2">
+            <div class="weapon-icon">💥</div>
+            <div class="weapon-name">SPREAD SHOT</div>
+            <div class="weapon-desc">3-way fan spread. Wide area damage per shot.</div>
+            <div class="weapon-cost">🪙 6,000 Coins</div>
+            <div class="weapon-status" id="wstatus-2">🔒 LOCKED</div>
+            <button class="action-btn secondary" style="margin-top:6px;width:100%;font-size:.6rem;padding:7px;" id="wbuy-2" onclick="buyWeapon(2)">Unlock 45.0 $F</button>
+          </div>
+          <div class="weapon-card" id="wcard-3">
+            <div class="weapon-icon">🔴</div>
+            <div class="weapon-name">LASER BEAM</div>
+            <div class="weapon-desc">Wide beam that pierces through multiple enemies.</div>
+            <div class="weapon-cost">🪙 12,000 Coins</div>
+            <div class="weapon-status" id="wstatus-3">🔒 LOCKED</div>
+            <button class="action-btn secondary" style="margin-top:6px;width:100%;font-size:.6rem;padding:7px;" id="wbuy-3" onclick="buyWeapon(3)">Unlock 90.0 $F</button>
+          </div>
+          <div class="weapon-card" id="wcard-4">
+            <div class="weapon-icon">💠</div>
+            <div class="weapon-name">PLASMA CANNON</div>
+            <div class="weapon-desc">Huge orb with massive AoE damage. Slow fire rate.</div>
+            <div class="weapon-cost">🪙 25,000 Coins</div>
+            <div class="weapon-status" id="wstatus-4">🔒 LOCKED</div>
+            <button class="action-btn purple" style="margin-top:6px;width:100%;font-size:.6rem;padding:7px;" id="wbuy-4" onclick="buyWeapon(4)">Unlock 180.0 $F</button>
+          </div>
+        </div>
+
+        <div class="shop-section-title">🎮 GAME POWER-UPS — Upgrades</div>
+        <div class="shop-grid-wide">
+          <div class="shop-item">
+            <div class="si-icon">🐍</div><div class="si-name">SNAKE SLOW-MO</div>
+            <div class="si-desc">Reduces Snake speed by 10ms. Stack 5×.</div>
+            <div class="si-cost">🪙 1,200 Coins each</div><div class="si-owned" id="s-snakeslow">Level: 0/5</div>
+            <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('snakeslow')">Buy</button>
+          </div>
+          <div class="shop-item">
+            <div class="si-icon">🏓</div><div class="si-name">PONG PADDLE+</div>
+            <div class="si-desc">+10px paddle height. Stack 3×.</div>
+            <div class="si-cost">🪙 1,600 Coins each</div><div class="si-owned" id="s-paddleboost">Level: 0/3</div>
+            <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('paddleboost')">Buy</button>
+          </div>
+          <div class="shop-item">
+            <div class="si-icon">🧱</div><div class="si-name">BREAKOUT WIDENER</div>
+            <div class="si-desc">+15px wider paddle in Breakout. Stack 4×.</div>
+            <div class="si-cost">🪙 1,400 Coins each</div><div class="si-owned" id="s-padwide">Level: 0/4</div>
+            <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('padwide')">Buy</button>
+          </div>
+          <div class="shop-item">
+            <div class="si-icon">🃏</div><div class="si-name">MEMORY PEEK</div>
+            <div class="si-desc">Flash all cards for 1.5s at start of each Memory game. 10 uses.</div>
+            <div class="si-cost">🪙 3,000 Coins</div><div class="si-owned" id="s-mempeek">Uses: 0</div>
+            <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('mempeek')">Buy</button>
+          </div>
+          <div class="shop-item">
+            <div class="si-icon">➕</div><div class="si-name">MATH HINT TOKEN</div>
+            <div class="si-desc">Removes 1 wrong answer in Math Blitz. 20 uses.</div>
+            <div class="si-cost">🪙 2,000 Coins</div><div class="si-owned" id="s-mathhint">Uses: 0</div>
+            <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('mathhint')">Buy</button>
+          </div>
+          <div class="shop-item">
+            <div class="si-icon">🔵</div><div class="si-name">SIMON SLOW MODE</div>
+            <div class="si-desc">Slows Simon Says pattern speed. Easier to memorise. 15 uses.</div>
+            <div class="si-cost">🪙 1,600 Coins</div><div class="si-owned" id="s-simonslow">Uses: 0</div>
+            <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('simonslow')">Buy</button>
+          </div>
+          <div class="shop-item">
+            <div class="si-icon">🎲</div><div class="si-name">LOADED DICE</div>
+            <div class="si-desc">Biases Dice rolls in your favour for 20 rolls.</div>
+            <div class="si-cost">🪙 2,400 Coins</div><div class="si-owned" id="s-loadeddice">Uses: 0</div>
+            <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('loadeddice')">Buy</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- PREMIUM -->
+    <div class="game-panel" id="tab-premium">
+      <div class="game-topbar">
+        <div class="game-topbar-title">💎 PREMIUM STORE</div>
+        <div class="game-topbar-stats">
+          <div class="stat-pill"><span class="label">CURRENCY</span><span class="val" style="color:var(--green)">USD</span></div>
+        </div>
+      </div>
+      <div class="game-body" style="overflow-y:auto;max-height:460px;padding-top:8px;">
+        <div style="text-align:center;margin-bottom:16px;font-family:var(--font-mono);font-size:.7rem;color:var(--text2);">Buy with real USD · All $FORGE converts to real value at mainnet Q2 2027</div>
+        <div class="shop-grid" style="max-width:800px;">
+          <div class="shop-item" style="border-color:rgba(245,200,66,.4);background:rgba(245,200,66,.05);">
+            <div class="si-icon">⚡</div><div class="si-name">FORGE STARTER PACK</div>
+            <div style="display:inline-block;background:rgba(0,255,157,.15);color:var(--green);padding:2px 8px;border-radius:4px;font-family:var(--font-mono);font-size:.6rem;margin-bottom:8px;">BEST VALUE</div>
+            <div class="si-desc">50 $FORGE + 3× Auto-Miner (1hr each) + 5× Streak Shields.</div>
+            <div class="si-cost" style="font-size:.9rem;">$4.99 USD</div>
+            <button class="action-btn" style="width:100%;margin-top:6px;background:linear-gradient(135deg,#00c853,#007c33);color:#fff;" onclick="premiumBuy('starter','4.99')">Buy Now $4.99</button>
+          </div>
+          <div class="shop-item" style="border-color:rgba(180,79,255,.4);background:rgba(180,79,255,.05);">
+            <div class="si-icon">🤖</div><div class="si-name">MEGA MINER BUNDLE</div>
+            <div class="si-desc">200 $FORGE + 24hr Auto-Miner + 2× XP Booster.</div>
+            <div class="si-cost" style="font-size:.9rem;">$9.99 USD</div>
+            <button class="action-btn purple" style="width:100%;margin-top:6px;" onclick="premiumBuy('mega_miner','9.99')">Buy Now $9.99</button>
+          </div>
+          <div class="shop-item" style="border-color:rgba(0,229,255,.4);background:rgba(0,229,255,.05);">
+            <div class="si-icon">🐋</div><div class="si-name">WHALE PACK</div>
+            <div class="si-desc">500 $FORGE + 7-day Auto-Miner + 3× 2.5× Earnings Multiplier + Whale NFT Badge.</div>
+            <div class="si-cost" style="font-size:.9rem;">$29.99 USD</div>
+            <button class="action-btn secondary" style="width:100%;margin-top:6px;border-color:var(--cyan);color:var(--cyan);" onclick="premiumBuy('whale','29.99')">Buy Now $29.99</button>
+          </div>
+          <div class="shop-item">
+            <div class="si-icon">👑</div><div class="si-name">VIP SEASON PASS</div>
+            <div style="display:inline-block;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;padding:2px 8px;border-radius:4px;font-family:var(--font-mono);font-size:.6rem;font-weight:700;margin-bottom:8px;">LIMITED</div>
+            <div class="si-desc">1000 $FORGE + 30-day Auto-Miner + VIP badge + mainnet whitelist spot.</div>
+            <div class="si-cost" style="font-size:.9rem;">$49.99 USD</div>
+            <button class="action-btn" style="width:100%;margin-top:6px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;font-weight:700;" onclick="premiumBuy('vip','49.99')">Buy Now $49.99</button>
+          </div>
+        </div>
+        <div class="premium-notice" style="margin-top:16px;">🔒 Payments via Stripe · 📧 Issues? <a href="mailto:zyforix@gmail.com" style="color:var(--cyan)">hello@zyforix.com</a></div>
+      </div>
+    </div>
+
+    <!-- AIRDROPS -->
+    <div class="game-panel" id="tab-airdrops">
+      <div class="game-topbar">
+        <div class="game-topbar-title">🪂 AIRDROP CORNER</div>
+        <div class="game-topbar-stats">
+          <div class="stat-pill"><span class="label">BALANCE</span><span class="val" id="airdrop-balance">0 🪙</span></div>
+          <div class="stat-pill"><span class="label">CLAIMED</span><span class="val" id="airdrop-claimed">0</span></div>
+        </div>
+      </div>
+      <div class="game-body" style="overflow-y:auto;max-height:460px;padding-top:8px;">
+        <div class="airdrop-grid">
+          <div class="airdrop-card">
+            <div class="airdrop-pulse"></div>
+            <div class="ac-icon">🎰</div><div class="ac-title">LUCKY SPIN</div>
+            <div class="ac-desc">Spin for 20 to 300 Coins</div>
+            <div class="ac-cost">🪙 100 Coins to spin</div>
+            <button class="action-btn purple" onclick="airdropClaim('spin')">Spin Now</button>
+          </div>
+          <div class="airdrop-card">
+            <div class="airdrop-pulse"></div>
+            <div class="ac-icon">🌊</div><div class="ac-title">DAILY WAVE DROP</div>
+            <div class="ac-desc">Claim your share of the daily community wave pool</div>
+            <div class="ac-cost">🆓 Free</div>
+            <button class="action-btn purple" onclick="airdropClaim('wave')">Claim Wave</button>
+          </div>
+          <div class="airdrop-card">
+            <div class="ac-icon">🏆</div><div class="ac-title">CHAMPION DROP</div>
+            <div class="ac-desc">Champion drops are now the weekly Arena leagues: top 3 of every league group win $FORGE.</div>
+            <div class="cs-badge">WEEKLY · LIVE</div>
+            <button class="action-btn" style="margin-top:10px;" onclick="airdropClaim('champion')">Check Eligibility</button>
+          </div>
+          <div class="airdrop-card">
+            <div class="ac-icon">🧪</div><div class="ac-title">TESTER BADGE DROP</div>
+            <div class="ac-desc">Early testnet testers get a bonus. Limited to first 1,000 connections.</div>
+            <div class="ac-cost">💰 Free for early testers</div>
+            <button class="action-btn" onclick="airdropClaim('tester')">Claim Badge</button>
+          </div>
+          <div class="airdrop-card">
+            <div class="ac-icon">🔗</div><div class="ac-title">REFERRAL DROP</div>
+            <div class="ac-desc">Earn 5% of your friends' Coins and 5% of the $FORGE prizes they win</div>
+            <div class="ac-cost">Free — share your link</div>
+            <button class="action-btn secondary" onclick="copyReferral()">📋 Copy Referral Link</button>
+          </div>
+          <div class="airdrop-card">
+            <div class="ac-icon">✈️</div><div class="ac-title">TELEGRAM DROP</div>
+            <div class="ac-desc">Join our Telegram channel and bot to earn an exclusive airdrop bonus</div>
+            <div class="cs-badge">ACTIVE · LIVE</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px;">
+              <a class="tg-link" href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener">🤖 Bot</a>
+              <a class="tg-link" href="https://t.me/Zyforixgame" target="_blank" rel="noopener">📢 Channel</a>
+            </div>
+          </div>
+        </div>
+        <div id="airdrop-result"></div>
+      </div>
+    </div>
+
+    <!-- TELEGRAM TAB -->
+    <div class="game-panel" id="tab-telegram">
+      <div class="game-topbar">
+        <div class="game-topbar-title">✈️ TELEGRAM INTEGRATION</div>
+        <div class="game-topbar-stats">
+          <div class="stat-pill"><span class="label">BOT</span><span class="val" style="color:#00aaff">LIVE</span></div>
+          <div class="stat-pill"><span class="label">CHANNEL</span><span class="val" style="color:var(--green)">ACTIVE</span></div>
+        </div>
+      </div>
+      <div class="game-body" style="overflow-y:auto;max-height:460px;padding-top:12px;">
+        <div class="tg-panel">
+          <div style="text-align:center;margin-bottom:18px;">
+            <div style="font-size:3.5rem;margin-bottom:8px;">✈️</div>
+            <div style="font-family:var(--font-head);font-size:1.1rem;color:#00aaff;margin-bottom:8px;">Zyforix on Telegram</div>
+            <p style="color:var(--text2);font-size:.88rem;line-height:1.7;max-width:500px;margin:0 auto;">Play games, mine $FORGE, withdraw tokens, get airdrop notifications — all without leaving Telegram.</p>
+          </div>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:18px;">
+            <a class="action-btn tg-btn" href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;">🤖 Open Bot</a>
+            <a class="action-btn tg-btn" href="https://t.me/Zyforixgame" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;">📢 Join Channel</a>
+          </div>
+          <div class="tg-card" style="border-color:rgba(0,255,157,.3);">
+            <div class="tg-card-title" style="color:var(--green)">🔄 Bot Sync Status</div>
+            <p>Your balance, upgrades, weapons and shop items are all synced between the web game and the Telegram bot in real time via our backend database. Anything earned on either platform is reflected on both within seconds.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+              <div class="stat-pill"><span class="label">WEB↔BOT</span><span class="val" style="color:var(--green)">SYNCED</span></div>
+              <div class="stat-pill"><span class="label">DB</span><span class="val" style="color:var(--cyan)">LIVE</span></div>
+            </div>
+          </div>
+          <div class="tg-card">
+            <div class="tg-card-title">🤖 @ZyforixGameBot — Commands</div>
+            <ul class="tg-commands">
+              <li><code>/start</code><span>— Launch bot & create account</span></li>
+              <li><code>/mine</code><span>— Start or collect a 1-hour mining session</span></li>
+              <li><code>/balance</code><span>— Check your Coins and $FORGE</span></li>
+              <li><code>/daily</code><span>— Claim daily bonus (up to 500 Coins on day 7)</span></li>
+              <li><code>/games</code><span>— Browse & play games</span></li>
+              <li><code>/withdraw [amount]</code><span>— Withdraw to your wallet</span></li>
+              <li><code>/referral</code><span>— Get referral link (earn 5% of friends' mining)</span></li>
+              <li><code>/leaderboard</code><span>— View top 10 miners this week</span></li>
+              <li><code>/shop</code><span>— Browse speed boosts, pickaxes, passes</span></li>
+              <li><code>/airdrop</code><span>— Check active airdrop campaigns</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WALLET -->
+    <div class="game-panel" id="tab-wallet">
+      <div class="game-topbar">
+        <div class="game-topbar-title">💳 WALLET & WITHDRAW</div>
+        <div class="game-topbar-stats">
+          <div class="stat-pill"><span class="label">NETWORK</span><span class="val" style="color:var(--purple)">Polygon Amoy</span></div>
+          <div class="stat-pill"><span class="label">CHAIN ID</span><span class="val">80002</span></div>
+        </div>
+      </div>
+      <div class="game-body">
+        <div class="wallet-panel">
+          <div id="wallet-not-connected" style="text-align:center;">
+            <div id="tg-desktop-notice" style="display:none;background:rgba(0,136,204,.1);border:1px solid rgba(0,136,204,.3);border-radius:10px;padding:12px;margin-bottom:14px;font-size:.78rem;color:var(--cyan);font-family:var(--font-mono);text-align:left;">
+              ℹ️ On Telegram Desktop? Open in mobile Telegram or a browser with MetaMask installed.
+            </div>
+            <div style="font-size:2.5rem;margin-bottom:10px;">🔗</div>
+            <h3 style="font-family:var(--font-head);color:#fff;margin-bottom:6px;font-size:.95rem;">Connect Your Wallet</h3>
+            <p style="color:var(--text2);font-size:.82rem;margin-bottom:14px;line-height:1.6;">Choose a wallet to connect to Polygon Amoy and withdraw your earned $FORGE on-chain.</p>
+            <div class="gas-explainer">
+              <strong>⛽ You need test POL for gas fees</strong><br>
+              Polygon requires a small amount of <span style="color:var(--gold)">POL</span> to process withdrawals — typically <strong>~0.001–0.01 POL</strong>.<br>
+              <span class="tip">✅ It's completely free — get test POL from the faucets below!</span>
+            </div>
+          <div class="wallet-options" id="wallet-options">
+  <div class="wallet-opt" onclick="Net.showWalletPicker()"><div class="wallet-opt-icon">⏳</div><div class="wallet-opt-name">Finding wallets…</div><div class="wallet-opt-desc">One moment</div></div>
+</div>
+<div id="telegram-warning" style="display:none; background:rgba(255,68,102,.1); border:1px solid var(--red); border-radius:10px; padding:12px; margin-top:12px; font-size:.75rem; text-align:center;">
+  ℹ️ Browser-extension wallets can't run inside Telegram.<br>
+  Use <strong>WalletConnect</strong> — it opens MetaMask, Trust, Rainbow and others on your phone.
+</div>
+            <div style="text-align:left;background:rgba(180,79,255,.06);border:1px solid rgba(180,79,255,.2);border-radius:14px;padding:16px;margin-bottom:12px;">
+              <div style="font-family:var(--font-head);font-size:.76rem;color:var(--purple);margin-bottom:6px;letter-spacing:1px;">🚰 GET FREE TEST POL — FAUCETS</div>
+              <div class="faucet-grid">
+                <div class="faucet-card">
+                  <div class="faucet-card-title">🟣 Polygon Official</div>
+                  <div class="faucet-card-desc">Official faucet. Requires Twitter/Discord.</div>
+                  <div class="faucet-limit">📦 ~0.5 POL/day</div>
+                  <a class="action-btn" style="display:inline-flex;align-items:center;gap:5px;text-decoration:none;font-size:.63rem;padding:7px 12px;" href="https://faucet.polygon.technology/" target="_blank" rel="noopener">Open ↗</a>
+                </div>
+                <div class="faucet-card">
+                  <div class="faucet-card-title">🔷 Alchemy Faucet</div>
+                  <div class="faucet-card-desc">Fast & generous. Free Alchemy account.</div>
+                  <div class="faucet-limit">📦 ~0.5 POL/day</div>
+                  <a class="action-btn" style="display:inline-flex;align-items:center;gap:5px;text-decoration:none;font-size:.63rem;padding:7px 12px;" href="https://www.alchemy.com/faucets/polygon-amoy" target="_blank" rel="noopener">Open ↗</a>
+                </div>
+              </div>
+            </div>
+            <div class="withdraw-info" style="text-align:left;">
+              <strong style="color:var(--cyan)">How withdrawal works:</strong><br>
+              1. Connect a wallet and sign a free message to prove it's yours<br>
+              2. Choose an amount — the server reserves it and issues a one-time voucher (valid 30 min)<br>
+              3. Your wallet sends <code>claim()</code> to the ForgeRewards v2 contract on Polygon Amoy<br>
+              4. $FORGE arrives as soon as the transaction confirms<br>
+              <span style="color:var(--text3)">Unused vouchers expire and the amount returns to your balance automatically.</span><br>
+              <strong style="color:var(--gold)">Contract:</strong>
+              <a href="https://amoy.polygonscan.com/address/0xF7e080353c5553655F5589e477610191834e0803" target="_blank" style="color:var(--cyan)">0xF7e0...0803 ↗</a>
+            </div>
+          </div>
+          <div id="wallet-connected-view" style="display:none;">
+            <div class="wallet-card">
+              <div style="font-size:.7rem;color:var(--text3);font-family:var(--font-mono);text-transform:uppercase;letter-spacing:1px;">Connected Address</div>
+              <div class="wallet-addr" id="connected-addr">0x...</div>
+              <div class="wallet-balance" id="wallet-balance-display">0.0000</div>
+              <div class="wallet-balance-label">$FORGE Available to Withdraw</div>
+            </div>
+            <div class="wallet-card">
+              <div style="font-size:.72rem;color:var(--text2);margin-bottom:10px;font-family:var(--font-mono);">WITHDRAW TOKENS</div>
+              <input type="number" id="withdraw-amount" class="form-input" style="max-width:100%;" placeholder="Amount (e.g. 1)" step="0.01" min="0.01">
+              <button class="action-btn" id="withdraw-btn" style="width:100%;margin:8px 0 0;" onclick="withdrawTokens()">⬇ Withdraw to my wallet</button>
+              <div class="withdraw-info" id="withdraw-note">Minimum 0.01 $FORGE · you pay a little test POL for gas</div>
+              <div id="withdraw-last-tx" style="margin-top:6px;font-size:.75rem;"></div>
+            </div>
+            <div class="wallet-card">
+              <div style="font-size:.72rem;color:var(--text2);margin-bottom:10px;font-family:var(--font-mono);">WITHDRAWALS</div>
+              <div id="claim-history" style="font-size:.75rem;color:var(--text3);">Loading…</div>
+              <button class="action-btn secondary" style="width:100%;margin-top:10px;font-size:.65rem;" onclick="Net.showWalletPicker()">🔄 Reconnect / switch wallet</button>
+              <button class="action-btn secondary" style="width:100%;margin-top:6px;font-size:.65rem;" onclick="disconnectWallet()">⏏ Sign out</button>
+            </div>
+            <div class="wallet-card">
+              <div style="font-size:.72rem;color:var(--text2);margin-bottom:10px;font-family:var(--font-mono);">RECENT TRANSACTIONS</div>
+              <div id="tx-history"><div class="tx-item"><span class="tx-type">No activity yet this session</span></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+<div class="game-panel" id="tab-gameleaderboard">
+  <div class="game-topbar">
+    <div class="game-topbar-title">🏆 PER-GAME LEADERBOARDS</div>
+    <div class="game-topbar-stats">
+      <div class="stat-pill"><span class="label">WEEKLY</span><span class="val" style="color:var(--gold)">RESETS MONDAY</span></div>
+    </div>
+  </div>
+  <div class="game-body" style="padding:12px; width:100%;">
+    <div style="margin-bottom:16px; text-align:center;">
+      <select id="lb-game-select" class="form-input" style="max-width:200px; display:inline-block; margin:0 5px;">
+        <option value="shooter">🎯 Shooter</option>
+        <option value="snake">🐍 Snake</option>
+        <option value="tetris">🟦 Tetris</option>
+        <option value="pong">🏓 Pong</option>
+        <option value="breakout">🧱 Breakout</option>
+        <option value="minesweeper">💣 Minesweeper</option>
+        <option value="memory">🃏 Memory</option>
+        <option value="reaction">⚡ Reaction</option>
+        <option value="scramble">🔤 Scramble</option>
+        <option value="dice">🎲 Dice</option>
+        <option value="numguess">🔢 Guess</option>
+        <option value="simon">🔵 Simon Says</option>
+        <option value="mathblitz">➕ Math Blitz</option>
+      </select>
+      <button class="action-btn secondary" style="padding:8px 16px;" onclick="loadGameLeaderboard()">Refresh</button>
+    </div>
+    <div id="game-lb-container" style="background:var(--surface); border:1px solid var(--border); border-radius:12px; overflow-x:auto;">
+      <div style="padding:20px; text-align:center; color:var(--text2);">Select a game and click Refresh</div>
+    </div>
+    <div id="my-game-rank" style="margin-top:16px; padding:12px; background:rgba(0,229,255,.05); border-radius:10px; text-align:center; font-size:.8rem; display:none;"></div>
+  </div>
+</div>
+<!-- REFERRALS TAB -->
+<div class="game-panel" id="tab-referrals">
+  <div class="game-topbar">
+    <div class="game-topbar-title">👥 REFERRAL PROGRAM</div>
+    <div class="game-topbar-stats">
+      <div class="stat-pill"><span class="label">REFERRALS</span><span class="val" id="ref-count">0</span></div>
+      <div class="stat-pill"><span class="label">MINING BOOST</span><span class="val" id="ref-boost">1.00x</span></div>
+    </div>
+  </div>
+  <div class="game-body" style="text-align:center;">
+    <div style="background:linear-gradient(135deg,rgba(245,200,66,.08),rgba(230,168,0,.04));border-radius:20px;padding:20px;margin-bottom:20px;">
+      <div style="font-size:2.5rem;">👥</div>
+      <div style="font-family:var(--font-head);font-size:1rem;color:var(--gold);margin:8px 0;">Refer Friends, Mine Faster</div>
+      <p style="color:var(--text2);font-size:.86rem;max-width:400px;margin:0 auto;line-height:1.6;">Every friend you refer gives you a <strong style="color:var(--cyan)">+1% mining boost</strong> (up to 50%). Your current boost: <strong id="boost-percent" style="color:var(--green);">0%</strong>.</p>
+    </div>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:20px;">
+      <div style="font-family:var(--font-mono);font-size:.7rem;color:var(--text3);letter-spacing:2px;">YOUR REFERRAL LINK</div>
+      <div style="font-family:var(--font-mono);font-size:.8rem;color:var(--cyan);word-break:break-all;background:rgba(0,0,0,.4);padding:12px;border-radius:8px;margin:12px 0;" id="ref-link">Loading...</div>
+      <button class="action-btn" onclick="copyReferralLink()">📋 Copy Link</button>
+    </div>
+    <div style="font-size:.8rem;color:var(--text2);line-height:1.6;">
+      💡 <strong>How it works:</strong> Share your unique link. When a friend joins via your link, you get a permanent +1% mining rate (stacks up to 50%). Your boost applies to all mining earnings – both manual taps and auto‑miner.
+    </div>
+  </div>
+</div>
+  </div><!-- end game-shell -->
+</div>
+</section>
+
+<!-- LEADERBOARD -->
+<section id="leaderboard" class="section" style="padding-top:0;">
+  <div class="section-label">// GLOBAL RANKINGS</div>
+  <h2 class="section-title">Top <span>Players</span></h2>
+  <div class="card" style="padding:0;overflow:hidden;">
+    <table class="lb-table">
+      <thead><tr><th>#</th><th>Player</th><th>Top Game</th><th>Score</th><th>Earned</th></tr></thead>
+      <tbody id="lb-body"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ROADMAP -->
+<section id="roadmap" class="section">
+  <div class="section-label">// DEVELOPMENT ROADMAP</div>
+  <h2 class="section-title">What's <span>Coming</span></h2>
+  <div class="grid-4">
+    <div class="card" style="border-color:rgba(0,255,157,.3);"><div class="rm-phase done">✓ Q1 2026 — COMPLETE</div><div class="rm-title">Foundation</div><div class="rm-desc">ForgeRewards contract, 14 game modes, MetaMask integration, signature-based claims, Shop, Airdrops, Telegram bot live.</div></div>
+    <div class="card" style="border-color:rgba(245,200,66,.3);"><div class="rm-phase act">→ Q1 2027 — IN PROGRESS</div><div class="rm-title">Expansion</div><div class="rm-desc">NFT reward badges, staking pools, Telegram leaderboard bots, adaptive difficulty v2, multiplayer PvP.</div></div>
+    <div class="card"><div class="rm-phase plan">Q2 2027 — PLANNED</div><div class="rm-title">Mainnet Launch</div><div class="rm-desc">Polygon mainnet migration, DEX listing on QuickSwap, CertiK security audit, governance token voting.</div></div>
+    <div class="card"><div class="rm-phase plan">Q3 2027 — FUTURE</div><div class="rm-title">Ecosystem</div><div class="rm-desc">DAO governance, cross-chain bridges, guild system, seasonal tournament prize pools up to 10,000 $FORGE.</div></div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <img src="Zyforix%20Logo.png" alt="Zyforix Logo" style="height:44px;width:auto;object-fit:contain;filter:drop-shadow(0 0 8px rgba(245,200,66,.3));margin-bottom:8px;display:block;">
+        <p>A skill-based Play-to-Earn gaming platform built on Polygon. Real games. Real tokens. Real withdrawals — verified on-chain.</p>
+        <div class="made-by">Built with ❤️ by <strong>Swapplee Technologies Ltd.</strong></div>
+        <div class="network-badge" style="margin-top:12px;">⬡ Polygon Amoy Testnet · Chain ID 80002</div>
+      </div>
+      <div class="footer-col">
+        <h5>Platform</h5>
+        <a onclick="document.getElementById('game-section').scrollIntoView({behavior:'smooth'});return false;" href="#">Play Games</a>
+        <a onclick="document.getElementById('leaderboard').scrollIntoView({behavior:'smooth'});return false;" href="#">Leaderboard</a>
+        <a onclick="document.getElementById('tokenomics').scrollIntoView({behavior:'smooth'});return false;" href="#">Tokenomics</a>
+        <a onclick="document.getElementById('roadmap').scrollIntoView({behavior:'smooth'});return false;" href="#">Roadmap</a>
+      </div>
+      <div class="footer-col">
+        <h5>Community</h5>
+        <a href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener">✈️ Telegram Bot ↗</a>
+        <a href="https://t.me/Zyforixgame" target="_blank" rel="noopener">📢 Telegram Channel ↗</a>
+        <a href="https://amoy.polygonscan.com/address/0xF7e080353c5553655F5589e477610191834e0803" target="_blank" rel="noopener">Smart Contract ↗</a>
+      </div>
+      <div class="footer-col">
+        <h5>Company</h5>
+        <a href="about-swapplee.html">About Swapplee ↗</a>
+        <a href="whitepaper.html">Whitepaper ↗</a>
+        <a href="terms.html">Terms of Service ↗</a>
+        <a href="mailto:zyforix@gmail.com">Contact Us ↗</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 <strong>Swapplee Technologies Ltd.</strong> · Zyforix is a testnet product and not financial advice.</p>
+      <div class="footer-socials">
+        <a class="social-btn" href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener">✈️</a>
+        <a class="social-btn" href="https://t.me/Zyforixgame" target="_blank" rel="noopener">📢</a>
+        <a class="social-btn" href="#" title="X">𝕏</a>
+        <a class="social-btn" href="#" title="Discord">💬</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<div id="toast-container"></div>
+
+<div class="overlay" id="streak-modal" style="display:none;">
+  <div class="modal-box">
+    <div style="font-size:2.5rem;margin-bottom:10px;">🛡️</div>
+    <h3 id="sm-title">Streak Broken!</h3>
+    <p id="sm-body">Spend a shield to save your streak?</p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+      <button class="action-btn" onclick="useStreakShield()">🛡️ Use Shield</button>
+      <button class="action-btn secondary" onclick="closeStreakModal()">Accept Loss</button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/engines/zy-engines.js"></script>
+<script src="/js/net.js"></script>
+<script src="/js/game.js"></script>
+<script src="/js/arena.js"></script>
+<div id="arena-overlay" class="arena-overlay" style="display:none">
+  <div class="ao-top"><span id="ao-mode"></span><button class="ao-x" onclick="Arena.close()" aria-label="Close">✕</button></div>
+  <div class="ao-hud" id="ao-hud"></div>
+  <div class="ao-stage"><canvas id="ao-canvas" width="400" height="400"></canvas>
+    <div class="ao-banner" id="ao-banner"></div>
+    <div class="ao-result" id="ao-result" style="display:none"></div></div>
+  <div id="ao-controls" class="ao-controls">
+    <button data-in="LEFT" class="c-lr">◀</button>
+    <button data-in="UP" class="c-snake">▲</button>
+    <button data-in="DOWN" class="c-snake">▼</button>
+    <button data-in="ROTATE" class="c-tetris">⟳</button>
+    <button data-in="DOWN" class="c-tetris">▼</button>
+    <button data-in="DROP" class="c-tetris">⤓</button>
+    <button data-in="RIGHT" class="c-lr">▶</button>
+  </div>
+</div>
+</body>
+</html>

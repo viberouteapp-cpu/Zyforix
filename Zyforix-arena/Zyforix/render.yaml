@@ -1,0 +1,36 @@
+# Render blueprint for the Zyforix backend (API + Telegram bot in one service).
+services:
+  - type: web
+    name: zyforix-backend
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # The Season 2 reset is idempotent: it runs once, then is a no-op on every later start.
+    # (Kept in startCommand because Render's free plan has no preDeployCommand.)
+    startCommand: python -m app.migrate season2 --yes && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips '*'
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: DATABASE_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: TELEGRAM_WEBHOOK_SECRET
+        generateValue: true
+      - key: DAILY_SECRET
+        generateValue: true
+      - key: ADMIN_TOKEN
+        generateValue: true
+      - key: WEEKLY_FORGE_POOL
+        value: "2000"
+      - key: BOT_TOKEN
+        sync: false
+      - key: SIGNING_PRIVATE_KEY
+        sync: false
+      - key: REWARDS_CONTRACT_ADDRESS
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
