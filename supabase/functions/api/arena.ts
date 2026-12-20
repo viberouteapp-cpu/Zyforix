@@ -1,5 +1,5 @@
 // Arena: server-verified competitive play (port of the tested Python arena.py).
-import "../_shared/zy-engines.js";
+import "./zy-engines.js";
 import { config } from "./config.ts";
 import { D, Decimal, GameError, num, type Tx } from "./db.ts";
 import { addXp, credit, creditCoins, grantCappedCoins, markActive, referralForgeCut, TIER_NAMES, weekStart } from "./economy.ts";

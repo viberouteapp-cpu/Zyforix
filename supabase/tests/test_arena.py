@@ -49,7 +49,7 @@ def full_run(client, tok, game="snake", mode="daily", style=0, duel_id=None, tam
 
 
 def test_engine_copies_are_identical():
-    shared = (ROOT / "supabase" / "functions" / "_shared" / "zy-engines.js").read_text()
+    shared = (ROOT / "supabase" / "functions" / "api" / "zy-engines.js").read_text()
     assert shared == ENGINE
 
 

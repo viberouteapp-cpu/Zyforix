@@ -1,5 +1,4 @@
--- Zyforix schema. Idempotent: safe to run on every boot, on a fresh DB or on the
--- old Season 1 DB (the money-type change is done by `python -m app.migrate season2`).
+-- Zyforix Season 2 schema for a fresh Supabase database. Idempotent (safe to re-run).
 
 CREATE TABLE IF NOT EXISTS users (
     user_id              BIGINT PRIMARY KEY,          -- >0 Telegram id, <0 web wallet account

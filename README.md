@@ -50,7 +50,7 @@ on-chain — no fake balances, no rugs.
 ## How the game works (Arena update)
 
 **Arena (competitive, verified).** Snake, Tetris and Shooter run on deterministic engines
-(`js/engines/zy-engines.js`, copied to `supabase/functions/_shared/`): integer-only, seeded, tick-based. The browser records one input per tick.
+(`js/engines/zy-engines.js`, copied to `supabase/functions/api/`): integer-only, seeded, tick-based. The browser records one input per tick.
 The server replays the inputs with the *same file* (Deno is V8) and keeps only the score the replay produces.
 It also rejects runs submitted faster than real time.
 - **Daily challenge.** One secret-seeded level per game per day, the same for everyone. 3 attempts.
@@ -133,12 +133,12 @@ The whole backend is one Edge Function, `supabase/functions/api`, plus Postgres.
    `SUPABASE_DB_URL` and `SUPABASE_URL` are provided automatically.
 4. Turn on the 2-minute job schedule by storing two Vault secrets (SQL editor):
    ```sql
-   select vault.create_secret('https://<ref>.supabase.co/functions/v1/api', 'zyforix_api_url');
+   select vault.create_secret('https://<ref>.supabase.co/functions/v1', 'zyforix_api_url');
    select vault.create_secret('<your ADMIN_TOKEN>', 'zyforix_jobs_token');
    ```
 5. Connect Telegram, which sets the webhook and registers the bot's command menu:
-   `curl -X POST https://<ref>.supabase.co/functions/v1/api/api/admin/telegram/setup -H "X-Admin-Token: <ADMIN_TOKEN>"`
-6. Stripe webhook URL (if used): `https://<ref>.supabase.co/functions/v1/api/api/stripe-webhook`.
+   `curl -X POST https://<ref>.supabase.co/functions/v1/api/admin/telegram/setup -H "X-Admin-Token: <ADMIN_TOKEN>"`
+6. Stripe webhook URL (if used): `https://<ref>.supabase.co/functions/v1/api/stripe-webhook`.
 
 ### 3. Frontend (Vercel)
 - Set the API address in `js/config.js` to `https://<ref>.supabase.co/functions/v1`.

@@ -1,7 +1,7 @@
 -- Run the API's background jobs every 2 minutes (withdrawal reconciliation, daily prizes,
 -- league week closing, housekeeping). The function URL and the jobs token are read from
 -- Supabase Vault at run time, so no secret is stored in this migration:
---   select vault.create_secret('https://<ref>.supabase.co/functions/v1/api', 'zyforix_api_url');
+--   select vault.create_secret('https://<ref>.supabase.co/functions/v1', 'zyforix_api_url');
 --   select vault.create_secret('<same value as the JOBS_TOKEN / ADMIN_TOKEN function secret>', 'zyforix_jobs_token');
 CREATE EXTENSION IF NOT EXISTS pg_cron;
 CREATE EXTENSION IF NOT EXISTS pg_net;
