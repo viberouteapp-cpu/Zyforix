@@ -265,3 +265,35 @@ CREATE TABLE IF NOT EXISTS star_payments (
     refunded   BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- ── Supabase / Edge Functions additions ──────────────────────────────
+-- TIMESTAMP (no tz) columns hold UTC wall-clock time; make NOW() defaults agree.
+DO $$ BEGIN EXECUTE format('ALTER DATABASE %I SET timezone TO %L', current_database(), 'UTC'); END $$;
+CREATE UNIQUE INDEX IF NOT EXISTS users_wallet_unique ON users (wallet_address) WHERE wallet_address IS NOT NULL;
+-- per-minute Coin burst cap lives in the DB (edge isolates don't share memory)
+ALTER TABLE earn_daily ADD COLUMN IF NOT EXISTS minute_start TIMESTAMPTZ;
+ALTER TABLE earn_daily ADD COLUMN IF NOT EXISTS minute_coins NUMERIC(24,4) NOT NULL DEFAULT 0;
+-- small per-user state for multi-message bot games (Number Hunt, Scramble)
+CREATE TABLE IF NOT EXISTS bot_state (
+    user_id BIGINT NOT NULL,
+    key     TEXT NOT NULL,
+    value   JSONB,
+    PRIMARY KEY (user_id, key)
+);
+-- simple fixed-window rate limits shared by all isolates
+CREATE TABLE IF NOT EXISTS rate_limits (
+    key          TEXT PRIMARY KEY,
+    window_start TIMESTAMPTZ NOT NULL,
+    hits         INTEGER NOT NULL
+);
+INSERT INTO schema_flags (name, value) VALUES ('season2', 'fresh') ON CONFLICT DO NOTHING;
+-- claimIds must never repeat on-chain, even if this DB is ever recreated
+SELECT setval('claims_id_seq', (extract(epoch from clock_timestamp()) * 1000)::bigint, false)
+WHERE NOT (SELECT is_called FROM claims_id_seq);
+-- The API talks to Postgres directly with the service connection; keep these tables out of the
+-- auto-generated public REST API.
+DO $$ DECLARE t record; BEGIN
+  FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t.tablename);
+  END LOOP;
+END $$;

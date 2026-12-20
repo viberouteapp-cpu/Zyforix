@@ -1,0 +1,5 @@
+# Supabase project config (used by `supabase deploy` / the Supabase MCP).
+[functions.api]
+# The API does its own auth (Telegram initData / wallet signatures / session tokens),
+# so Supabase's built-in JWT check must be off for this function.
+verify_jwt = false

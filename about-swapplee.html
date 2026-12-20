@@ -146,6 +146,7 @@ footer strong{color:var(--cyan);}
 
 @media(max-width:768px){nav{padding:0 14px;}.nav-links{display:none;}.page-wrap{padding:100px 16px 60px;}}
 </style>
+<script src="/js/config.js"></script>
 </head>
 <body>
 <div class="bg-grid"></div><div class="bg-radial"></div><div class="scanlines"></div>
@@ -337,7 +338,7 @@ footer strong{color:var(--cyan);}
 <script>
   async function loadStats() {
     try {
-      const res = await fetch('https://zyforix-backend.onrender.com/api/stats');
+      const res = await fetch(window.ZYFORIX_API + '/api/stats');
       if (!res.ok) throw new Error('Stats API failed');
       const data = await res.json();
 

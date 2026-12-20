@@ -7,8 +7,8 @@
 'use strict';
 
 const API_URL = (function () {
-  try { return localStorage.getItem('zyforix_api') || 'https://zyforix-backend.onrender.com'; }
-  catch (e) { return 'https://zyforix-backend.onrender.com'; }
+  try { return localStorage.getItem('zyforix_api') || window.ZYFORIX_API; }
+  catch (e) { return window.ZYFORIX_API; }
 })();
 const AMOY_CHAIN_ID = '0x13882';
 const AMOY = {

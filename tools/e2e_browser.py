@@ -1,7 +1,7 @@
 """Browser end-to-end test of the real site against a local backend + Hardhat chain.
 
 Needs: hardhat node on :8545 with contracts deployed (contracts/scripts/deploy.js),
-backend on :8000 (CHAIN_ID=31337, ENV=development, ALLOWED_ORIGINS=http://127.0.0.1:8080),
+the API on :8000 (`PORT=8000 deno run -A supabase/functions/api/index.ts` with CHAIN_ID=31337, ENV=development),
 static site on :8080 (python -m http.server 8080 from the repo root), and
 ethers 5.7.2 UMD at ETHERS_UMD (npm pack ethers@5.7.2).
 

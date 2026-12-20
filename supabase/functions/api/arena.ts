@@ -1,0 +1,351 @@
+// Arena: server-verified competitive play (port of the tested Python arena.py).
+import "../_shared/zy-engines.js";
+import { config } from "./config.ts";
+import { D, Decimal, GameError, num, type Tx } from "./db.ts";
+import { addXp, credit, creditCoins, grantCappedCoins, markActive, referralForgeCut, TIER_NAMES, weekStart } from "./economy.ts";
+
+// deno-lint-ignore no-explicit-any
+const Z = (globalThis as any).ZyEngines;
+
+export const GAMES: Record<string, { tick_ms: number; max_ticks: number; par: number; coin_rate: Decimal; coin_cap: Decimal }> = {
+  snake: { tick_ms: 50, max_ticks: 6000, par: 600, coin_rate: D(1), coin_cap: D(800) },
+  tetris: { tick_ms: 50, max_ticks: 24000, par: 3000, coin_rate: D("0.2"), coin_cap: D(800) },
+  shooter: { tick_ms: 20, max_ticks: 30000, par: 1500, coin_rate: D("0.4"), coin_cap: D(800) },
+};
+const MODES = new Set(["daily", "duel", "practice"]);
+export const DAILY_PRIZES = [10, 6, 4, 3, 2, 1, 1, 1, 1, 1];
+export const LEAGUE_PRIZES: Record<number, number[]> = { 0: [3, 2, 1], 1: [6, 4, 2], 2: [12, 8, 4], 3: [25, 15, 8], 4: [50, 30, 15] };
+const GROUP_SIZE = 30, PROMOTE = 5, DEMOTE = 5;
+const DUEL_COINS = { win: 200, lose: 50, tie: 100 };
+
+const today = () => new Date().toISOString().slice(0, 10);
+const addDays = (day: string, n: number) => new Date(Date.parse(day + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+const randU32 = () => crypto.getRandomValues(new Uint32Array(1))[0];
+const token = (n: number) => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(n)))).replace(/\+/g, "x").replace(/\//g, "y").replace(/=+$/, "");
+
+// ── seeds & verification ────────────────────────────────────────────
+export async function dailySeed(day: string, game: string): Promise<number> {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(config.DAILY_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(`${day}:${game}`)));
+  return ((mac[0] << 24) | (mac[1] << 16) | (mac[2] << 8) | mac[3]) >>> 0;
+}
+
+export function replay(game: string, seed: number, inputs: unknown) {
+  return Z.replay(game, Number(seed) >>> 0, inputs) as { score: number; ticks: number; over: boolean } | null;
+}
+
+// ── runs ─────────────────────────────────────────────────────────────
+export async function startRun(t: Tx, uid: string, game: string, mode: string, duelId?: string | null) {
+  if (!GAMES[game]) throw new GameError("Unknown Arena game");
+  if (!MODES.has(mode)) throw new GameError("Unknown mode");
+  const day = today();
+  let seed: number, attemptsLeft: number | null = null;
+  if (mode === "daily") {
+    const [r] = await t`SELECT COUNT(*)::int AS n FROM runs WHERE user_id = ${uid} AND day = ${day} AND game = ${game} AND mode = 'daily'`;
+    if (r.n >= config.DAILY_ATTEMPTS) {
+      throw new GameError(`You've used all ${config.DAILY_ATTEMPTS} attempts for today's ${game[0].toUpperCase() + game.slice(1)} challenge. ` +
+        "New level at 00:00 UTC — practice mode is unlimited.", 429);
+    }
+    seed = await dailySeed(day, game);
+    attemptsLeft = config.DAILY_ATTEMPTS - r.n - 1;
+  } else if (mode === "duel") {
+    seed = await joinDuel(t, uid, duelId ?? null, game);
+  } else {
+    const [r] = await t`SELECT COUNT(*)::int AS n FROM runs WHERE user_id = ${uid} AND day = ${day} AND mode = 'practice'`;
+    if (r.n >= 200) throw new GameError("Practice limit reached for today", 429);
+    seed = randU32();
+  }
+  const runId = token(12);
+  await t`INSERT INTO runs (id, user_id, game, mode, seed, day, duel_id) VALUES (${runId}, ${uid}, ${game}, ${mode}, ${seed}, ${day}, ${duelId ?? null})`;
+  await markActive(t, uid);
+  const g = GAMES[game];
+  return { run_id: runId, game, mode, seed, tick_ms: g.tick_ms, max_ticks: g.max_ticks, attempts_left: attemptsLeft, duel_id: duelId ?? null };
+}
+
+function inputsOk(inputs: unknown): boolean {
+  try { return JSON.stringify(inputs).length < 200_000; } catch { return false; }
+}
+
+export async function finishRun(txf: <T>(fn: (t: Tx) => Promise<T>) => Promise<T>, uid: string, runId: string, inputs: unknown, claimed: number) {
+  const run = await txf(async (t) => (await t`SELECT *, EXTRACT(EPOCH FROM (NOW() - started_at)) * 1000 AS elapsed_ms FROM runs
+                                              WHERE id = ${runId} AND user_id = ${uid}`)[0]);
+  if (!run) throw new GameError("Run not found", 404);
+  if (run.status !== "started") throw new GameError("This run was already submitted", 409);
+  const g = GAMES[run.game];
+  let result: ReturnType<typeof replay> = null, reason: string | null = null;
+  try { result = replay(run.game, Number(run.seed), inputs); } catch { result = null; }
+  const elapsed = Number(run.elapsed_ms);
+  if (!result) reason = "unreadable_inputs";
+  else if (Math.trunc(Number(claimed)) !== result.score) reason = "score_mismatch";
+  else if (elapsed < result.ticks * g.tick_ms * 0.8 - 3000) reason = "too_fast";
+  else if (elapsed > g.max_ticks * g.tick_ms * 1.5 + 15 * 60 * 1000) reason = "expired";
+
+  return txf(async (t) => {
+    const [cur] = await t`SELECT status FROM runs WHERE id = ${runId} FOR UPDATE`;
+    if (cur.status !== "started") throw new GameError("This run was already submitted", 409);
+    if (reason) {
+      await t`UPDATE runs SET status = 'rejected', reason = ${reason}, inputs = ${inputsOk(inputs) ? t.json(inputs as any) : null}, finished_at = NOW(),
+              score = ${result?.score ?? null}, ticks = ${result?.ticks ?? null} WHERE id = ${runId}`;
+      console.warn(`run ${runId} rejected: ${reason} (claimed ${claimed}, replay ${JSON.stringify(result)})`);
+      return { status: "rejected", reason, message: "This run couldn't be verified, so it doesn't count. If you think it's a mistake, contact support." };
+    }
+    const { score, ticks } = result!;
+    const out: any = { status: "verified", score, game: run.game, mode: run.mode };
+    let coins = Decimal.min(g.coin_cap, D(score).mul(g.coin_rate).toDecimalPlaces(0));
+    if (run.mode === "practice") [coins] = await grantCappedCoins(t, uid, coins, `arena_practice:${run.game}`);
+    else if (run.mode === "daily") await creditCoins(t, uid, coins, `arena_daily:${run.game}`);
+    else coins = D(0);
+    const [level, xp] = await addXp(t, uid, 10 + Math.min(90, Math.floor(score * 100 / g.par)));
+    await t`UPDATE runs SET status = 'verified', score = ${score}, ticks = ${ticks}, inputs = ${t.json(inputs as any)},
+            coins = ${coins.toString()}, finished_at = NOW() WHERE id = ${runId}`;
+    Object.assign(out, { coins: num(coins), level, xp });
+    if (run.mode === "daily") {
+      out.daily = await recordDaily(t, uid, run, score);
+      out.league = await addLeaguePoints(t, uid, run.day, run.game, score);
+    } else if (run.mode === "duel") {
+      out.duel = await recordDuel(t, uid, run.duel_id, score);
+    }
+    const [u] = await t`SELECT coins, balance FROM users WHERE user_id = ${uid}`;
+    out.total_coins = num(u.coins);
+    out.balance = num(u.balance);
+    return out;
+  });
+}
+
+// ── daily challenge ─────────────────────────────────────────────────
+async function recordDaily(t: Tx, uid: string, run: any, score: number) {
+  const upd = await t`INSERT INTO daily_best (day, game, user_id, score, run_id) VALUES (${run.day}, ${run.game}, ${uid}, ${score}, ${run.id})
+                      ON CONFLICT (day, game, user_id) DO UPDATE SET score = EXCLUDED.score, run_id = EXCLUDED.run_id, at = NOW()
+                      WHERE daily_best.score < EXCLUDED.score RETURNING score`;
+  return { new_best: upd.length > 0, ...(await myDaily(t, uid, run.day, run.game)) };
+}
+
+async function myDaily(t: Tx, uid: string, day: string, game: string) {
+  const [me] = await t`SELECT score, at FROM daily_best WHERE day = ${day} AND game = ${game} AND user_id = ${uid}`;
+  const [p] = await t`SELECT COUNT(*)::int AS n FROM daily_best WHERE day = ${day} AND game = ${game}`;
+  if (!me) return { best: null, rank: null, players: p.n };
+  const [a] = await t`SELECT COUNT(*)::int AS n FROM daily_best WHERE day = ${day} AND game = ${game}
+                      AND (score > ${me.score} OR (score = ${me.score} AND at < ${me.at}))`;
+  return { best: me.score, rank: a.n + 1, players: p.n };
+}
+
+export async function dailyView(t: Tx, uid: string | null) {
+  const day = today();
+  const endsIn = Math.floor((Date.parse(addDays(day, 1) + "T00:00:00Z") - Date.now()) / 1000);
+  const games: any = {};
+  for (const game of Object.keys(GAMES)) {
+    const top = await t`SELECT d.user_id, u.username, d.score, d.run_id FROM daily_best d JOIN users u USING (user_id)
+                        WHERE d.day = ${day} AND d.game = ${game} ORDER BY d.score DESC, d.at LIMIT 10`;
+    const entry: any = { top: top.map((r: any) => ({ username: r.username, score: r.score, run_id: r.run_id, me: String(r.user_id) === uid })) };
+    if (uid) {
+      const [r] = await t`SELECT COUNT(*)::int AS n FROM runs WHERE user_id = ${uid} AND day = ${day} AND game = ${game} AND mode = 'daily'`;
+      entry.attempts_left = Math.max(0, config.DAILY_ATTEMPTS - r.n);
+      Object.assign(entry, await myDaily(t, uid, day, game));
+    } else {
+      const [p] = await t`SELECT COUNT(*)::int AS n FROM daily_best WHERE day = ${day} AND game = ${game}`;
+      entry.players = p.n;
+    }
+    games[game] = entry;
+  }
+  return { day, ends_in: endsIn, attempts: config.DAILY_ATTEMPTS, prizes: DAILY_PRIZES.map((p) => config.DAILY_PRIZE_SCALE.mul(p).toNumber()),
+           min_players: config.MIN_DAILY_PLAYERS, games };
+}
+
+export async function payDailyPrizes(t: Tx): Promise<number> {
+  let paid = 0;
+  const pending = await t`SELECT DISTINCT day, game FROM daily_best WHERE day < CURRENT_DATE
+                          AND (day, game) NOT IN (SELECT day, game FROM daily_paid) ORDER BY day`;
+  for (const dg of pending) {
+    const ins = await t`INSERT INTO daily_paid (day, game) VALUES (${dg.day}, ${dg.game}) ON CONFLICT DO NOTHING RETURNING day`;
+    if (!ins.length) continue;
+    const [p] = await t`SELECT COUNT(*)::int AS n FROM daily_best WHERE day = ${dg.day} AND game = ${dg.game}`;
+    if (p.n < config.MIN_DAILY_PLAYERS) continue;
+    const winners = await t`SELECT user_id FROM daily_best WHERE day = ${dg.day} AND game = ${dg.game} AND score > 0
+                            ORDER BY score DESC, at LIMIT 10`;
+    for (let i = 0; i < winners.length; i++) {
+      const amount = config.DAILY_PRIZE_SCALE.mul(DAILY_PRIZES[i]);
+      const w = String(winners[i].user_id);
+      await credit(t, w, amount, `daily_prize:${dg.day}:${dg.game}:${i + 1}`);
+      await referralForgeCut(t, w, amount);
+      paid++;
+    }
+  }
+  return paid;
+}
+
+// ── leagues ──────────────────────────────────────────────────────────
+async function ensureMember(t: Tx, uid: string, week: string) {
+  const [m] = await t`SELECT * FROM league_members WHERE week_start = ${week} AND user_id = ${uid}`;
+  if (m) return m;
+  const [u] = await t`SELECT league_tier FROM users WHERE user_id = ${uid}`;
+  const tier = u.league_tier;
+  await t`SELECT pg_advisory_xact_lock(hashtext(${`league:${week}:${tier}`}))`;
+  let [g] = await t`SELECT g.id FROM league_groups g WHERE g.week_start = ${week} AND g.tier = ${tier}
+                    AND (SELECT COUNT(*) FROM league_members m WHERE m.group_id = g.id) < ${GROUP_SIZE} ORDER BY g.id LIMIT 1`;
+  if (!g) [g] = await t`INSERT INTO league_groups (week_start, tier) VALUES (${week}, ${tier}) RETURNING id`;
+  await t`INSERT INTO league_members (week_start, user_id, group_id, tier) VALUES (${week}, ${uid}, ${g.id}, ${tier}) ON CONFLICT DO NOTHING`;
+  return (await t`SELECT * FROM league_members WHERE week_start = ${week} AND user_id = ${uid}`)[0];
+}
+
+const points = (game: string, score: number) => Math.min(1000, Math.floor(score * 1000 / GAMES[game].par));
+
+async function addLeaguePoints(t: Tx, uid: string, day: string, game: string, score: number) {
+  const week = weekStart(day);
+  await ensureMember(t, uid, week);
+  const pts = points(game, score);
+  const [old] = await t`SELECT points FROM league_day_points WHERE user_id = ${uid} AND day = ${day} AND game = ${game} FOR UPDATE`;
+  const delta = pts - (old ? old.points : 0);
+  if (delta > 0) {
+    await t`INSERT INTO league_day_points (user_id, day, game, points) VALUES (${uid}, ${day}, ${game}, ${pts})
+            ON CONFLICT (user_id, day, game) DO UPDATE SET points = EXCLUDED.points`;
+    await t`UPDATE league_members SET points = points + ${delta} WHERE week_start = ${week} AND user_id = ${uid}`;
+  }
+  const [m] = await t`SELECT points, tier FROM league_members WHERE week_start = ${week} AND user_id = ${uid}`;
+  return { gained: Math.max(0, delta), points: m.points, tier: TIER_NAMES[m.tier] };
+}
+
+export async function leagueView(t: Tx, uid: string) {
+  const week = weekStart();
+  const endsIn = Math.floor((Date.parse(addDays(week, 7) + "T00:00:00Z") - Date.now()) / 1000);
+  const [u] = await t`SELECT league_tier FROM users WHERE user_id = ${uid}`;
+  const tier = u.league_tier;
+  const base = { week_start: week, ends_in: endsIn, tier, tier_name: TIER_NAMES[tier], tiers: TIER_NAMES, prizes: LEAGUE_PRIZES[tier],
+                 promote: tier < 4 ? PROMOTE : 0, demote: tier > 0 ? DEMOTE : 0, pool_cap: config.WEEKLY_FORGE_POOL.toNumber() };
+  const [m] = await t`SELECT group_id FROM league_members WHERE week_start = ${week} AND user_id = ${uid}`;
+  if (!m) return { ...base, joined: false, standings: [] };
+  const rows = await t`SELECT m.user_id, u.username, m.points FROM league_members m JOIN users u USING (user_id)
+                       WHERE m.group_id = ${m.group_id} ORDER BY m.points DESC, m.joined_at`;
+  return { ...base, joined: true, group_size: rows.length,
+           standings: rows.map((r: any, i: number) => ({ rank: i + 1, username: r.username, points: r.points, me: String(r.user_id) === uid })) };
+}
+
+export async function closeLeagueWeeks(t: Tx) {
+  const weeks = await t`SELECT DISTINCT week_start FROM league_groups WHERE week_start < ${weekStart()}
+                        AND week_start NOT IN (SELECT week_start FROM league_paid) ORDER BY week_start`;
+  const summary: Record<string, any> = {};
+  for (const { week_start: wk } of weeks) {
+    await t`SELECT pg_advisory_xact_lock(hashtext(${`close:${wk}`}))`;
+    if ((await t`SELECT 1 FROM league_paid WHERE week_start = ${wk}`).length) continue;
+    const groups = await t`SELECT id, tier FROM league_groups WHERE week_start = ${wk}`;
+    const plan: [string, Decimal, number, number, number][] = [];
+    let total = D(0);
+    for (const g of groups) {
+      const members = await t`SELECT user_id, points FROM league_members WHERE group_id = ${g.id} ORDER BY points DESC, joined_at`;
+      members.forEach((m: any, rank: number) => {
+        const prize = rank < 3 && m.points > 0 ? D(LEAGUE_PRIZES[g.tier][rank]) : D(0);
+        total = total.plus(prize);
+        let move = 0;
+        if (g.tier < 4 && rank < PROMOTE && m.points > 0) move = 1;
+        else if (g.tier > 0 && members.length >= 10 && rank >= members.length - DEMOTE) move = -1;
+        plan.push([String(m.user_id), prize, move, g.tier, rank + 1]);
+      });
+    }
+    const scale = total.gt(0) ? Decimal.min(1, config.WEEKLY_FORGE_POOL.div(total)) : D(1);
+    for (const [uid, prize, move, tier, rank] of plan) {
+      if (prize.gt(0)) {
+        const amount = prize.mul(scale).toDecimalPlaces(6, Decimal.ROUND_HALF_EVEN);
+        await credit(t, uid, amount, `league_prize:${wk}:${TIER_NAMES[tier]}:${rank}`);
+        await referralForgeCut(t, uid, amount);
+      }
+      if (move) await t`UPDATE users SET league_tier = GREATEST(0, LEAST(4, league_tier + ${move})) WHERE user_id = ${uid}`;
+    }
+    await t`INSERT INTO league_paid (week_start, scale) VALUES (${wk}, ${scale.toString()})`;
+    summary[wk] = { players: plan.length, forge: total.mul(scale).toNumber(), scale: scale.toNumber() };
+  }
+  return summary;
+}
+
+// ── duels ────────────────────────────────────────────────────────────
+export async function createDuel(t: Tx, uid: string, game: string) {
+  if (!GAMES[game]) throw new GameError("Unknown Arena game");
+  const [r] = await t`SELECT COUNT(*)::int AS n FROM duels WHERE creator_id = ${uid} AND status = 'open'`;
+  if (r.n >= 20) throw new GameError("You have 20 open duels — wait for some to finish", 429);
+  const id = token(6);
+  await t`INSERT INTO duels (id, game, seed, creator_id, expires_at) VALUES (${id}, ${game}, ${randU32()}, ${uid}, NOW() + INTERVAL '48 hours')`;
+  return duelView(t, id, uid);
+}
+
+async function joinDuel(t: Tx, uid: string, duelId: string | null, game: string): Promise<number> {
+  if (!duelId) throw new GameError("Missing duel");
+  const [d] = await t`SELECT *, expires_at < NOW() AS expired FROM duels WHERE id = ${duelId} FOR UPDATE`;
+  if (!d) throw new GameError("Duel not found", 404);
+  if (d.game !== game) throw new GameError("Wrong game for this duel");
+  if (d.status !== "open" || d.expired) throw new GameError("This duel is over", 410);
+  if (uid !== String(d.creator_id)) {
+    if (d.opponent_id === null) await t`UPDATE duels SET opponent_id = ${uid} WHERE id = ${duelId}`;
+    else if (String(d.opponent_id) !== uid) throw new GameError("Someone already took this duel — challenge them back!", 409);
+  }
+  if ((await t`SELECT 1 FROM runs WHERE duel_id = ${duelId} AND user_id = ${uid}`).length) throw new GameError("You already played this duel — one attempt each", 409);
+  return Number(d.seed);
+}
+
+async function recordDuel(t: Tx, uid: string, duelId: string, score: number) {
+  let [d] = await t`SELECT * FROM duels WHERE id = ${duelId} FOR UPDATE`;
+  const col = uid === String(d.creator_id) ? "creator_score" : "opponent_score";
+  [d] = await t`UPDATE duels SET ${t(col)} = ${score} WHERE id = ${duelId} RETURNING *`;
+  if (d.creator_score !== null && d.opponent_score !== null && d.status === "open") {
+    const c = d.creator_score, o = d.opponent_score;
+    const winner = c > o ? String(d.creator_id) : o > c ? String(d.opponent_id) : null;
+    await t`UPDATE duels SET status = 'done', winner_id = ${winner} WHERE id = ${duelId}`;
+    for (const p of [String(d.creator_id), String(d.opponent_id)]) {
+      const reward = winner === null ? DUEL_COINS.tie : p === winner ? DUEL_COINS.win : DUEL_COINS.lose;
+      await creditCoins(t, p, reward, `duel:${duelId}`);
+    }
+  }
+  return duelView(t, duelId, uid);
+}
+
+export async function duelView(t: Tx, duelId: string, uid: string | null) {
+  const [d] = await t`SELECT d.*, c.username AS creator_name, o.username AS opponent_name, d.expires_at < NOW() AS expired
+                      FROM duels d JOIN users c ON c.user_id = d.creator_id LEFT JOIN users o ON o.user_id = d.opponent_id WHERE d.id = ${duelId}`;
+  if (!d) throw new GameError("Duel not found", 404);
+  const done = d.status === "done";
+  const creator = String(d.creator_id), opponent = d.opponent_id === null ? null : String(d.opponent_id);
+  const you = uid && uid === creator ? "creator" : uid && uid === opponent ? "opponent" : null;
+  const show = (score: number | null, mine: boolean) => (done || mine ? score : score === null ? null : "played");
+  const winner = d.winner_id === null ? null : String(d.winner_id);
+  return {
+    id: d.id, game: d.game, status: d.status === "open" && d.expired ? "expired" : d.status,
+    creator: d.creator_name, opponent: d.opponent_name, you,
+    creator_score: show(d.creator_score, you === "creator"), opponent_score: show(d.opponent_score, you === "opponent"),
+    winner: winner ? (winner === creator ? d.creator_name : d.opponent_name) : null,
+    you_won: done ? (you !== null && winner === uid) : null,
+    expires_at: new Date(d.expires_at).toISOString(),
+    link_web: `${config.WEBAPP_URL}/?duel=${d.id}`,
+    link_telegram: config.BOT_USERNAME ? `https://t.me/${config.BOT_USERNAME}?start=duel_${d.id}` : null,
+  };
+}
+
+export async function myDuels(t: Tx, uid: string) {
+  const rows = await t`SELECT id FROM duels WHERE creator_id = ${uid} OR opponent_id = ${uid} ORDER BY created_at DESC LIMIT 20`;
+  const out = [];
+  for (const r of rows) out.push(await duelView(t, r.id, uid));
+  return out;
+}
+
+export async function getReplay(t: Tx, runId: string) {
+  const [r] = await t`SELECT r.id, r.game, r.seed, r.inputs, r.score, r.day, r.mode, u.username FROM runs r JOIN users u USING (user_id)
+                      WHERE r.id = ${runId} AND r.status = 'verified' AND r.mode IN ('daily','duel')`;
+  if (!r) throw new GameError("Replay not found", 404);
+  return { ...r, seed: Number(r.seed) };
+}
+
+export async function rejectRun(t: Tx, runId: string, why: string) {
+  const [run] = await t`UPDATE runs SET status = 'rejected', reason = ${("admin:" + why).slice(0, 200)}
+                        WHERE id = ${runId} AND status = 'verified' RETURNING *`;
+  if (!run) throw new GameError("Verified run not found", 404);
+  if (run.mode === "daily") {
+    const uid = String(run.user_id);
+    await t`DELETE FROM daily_best WHERE day = ${run.day} AND game = ${run.game} AND user_id = ${uid}`;
+    const [nxt] = await t`SELECT id, score FROM runs WHERE user_id = ${uid} AND day = ${run.day} AND game = ${run.game}
+                          AND mode = 'daily' AND status = 'verified' ORDER BY score DESC, finished_at LIMIT 1`;
+    if (nxt) await t`INSERT INTO daily_best (day, game, user_id, score, run_id) VALUES (${run.day}, ${run.game}, ${uid}, ${nxt.score}, ${nxt.id})`;
+    const newPts = nxt ? points(run.game, nxt.score) : 0;
+    const [old] = await t`SELECT points FROM league_day_points WHERE user_id = ${uid} AND day = ${run.day} AND game = ${run.game}`;
+    if (old) {
+      await t`UPDATE league_day_points SET points = ${newPts} WHERE user_id = ${uid} AND day = ${run.day} AND game = ${run.game}`;
+      await t`UPDATE league_members SET points = points - ${old.points - newPts} WHERE week_start = ${weekStart(run.day)} AND user_id = ${uid}`;
+    }
+  }
+  return { ok: true, run: runId };
+}
