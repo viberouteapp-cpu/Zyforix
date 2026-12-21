@@ -1776,22 +1776,41 @@ async function premiumBuy(itemKey,price){
 // ============================================================
 // LEADERBOARD
 // ============================================================
+// Today's Arena: each player's best verified run across Snake/Tetris/Shooter, ranked by league
+// points (score vs. the game's par, max 1000), plus the $FORGE they've won so far.
+const LB_PAR={snake:600,tetris:3000,shooter:1500};
+const LB_ICON={snake:'🐍 Snake',tetris:'🟦 Tetris',shooter:'🎯 Shooter'};
+let lbTimer=null;
 async function buildLeaderboard(){
   const tbody=document.getElementById('lb-body');if(!tbody)return;
-  tbody.innerHTML='<tr><td colspan="5" style="text-align:center">Loading...</td></tr>';
+  if(!tbody.children.length)tbody.innerHTML='<tr><td colspan="5" style="text-align:center">Loading...</td></tr>';
   try{
-    const res=await fetch(`${API_URL}/api/leaderboard`);if(!res.ok)throw new Error('API fail');
-    const players=await res.json();
-    if(!players.length){tbody.innerHTML='<tr><td colspan="5" style="text-align:center">No players yet!</td></tr>';return;}
+    const [dRes,fRes]=await Promise.all([fetch(`${API_URL}/api/daily-challenge`),fetch(`${API_URL}/api/leaderboard`)]);
+    if(!dRes.ok||!fRes.ok)throw new Error('API fail');
+    const daily=await dRes.json(),forge=await fRes.json();
+    const earned={};forge.forEach(p=>{earned[p.username]=parseFloat(p.total_mined||0);});
+    const best={};
+    for(const [game,g] of Object.entries(daily.games||{})){
+      (g.top||[]).forEach(r=>{
+        const pts=Math.min(1000,Math.floor(r.score*1000/(LB_PAR[game]||1000)));
+        const cur=best[r.username];
+        if(!cur||pts>cur.pts)best[r.username]={username:r.username,game,score:r.score,pts,me:r.me};
+      });
+    }
+    const rows=Object.values(best).sort((a,b)=>b.pts-a.pts);
+    // Players who've won $FORGE but haven't played today still appear below.
+    forge.forEach(p=>{if(parseFloat(p.total_mined||0)>0&&!best[p.username])rows.push({username:p.username,game:null,score:null,pts:-1});});
+    if(!rows.length){tbody.innerHTML='<tr><td colspan="5" style="text-align:center">No verified Arena runs yet today — <a href="#game-section" style="color:var(--cyan)">be first!</a></td></tr>';return;}
     tbody.innerHTML='';
-    players.slice(0,10).forEach((p,idx)=>{
+    rows.slice(0,10).forEach((p,idx)=>{
       const rank=idx+1,rankClass=rank===1?'gold':rank===2?'silver':rank===3?'bronze':'';
       const medal=rank<=3?['🥇','🥈','🥉'][rank-1]:`#${rank}`;
       const tr=document.createElement('tr');
-      tr.innerHTML=`<td><div class="lb-rank ${rankClass}">${medal}</div></td><td><div class="lb-name"><div class="lb-avatar">${esc((p.username||'U').charAt(0).toUpperCase())}</div>${esc(p.username||'Player')}</div></td><td style="color:var(--text2);font-size:.82rem">⛏️ Mining</td><td><div class="lb-score">${Math.floor((p.total_mined||0)*1000)}</div></td><td><div class="lb-earned">+${parseFloat(p.total_mined||0).toFixed(2)} $F</div></td>`;
+      tr.innerHTML=`<td><div class="lb-rank ${rankClass}">${medal}</div></td><td><div class="lb-name"><div class="lb-avatar">${esc((p.username||'U').charAt(0).toUpperCase())}</div>${esc(p.username||'Player')}${p.me?' <span style="color:var(--cyan);font-size:.75rem">(you)</span>':''}</div></td><td style="color:var(--text2);font-size:.82rem">${p.game?LB_ICON[p.game]:'—'}</td><td><div class="lb-score">${p.score===null?'—':p.score.toLocaleString('en-US')}</div></td><td><div class="lb-earned">+${(earned[p.username]||0).toFixed(2)} $F</div></td>`;
       tbody.appendChild(tr);
     });
-  }catch(err){tbody.innerHTML='<tr><td colspan="5" style="text-align:center">⚠️ Could not load leaderboard</td></tr>';}
+  }catch(err){if(!tbody.children.length||tbody.textContent.includes('Loading'))tbody.innerHTML='<tr><td colspan="5" style="text-align:center">⚠️ Could not load leaderboard</td></tr>';}
+  if(!lbTimer)lbTimer=setInterval(()=>{if(!document.hidden)buildLeaderboard();},60000);
 }
 async function loadGameLeaderboard() {
   const game = document.getElementById('lb-game-select').value;
