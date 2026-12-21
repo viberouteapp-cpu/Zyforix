@@ -111,7 +111,7 @@ function buildChrome() {
   [['home', 'home', 'Home', () => scrollTo({ top: 0, behavior: FX.reduced ? 'auto' : 'smooth' })],
    ['games', 'pad', 'Games', () => document.getElementById('games').scrollIntoView({ behavior: FX.reduced ? 'auto' : 'smooth' })],
    ['arena', 'trophy', 'Arena', () => openGame('arena')],
-   ['rewards', 'star', 'Rewards', () => Progress.open('missions')],
+   ['daily', 'star', 'Daily', () => DailyArcade.open()],
    ['profile', 'user', 'Profile', () => Progress.open()]].forEach(([k, ic, label, fn]) => {
     const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.setAttribute('aria-label', label);
     b.appendChild(iconCanvas(ic, 44)); b.appendChild(Object.assign(document.createElement('span'), { textContent: label }));
@@ -155,10 +155,11 @@ const TG = (() => {
     // Back button: close overlays first, then return to the top of the app
     tg.BackButton.onClick(() => {
       if (Progress.isOpen()) return Progress.close();
+      if (DailyArcade.isOpen()) return DailyArcade.close();
       const ao = document.getElementById('arena-overlay'); if (ao && ao.style.display !== 'none' && ao.offsetParent && typeof Arena !== 'undefined') return Arena.close();
       scrollTo({ top: 0, behavior: 'smooth' }); setBottom('home');
     });
-    const update = () => { const deep = scrollY > 300 || Progress.isOpen(); deep ? tg.BackButton.show() : tg.BackButton.hide(); };
+    const update = () => { const deep = scrollY > 300 || Progress.isOpen() || DailyArcade.isOpen(); deep ? tg.BackButton.show() : tg.BackButton.hide(); };
     addEventListener('scroll', update, { passive: true }); document.addEventListener('zy-drawer', update); update();
   }
   return { init, inside };
@@ -263,13 +264,15 @@ const Progress = (() => {
       </div>
       <div class="streak"><span class="fire">🔥</span><div><b>${sk.current}-DAY STREAK</b>
         <small>${sk.played_today ? 'You played today. Come back tomorrow to keep it going.' : sk.current ? 'Play any game today to extend it.' : 'Play today to start a streak.'} Best: ${sk.best}. One missed day per week of streak is forgiven.</small></div></div>
-      <div class="pf-h" id="pf-missions">DAILY MISSIONS <small>resets in ${fmtT(data.missions.daily_resets_in)}</small></div><div class="m-daily"></div>
-      <div class="pf-h">WEEKLY MISSIONS <small>resets in ${fmtT(data.missions.weekly_resets_in)}</small></div><div class="m-weekly"></div>
+      <button type="button" class="btn-primary btn-xl pf-da" style="width:100%;margin-top:14px">▶ Open the Daily Arcade</button>
+      <div class="pf-h" id="pf-missions">DAILY QUESTS <small>resets in ${fmtT(data.missions.daily_resets_in)}</small></div><div class="m-daily"></div>
+      <div class="pf-h">WEEKLY QUESTS <small>resets in ${fmtT(data.missions.weekly_resets_in)}</small></div><div class="m-weekly"></div>
       <div class="pf-h">ACHIEVEMENTS <small>${data.achievements.filter(a => a.unlocked).length}/${data.achievements.length}</small></div><div class="ach-grid m-ach"></div>
       <div class="pf-h">AVATAR</div><div class="av-pick"></div>
       <div class="pf-h">TITLE</div><select class="pf-select" aria-label="Choose a title"></select>
       <div class="pf-h">RECENT ARENA RUNS</div><div class="m-recent"></div>`;
     p.querySelector('.pf-av').appendChild(iconCanvas(pr.avatar, 64));
+    p.querySelector('.pf-da').onclick = () => { close(); DailyArcade.open(); };
     data.missions.daily.forEach(m => p.querySelector('.m-daily').appendChild(mission(m)));
     data.missions.weekly.forEach(m => p.querySelector('.m-weekly').appendChild(mission(m)));
     data.achievements.forEach(a => p.querySelector('.m-ach').appendChild(achCard(a)));
@@ -306,7 +309,7 @@ const Progress = (() => {
       celebrate(data.unlocked_now);
       if (prevLevel && data.profile.level > prevLevel) reward('LEVEL UP!', `You reached level ${data.profile.level}`, 'star');
       const ready = data.missions.daily.concat(data.missions.weekly).filter(m => m.done && !m.claimed).length;
-      document.querySelectorAll('.bottom-nav button[data-k="rewards"] span').forEach(s => { s.textContent = ready ? `Rewards (${ready})` : 'Rewards'; });
+      document.querySelectorAll('.bottom-nav button[data-k="daily"]').forEach(b => b.classList.toggle('dot', ready > 0));
       renderPreview(); if (isOpen()) render();
       const nav = document.getElementById('nav-avatar'); if (nav) { nav.innerHTML = ''; nav.appendChild(iconCanvas(data.profile.avatar, 56)); }
     } catch (e) { console.warn('progress', e); }
@@ -315,7 +318,7 @@ const Progress = (() => {
   async function claim(id, btn) {
     btn.disabled = true;
     try {
-      const r = await Net.post('/api/missions/claim', { id });
+      const r = await Net.post('/api/quests/claim', { id });
       FX.burstAt(btn, null, ['#ffc94a', '#3dffa8', '#fff'], 24, 3.5); FX.sfx('coin'); FX.haptic('success');
       if (typeof toast === 'function') toast(`🎯 Mission complete: +${r.reward.coins} Coins, +${r.reward.xp} XP`, 'success');
       if (typeof S !== 'undefined') { S.coins = Number(r.coins) + (Net.pendingCoins || 0); S.level = r.level; S.xp = r.xp; if (typeof updateUI === 'function') updateUI(); }
@@ -342,6 +345,16 @@ const Progress = (() => {
 function progressOnState() { Progress.load(); }
 
 // ── live hub numbers (reset countdown, league, verified runs) ─────────
+async function loadDailyTeaser() {
+  try {
+    const g = (await fetch(API_URL + '/api/community').then(r => r.json())).find(x => x.status === 'active');
+    if (!g) return;
+    const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+    set('da-home-goal', g.title); set('da-home-pct', g.pct + '%');
+    set('da-home-goal-sub', `${g.progress.toLocaleString()} / ${g.target.toLocaleString()} ${g.metric_label.toLowerCase()} · ${g.participants} players`);
+    const b = document.getElementById('da-home-bar'); if (b) b.style.width = g.pct + '%';
+  } catch (e) {}
+}
 async function loadHub() {
   try {
     const d = await fetch(API_URL + '/api/daily-challenge').then(r => r.json());
@@ -367,7 +380,8 @@ function hubLeague() { const e = document.getElementById('hub-league'); if (e &&
 })();
 
 document.addEventListener('DOMContentLoaded', () => {
-  paintIcons(); buildChrome(); Hero.init(); TG.init(); Install.init(); Progress.renderPreview(); loadHub();
-  if (Net.ready) Net.ready.then(() => { hubLeague(); Progress.load(true); });
+  paintIcons(); buildChrome(); Hero.init(); TG.init(); Install.init(); Progress.renderPreview(); loadHub(); loadDailyTeaser();
+  if (/[?&]tab=daily\b/.test(location.search) || location.hash === '#daily-arcade') setTimeout(() => DailyArcade.open(), 400);
+  if (Net.ready) Net.ready.then(() => { hubLeague(); Progress.load(true); if (Net.token) DailyArcade.load(); });
   setInterval(hubLeague, 5000);
 });

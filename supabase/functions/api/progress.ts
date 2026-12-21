@@ -3,26 +3,48 @@
 // activity days and arcade score submissions). Rewards are XP and Coins only, never $FORGE,
 // and every grant is idempotent through a primary key (mission_claims / user_achievements).
 import { D, GameError, num, type Tx } from "./db.ts";
-import { addXp, creditCoins, TIER_NAMES, weekStart } from "./economy.ts";
+import { addXp, creditCoins, grantItem, SKINS, TIER_NAMES, weekStart } from "./economy.ts";
+import { payFromPool } from "./pools.ts";
 
 const PUZZLES = ["minesweeper", "memory", "scramble", "numguess", "mathblitz", "simon"];
 
 type Facts = Record<string, number>;
 
-export const MISSIONS = {
-  daily: [
-    { id: "d_variety", title: "Arcade tour", desc: "Play 3 different games", goal: 3, key: "games_today", coins: 150, xp: 30 },
-    { id: "d_challenge", title: "Daily challenger", desc: "Finish today's Arena challenge in any game", goal: 1, key: "daily_runs_today", coins: 150, xp: 40 },
-    { id: "d_best", title: "Beat yourself", desc: "Set a new personal best in an Arena game", goal: 1, key: "pb_today", coins: 200, xp: 40 },
-    { id: "d_puzzle", title: "Brain warm-up", desc: "Finish a puzzle or brain game", goal: 1, key: "puzzles_today", coins: 100, xp: 20 },
-  ],
-  weekly: [
-    { id: "w_regular", title: "Arena regular", desc: "Play the daily challenge on 5 different days", goal: 5, key: "daily_days_week", coins: 800, xp: 150 },
-    { id: "w_duel", title: "Duelist", desc: "Win a duel", goal: 1, key: "duel_wins_week", coins: 400, xp: 80 },
-    { id: "w_grinder", title: "Marathon", desc: "Play 20 games", goal: 20, key: "plays_week", coins: 600, xp: 100 },
-    { id: "w_points", title: "League contender", desc: "Earn 1,500 league points", goal: 1500, key: "league_points", coins: 600, xp: 120 },
-  ],
-} as const;
+// Default quests, inserted into the `quests` table the first time it is empty. Admins edit them from then on.
+// Ids d_variety etc. are the original mission ids, so earlier claims keep counting.
+export const DEFAULT_QUESTS = [
+  { id: "d_variety", period: "daily", title: "Arcade tour", descr: "Play 3 different games", metric: "games_today", goal: 3, coins: 150, xp: 30, sort: 10 },
+  { id: "d_trivia", period: "daily", title: "Quiz time", descr: "Finish today's trivia", metric: "trivia_done_today", goal: 1, coins: 100, xp: 30, sort: 20 },
+  { id: "d_challenge", period: "daily", title: "Daily challenger", descr: "Finish today's Arena challenge in any game", metric: "daily_runs_today", goal: 1, coins: 150, xp: 40, sort: 30 },
+  { id: "d_best", period: "daily", title: "Beat yourself", descr: "Set a new personal best in an Arena game", metric: "pb_today", goal: 1, coins: 200, xp: 40, sort: 40 },
+  { id: "d_puzzle", period: "daily", title: "Brain warm-up", descr: "Finish a puzzle or brain game", metric: "puzzles_today", goal: 1, coins: 100, xp: 20, sort: 50 },
+  { id: "d_session", period: "daily", title: "Proper session", descr: "Play 5 games today", metric: "plays_today", goal: 5, coins: 120, xp: 25, sort: 60 },
+  { id: "w_grinder", period: "weekly", title: "Marathon", descr: "Play 25 games", metric: "plays_week", goal: 25, coins: 600, xp: 100, sort: 10 },
+  { id: "w_regular", period: "weekly", title: "Arena regular", descr: "Finish the daily challenge on 5 different days", metric: "daily_days_week", goal: 5, coins: 800, xp: 150, sort: 20 },
+  { id: "w_pbs", period: "weekly", title: "Personal best streak", descr: "Set 3 personal bests in Arena games", metric: "pb_week", goal: 3, coins: 600, xp: 120, sort: 30 },
+  { id: "w_trivia", period: "weekly", title: "Quiz regular", descr: "Finish trivia on 5 different days", metric: "trivia_days_week", goal: 5, coins: 500, xp: 120, sort: 40 },
+  { id: "w_social", period: "weekly", title: "Social player", descr: "Complete 5 duels or friend challenges", metric: "duels_done_week", goal: 5, coins: 500, xp: 100, sort: 50 },
+  { id: "w_duel", period: "weekly", title: "Duelist", descr: "Win a duel", metric: "duel_wins_week", goal: 1, coins: 400, xp: 80, sort: 60 },
+  { id: "w_points", period: "weekly", title: "League contender", descr: "Earn 1,500 league points", metric: "league_points", goal: 1500, coins: 600, xp: 120, sort: 70 },
+] as const;
+
+/** Metrics a quest may track. Each is computed on the server by facts() below. */
+export const QUEST_METRICS: Record<string, { period: "daily" | "weekly"; label: string }> = {
+  games_today: { period: "daily", label: "Different games played today" },
+  plays_today: { period: "daily", label: "Games played today" },
+  daily_runs_today: { period: "daily", label: "Verified daily Arena runs today" },
+  pb_today: { period: "daily", label: "Personal best set today (0/1)" },
+  puzzles_today: { period: "daily", label: "Puzzle/brain games finished today" },
+  trivia_done_today: { period: "daily", label: "Trivia finished today (0/1)" },
+  trivia_correct_today: { period: "daily", label: "Trivia answers correct today" },
+  plays_week: { period: "weekly", label: "Games played this week" },
+  daily_days_week: { period: "weekly", label: "Days with a verified daily Arena run this week" },
+  pb_week: { period: "weekly", label: "Personal bests this week" },
+  trivia_days_week: { period: "weekly", label: "Days trivia was finished this week" },
+  duels_done_week: { period: "weekly", label: "Duels/friend challenges completed this week" },
+  duel_wins_week: { period: "weekly", label: "Duels won this week" },
+  league_points: { period: "weekly", label: "League points this week" },
+};
 
 // coins > 0 only where the fact comes from verified server data (runs, duels, leagues, activity).
 export const ACHIEVEMENTS = [
@@ -40,6 +62,10 @@ export const ACHIEVEMENTS = [
   { id: "duel_victor", title: "Duel Victor", desc: "Win a duel", icon: "ship", key: "duel_wins", goal: 1, coins: 200, xp: 60 },
   { id: "duel_legend", title: "Duel Legend", desc: "Win 10 duels", icon: "ship", key: "duel_wins", goal: 10, coins: 1000, xp: 250 },
   { id: "consistency", title: "Consistency Champion", desc: "Reach a 7-day streak", icon: "star", key: "best_streak", goal: 7, coins: 500, xp: 150 },
+  { id: "trivia_perfect", title: "Perfect Quiz", desc: "Get all 5 trivia questions right in one day", icon: "star", key: "trivia_perfect_total", goal: 1, coins: 200, xp: 80 },
+  { id: "trivia_genius", title: "Trivia Genius", desc: "Answer 100 trivia questions correctly", icon: "gem", key: "trivia_correct_total", goal: 100, coins: 800, xp: 250 },
+  { id: "quest_hunter", title: "Quest Hunter", desc: "Claim 25 quests", icon: "coin", key: "quests_claimed_total", goal: 25, coins: 300, xp: 120 },
+  { id: "community_legend", title: "Community Legend", desc: "Help complete a community goal", icon: "gem", key: "community_goals_done", goal: 1, coins: 300, xp: 150 },
 ];
 
 export const AVATARS = ["ship", "squid", "crab", "saucer", "tank", "star", "gem", "coin", "apple", "rock"];
@@ -61,7 +87,7 @@ export function computeStreak(days: string[], today: string) {
   return { current: streak, bridged, alive: true, played_today: set.has(today) };
 }
 
-async function facts(t: Tx, uid: string): Promise<{ f: Facts; streak: ReturnType<typeof computeStreak>; today: string; week: string }> {
+export async function facts(t: Tx, uid: string): Promise<{ f: Facts; streak: ReturnType<typeof computeStreak>; today: string; week: string }> {
   const [{ today }] = await t`SELECT CURRENT_DATE::text AS today`;
   const week = weekStart(today);
   const [r] = await t`
@@ -93,6 +119,17 @@ async function facts(t: Tx, uid: string): Promise<{ f: Facts; streak: ReturnType
       (SELECT COUNT(*) FROM (
           SELECT user_id, RANK() OVER (PARTITION BY day, game ORDER BY score DESC, at) AS rk, COUNT(*) OVER (PARTITION BY day, game) AS n
           FROM daily_best WHERE day < ${today}) x WHERE x.user_id = ${uid} AND x.rk <= 10 AND x.n >= 3)::int AS top10_finishes,
+      (SELECT COUNT(*) FROM plays WHERE day = ${today})::int AS plays_today,
+      (SELECT COUNT(*) FROM trivia_attempts WHERE user_id = ${uid} AND day = ${today} AND finished_at IS NOT NULL)::int AS trivia_done_today,
+      (SELECT COALESCE(MAX(correct), 0) FROM trivia_attempts WHERE user_id = ${uid} AND day = ${today})::int AS trivia_correct_today,
+      (SELECT COUNT(*) FROM trivia_attempts WHERE user_id = ${uid} AND day >= ${week} AND finished_at IS NOT NULL)::int AS trivia_days_week,
+      (SELECT COALESCE(SUM(correct), 0) FROM trivia_attempts WHERE user_id = ${uid})::int AS trivia_correct_total,
+      (SELECT COUNT(*) FROM trivia_attempts WHERE user_id = ${uid} AND correct = 5)::int AS trivia_perfect_total,
+      (SELECT COUNT(*) FROM runs r WHERE r.user_id = ${uid} AND r.status = 'verified' AND r.day >= ${week} AND r.score > 0 AND r.score >
+          COALESCE((SELECT MAX(p.score) FROM runs p WHERE p.user_id = r.user_id AND p.game = r.game AND p.status = 'verified' AND p.finished_at < r.finished_at), 0))::int AS pb_week,
+      (SELECT COUNT(*) FROM duels WHERE status = 'done' AND (creator_id = ${uid} OR opponent_id = ${uid}) AND created_at >= ${week}::date)::int AS duels_done_week,
+      (SELECT COUNT(*) FROM mission_claims WHERE user_id = ${uid})::int AS quests_claimed_total,
+      (SELECT COUNT(*) FROM community_rewards WHERE user_id = ${uid})::int AS community_goals_done,
       u.league_tier::int AS league_tier, u.best_streak::int AS best_streak
     FROM users u WHERE u.user_id = ${uid}`;
   if (!r) throw new GameError("User not found", 404);
@@ -112,6 +149,21 @@ async function grant(t: Tx, uid: string, coins: number, xp: number, reason: stri
   if (xp > 0) await addXp(t, uid, xp);
 }
 
+export async function ensureQuests(t: Tx) {
+  const [r] = await t`SELECT EXISTS (SELECT 1 FROM quests) AS e`;
+  if (r.e) return;
+  for (const q of DEFAULT_QUESTS) {
+    await t`INSERT INTO quests (id, period, title, descr, metric, goal, coins, xp, sort)
+            VALUES (${q.id}, ${q.period}, ${q.title}, ${q.descr}, ${q.metric}, ${q.goal}, ${q.coins}, ${q.xp}, ${q.sort}) ON CONFLICT DO NOTHING`;
+  }
+}
+
+export async function activeQuests(t: Tx, today: string) {
+  await ensureQuests(t);
+  return await t`SELECT * FROM quests WHERE active AND (starts_on IS NULL OR starts_on <= ${today}) AND (ends_on IS NULL OR ends_on >= ${today})
+                 ORDER BY period, sort, id`;
+}
+
 export async function progress(t: Tx, uid: string) {
   await t`SELECT pg_advisory_xact_lock(hashtext(${"progress:" + uid}))`;
   const { f, streak, today, week } = await facts(t, uid);
@@ -126,8 +178,10 @@ export async function progress(t: Tx, uid: string) {
   }
   const unlockedAt = new Map((await t`SELECT ach_id, unlocked_at FROM user_achievements WHERE user_id = ${uid}`).map((x: any) => [x.ach_id, x.unlocked_at]));
   const claims = new Set((await t`SELECT mission_id || '|' || period AS k FROM mission_claims WHERE user_id = ${uid} AND (period = ${today} OR period = ${"W:" + week})`).map((x: any) => x.k));
-  const mission = (m: any, period: string) => ({ id: m.id, title: m.title, desc: m.desc, goal: m.goal, progress: Math.min(m.goal, f[m.key] || 0),
-    done: (f[m.key] || 0) >= m.goal, claimed: claims.has(m.id + "|" + period), coins: m.coins, xp: m.xp });
+  const quests = await activeQuests(t, today);
+  const mission = (m: any, period: string) => ({ id: m.id, metric: m.metric, title: m.title, desc: m.descr, goal: m.goal, progress: Math.min(m.goal, f[m.metric] || 0),
+    done: (f[m.metric] || 0) >= m.goal, claimed: claims.has(m.id + "|" + period), coins: m.coins, xp: m.xp, forge: num(m.forge),
+    cosmetic: m.cosmetic || null, sponsored: !!m.campaign_id });
   const [u] = await t`SELECT username, level, xp, coins, balance, league_tier, avatar, title, best_streak FROM users WHERE user_id = ${uid}`;
   const recent = await t`SELECT game, mode, score, day::text AS day FROM runs WHERE user_id = ${uid} AND status = 'verified' ORDER BY finished_at DESC NULLS LAST LIMIT 8`;
   const nextReset = Math.floor((Date.parse(addDays(today, 1) + "T00:00:00Z") - Date.now()) / 1000);
@@ -137,7 +191,8 @@ export async function progress(t: Tx, uid: string) {
     stats: { plays: f.plays_total, distinct_games: f.distinct_games, best: { snake: f.best_snake, tetris: f.best_tetris, shooter: f.best_shooter },
              duel_wins: f.duel_wins, daily_days: f.daily_days, top10: f.top10_finishes },
     streak: { current: streak.current, best: Math.max(f.best_streak, streak.current), played_today: !!streak.played_today, bridged: streak.bridged },
-    missions: { daily: MISSIONS.daily.map((m) => mission(m, today)), weekly: MISSIONS.weekly.map((m) => mission(m, "W:" + week)),
+    missions: { daily: quests.filter((q: any) => q.period === "daily").map((m: any) => mission(m, today)),
+                weekly: quests.filter((q: any) => q.period === "weekly").map((m: any) => mission(m, "W:" + week)),
                 daily_resets_in: nextReset, weekly_resets_in: Math.floor((Date.parse(addDays(week, 7) + "T00:00:00Z") - Date.now()) / 1000) },
     achievements: ACHIEVEMENTS.map((a) => ({ id: a.id, title: a.title, desc: a.desc, icon: a.icon, goal: a.goal, progress: Math.min(a.goal, f[a.key] || 0),
       unlocked: have.has(a.id), unlocked_at: unlockedAt.get(a.id) || null, coins: a.coins, xp: a.xp })),
@@ -148,18 +203,26 @@ export async function progress(t: Tx, uid: string) {
 
 export async function claimMission(t: Tx, uid: string, id: string) {
   await t`SELECT pg_advisory_xact_lock(hashtext(${"progress:" + uid}))`;
-  const daily = MISSIONS.daily.find((m) => m.id === id), weekly = MISSIONS.weekly.find((m) => m.id === id);
-  const m: any = daily || weekly;
-  if (!m) throw new GameError("Unknown mission", 404);
   const { f, today, week } = await facts(t, uid);
-  if ((f[m.key] || 0) < m.goal) throw new GameError("Mission not complete yet", 409);
-  const period = daily ? today : "W:" + week;
+  const m: any = (await activeQuests(t, today)).find((q: any) => q.id === id);
+  if (!m) throw new GameError("Unknown quest", 404);
+  if ((f[m.metric] || 0) < m.goal) throw new GameError("Quest not complete yet", 409);
+  const period = m.period === "daily" ? today : "W:" + week;
   const ins = await t`INSERT INTO mission_claims (user_id, mission_id, period, coins, xp) VALUES (${uid}, ${id}, ${period}, ${m.coins}, ${m.xp})
                       ON CONFLICT DO NOTHING RETURNING mission_id`;
   if (!ins.length) throw new GameError("Already claimed", 409);
   await grant(t, uid, m.coins, m.xp, `mission:${id}:${period}`);
-  const [u] = await t`SELECT coins, level, xp FROM users WHERE user_id = ${uid}`;
-  return { ok: true, coins: num(u.coins), level: u.level, xp: u.xp, reward: { coins: m.coins, xp: m.xp } };
+  let cosmetic: string | null = null;
+  if (m.cosmetic && SKINS[m.cosmetic]) { await grantItem(t, uid, m.cosmetic, `quest:${id}`); cosmetic = m.cosmetic; }
+  if (m.badge && ACHIEVEMENTS.some((a) => a.id === m.badge)) await t`INSERT INTO user_achievements (user_id, ach_id) VALUES (${uid}, ${m.badge}) ON CONFLICT DO NOTHING`;
+  let forge = D(0);
+  if (D(m.forge).gt(0)) {
+    forge = await payFromPool(t, m.pool_id || "quest", uid, m.forge, `quest:${id}:${period}`);
+    if (forge.gt(0)) await t`UPDATE mission_claims SET forge = ${forge.toString()} WHERE user_id = ${uid} AND mission_id = ${id} AND period = ${period}`;
+  }
+  const [u] = await t`SELECT coins, level, xp, balance FROM users WHERE user_id = ${uid}`;
+  return { ok: true, coins: num(u.coins), level: u.level, xp: u.xp, balance: num(u.balance),
+           reward: { coins: m.coins, xp: m.xp, forge: forge.toNumber(), cosmetic } };
 }
 
 export async function updateProfile(t: Tx, uid: string, avatar?: unknown, title?: unknown) {

@@ -701,6 +701,18 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
   </div>
 </section>
 
+<section id="daily" class="section">
+  <div class="section-label">// DAILY ARCADE</div>
+  <h2 class="section-title">Something new <span>every day</span></h2>
+  <p class="section-sub">Five-question trivia, daily and weekly quests, your own goals and a community target everyone plays toward. New set every day at 00:00 UTC.</p>
+  <div class="da-home">
+    <div class="da-card da-trivia" role="button" tabindex="0" onclick="DailyArcade.open()"><div class="da-kicker">DAILY TRIVIA</div><b class="da-tri-title">5 questions · 20 seconds each</b><small>Gaming, tech, blockchain, science, history, sport and more. Weekly champions win test $FORGE.</small></div>
+    <div class="da-card" role="button" tabindex="0" onclick="DailyArcade.open()"><div class="da-kicker">QUESTS &amp; GOALS</div><b class="da-tri-title" id="da-home-ready">Daily &amp; weekly quests</b><small>Play, beat your best, finish the challenge, then claim Coins, XP and skins.</small></div>
+    <div class="da-card da-comm" role="button" tabindex="0" onclick="DailyArcade.open()"><div class="da-kicker">COMMUNITY GOAL</div><b class="da-tri-title" id="da-home-goal">Play together</b><div class="dc-bar"><i id="da-home-bar" style="width:0%"></i><span id="da-home-pct">—</span></div><small id="da-home-goal-sub">Everyone's games count toward one shared target.</small></div>
+  </div>
+  <div style="text-align:center;margin-top:18px"><button class="btn-primary btn-xl" onclick="DailyArcade.open()">▶ Open the Daily Arcade</button></div>
+</section>
+
 <section id="how" class="section">
   <div class="section-label">// HOW ZYFORIX WORKS</div>
   <h2 class="section-title">Play → Compete → <span>Level up</span></h2>
@@ -1722,6 +1734,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
 <script src="/js/net.js"></script>
 <script src="/js/game.js"></script>
 <script src="/js/arena.js"></script>
+<script src="/js/daily.js"></script>
 <script src="/js/app.js"></script>
 <div id="arena-overlay" class="arena-overlay" style="display:none">
   <div class="ao-top"><span id="ao-mode"></span><button class="ao-x" onclick="Arena.close()" aria-label="Close">✕</button></div>

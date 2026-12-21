@@ -12,6 +12,8 @@ import * as pay from "./payments.ts";
 import * as admin from "./admin.ts";
 import { handleUpdate, setupWebhook } from "./bot.ts";
 import * as prog from "./progress.ts";
+import * as eng from "./engagement.ts";
+import * as adm from "./admin-engage.ts";
 
 const app = new Hono();
 
@@ -228,6 +230,42 @@ app.post("/api/profile", async (c) => {
   return c.json(await tx((t) => prog.updateProfile(t, u.user_id, b.avatar, b.title)));
 });
 
+// ── Daily Arcade: trivia, quests, personal goals, community goals ─────────
+app.get("/api/daily-arcade", async (c) => {
+  const u = await auth.optionalUser(c.req.header("authorization"));
+  if (u) await limit(`arcade:${u.user_id}`, 60);
+  return c.json(await tx((t) => eng.dailyArcade(t, u?.user_id ?? null)));
+});
+app.get("/api/trivia", async (c) => {
+  const u = await auth.optionalUser(c.req.header("authorization"));
+  return c.json(await tx((t) => eng.triviaState(t, u?.user_id ?? null)));
+});
+app.post("/api/trivia/next", async (c) => { const u = await user(c); await limit(`trivia:${u.user_id}`, 40); return c.json(await tx((t) => eng.triviaNext(t, u.user_id))); });
+app.post("/api/trivia/answer", async (c) => {
+  const u = await user(c); await limit(`trivia:${u.user_id}`, 40);
+  const b = await body(c);
+  return c.json(await tx((t) => eng.triviaAnswer(t, u.user_id, Math.trunc(Number(b.idx)), Math.trunc(Number(b.choice)))));
+});
+app.post("/api/quests/claim", async (c) => {
+  const u = await user(c); await limit(`claim:${u.user_id}`, 20);
+  const b = await body(c);
+  return c.json(await tx((t) => prog.claimMission(t, u.user_id, str(b.id, 40))));
+});
+app.post("/api/goals", async (c) => {
+  const u = await user(c); await limit(`goals:${u.user_id}`, 20);
+  const b = await body(c);
+  return c.json(await tx((t) => eng.setGoal(t, u.user_id, str(b.template, 40), Number(b.target))));
+});
+app.post("/api/goals/remove", async (c) => {
+  const u = await user(c); await limit(`goals:${u.user_id}`, 20);
+  const b = await body(c);
+  return c.json(await tx((t) => eng.removeGoal(t, u.user_id, Math.trunc(Number(b.id)))));
+});
+app.get("/api/community", async (c) => {
+  const u = await auth.optionalUser(c.req.header("authorization"));
+  return c.json(await tx((t) => eng.communityView(t, u?.user_id ?? null)));
+});
+
 // ── Telegram webhook ─────────────────────────────────────────────────
 app.post("/api/telegram/webhook", async (c) => {
   const secret = c.req.header("x-telegram-bot-api-secret-token") || "";
@@ -247,6 +285,8 @@ app.post("/api/jobs/run", async (c) => {
   if (want("reconcile")) out.reconcile = await claims.reconcile(tx);
   if (want("daily")) out.daily = await tx(arena.payDailyPrizes);
   if (want("league")) out.league = await tx(arena.closeLeagueWeeks);
+  if (want("trivia")) out.trivia = await tx(eng.closeTriviaWeeks);
+  if (want("community")) out.community = await tx(eng.closeCommunityGoals);
   if (want("housekeeping")) out.housekeeping = await tx(async (t) => {
     await t`UPDATE duels SET status = 'expired' WHERE status = 'open' AND expires_at < NOW()`;
     await t`DELETE FROM rate_limits WHERE window_start < NOW() - INTERVAL '1 hour'`;
@@ -264,6 +304,23 @@ app.post("/api/admin/runs/:id/reject", async (c) => {
   requireAdmin(c);
   const b = await body(c);
   return c.json(await tx((t) => arena.rejectRun(t, c.req.param("id"), str(b.reason, 200))));
+});
+app.get("/api/admin/quests", async (c) => { requireAdmin(c); return c.json(await tx(adm.listQuests)); });
+app.post("/api/admin/quests", async (c) => { requireAdmin(c); const b = await body(c); return c.json(await tx((t) => adm.upsertQuest(t, b))); });
+app.get("/api/admin/trivia", async (c) => {
+  requireAdmin(c);
+  return c.json(await tx((t) => adm.listTrivia(t, c.req.query("category") || undefined, Math.max(0, Math.trunc(Number(c.req.query("offset")) || 0)))));
+});
+app.post("/api/admin/trivia", async (c) => { requireAdmin(c); const b = await body(c); return c.json(await tx((t) => adm.upsertTrivia(t, b))); });
+app.post("/api/admin/trivia/schedule", async (c) => { requireAdmin(c); const b = await body(c); return c.json(await tx((t) => adm.scheduleTrivia(t, b))); });
+app.get("/api/admin/goals", async (c) => { requireAdmin(c); return c.json(await tx(adm.listGoals)); });
+app.post("/api/admin/goals", async (c) => { requireAdmin(c); const b = await body(c); return c.json(await tx((t) => adm.upsertGoal(t, b))); });
+app.get("/api/admin/pools", async (c) => { requireAdmin(c); return c.json(await tx(adm.pools)); });
+app.post("/api/admin/pools", async (c) => { requireAdmin(c); const b = await body(c); return c.json(await tx((t) => adm.upsertPool(t, b))); });
+app.post("/api/admin/users/:id/flag", async (c) => {
+  requireAdmin(c); const b = await body(c);
+  const id = c.req.param("id"); if (!/^-?\d{1,20}$/.test(id)) throw new GameError("Invalid user", 422);
+  return c.json(await tx((t) => adm.flagUser(t, id, b.flag ? str(b.flag, 120) : null)));
 });
 app.post("/api/admin/telegram/setup", async (c) => { requireAdmin(c); return c.json(await setupWebhook()); });
 

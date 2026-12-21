@@ -14,6 +14,7 @@ const int = (x: unknown) => Math.floor(Number(x ?? 0)).toLocaleString("en-US");
 
 const MAIN = () => kb([
   [app("🏆 Arena: Today's Challenge", "?tab=arena")],
+  [app("🧠 Daily Arcade: Trivia & Quests", "?tab=daily")],
   [cb("⛏️ Mine", "mine"), cb("💰 Balance", "balance")],
   [cb("🛒 Shop", "shop"), cb("🎮 Games", "games")],
   [cb("🎁 Daily", "daily"), cb("👥 Referral", "referral")],
