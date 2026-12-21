@@ -398,15 +398,30 @@ function hubLeague() { const e = document.getElementById('hub-league'); if (e &&
   };
 })();
 
+/** Open a game tab (arena, premium, wallet, …) or the Daily Arcade, from a link or ?tab=. */
+function openTab(name, delay) {
+  setTimeout(() => {
+    if (name === 'daily') { DailyArcade.open(); return; }
+    const btn = document.getElementById('tab-' + name) && document.querySelector(`.tab-btn[onclick*="switchTab('${name}'"]`);
+    if (btn) { btn.click(); document.getElementById('game-section')?.scrollIntoView({ behavior: FX.reduced ? 'auto' : 'smooth' }); }
+  }, delay || 0);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   paintIcons(); buildChrome(); Hero.init(); TG.init(); Install.init(); Progress.renderPreview(); loadHub(); loadDailyTeaser(); Premium.campaigns();
-  if (/[?&]tab=daily\b/.test(location.search) || location.hash === '#daily-arcade') setTimeout(() => DailyArcade.open(), 400);
-  else {
-    // Deep link from the supporting pages: /?tab=arena, premium, referrals, wallet, gameleaderboard, …
-    const m = /[?&]tab=([a-z]+)\b/.exec(location.search);
-    const btn = m && document.getElementById('tab-' + m[1]) && document.querySelector(`.tab-btn[onclick*="switchTab('${m[1]}'"]`);
-    if (btn) setTimeout(() => { btn.click(); document.getElementById('game-section')?.scrollIntoView({ behavior: 'smooth' }); }, 300);
-  }
+  const m = /[?&]tab=([a-z]+)\b/.exec(location.search);
+  if (location.hash === '#daily-arcade') openTab('daily', 400);
+  else if (m) openTab(m[1], 300);
+  // Header links like /?tab=arena work in place here instead of reloading the page.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href^="/?tab="]');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    const t = new URL(a.href, location.href).searchParams.get('tab');
+    if (!t) return;
+    e.preventDefault();
+    history.replaceState(null, '', '/?tab=' + t);
+    openTab(t, 0);
+  });
   if (Net.ready) Net.ready.then(() => { hubLeague(); Progress.load(true); if (Net.token) DailyArcade.load(); });
   setInterval(hubLeague, 5000);
 });

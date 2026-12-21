@@ -112,7 +112,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:68px;display:flex;al
 .card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:0;transition:opacity .3s;}
 .card:hover{border-color:var(--border2);transform:translateY(-3px);box-shadow:0 0 30px rgba(0,229,255,.15);}
 .card:hover::before{opacity:1;}
-.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:25px;}
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:25px;}
 .grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;}
 .grid-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;}
 
@@ -136,7 +136,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:68px;display:flex;al
 .token-supply{font-size:.68rem;color:var(--text2);font-family:var(--font-mono);}
 .legend-item{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
 .legend-dot{width:11px;height:11px;border-radius:3px;flex-shrink:0;}
-.legend-label{flex:1;font-size:.86rem;color:var(--text2);}
+.legend-label{flex:1;min-width:0;overflow-wrap:anywhere;font-size:.86rem;color:var(--text2);}
 .legend-pct{font-family:var(--font-mono);font-size:.8rem;font-weight:700;}
 .network-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(130,71,229,.1);border:1px solid rgba(130,71,229,.3);border-radius:6px;padding:4px 10px;font-family:var(--font-mono);font-size:.68rem;color:var(--purple);margin-top:10px;}
 
@@ -570,28 +570,24 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
 }
 </script>
 <link rel="stylesheet" href="/css/zyforix.css">
+<link rel="stylesheet" href="/css/pages.css">
 </head>
 <body>
 <a href="#home" class="skip-link" style="position:absolute; top:-40px; left:0; background:var(--gold); color:#000; padding:8px; z-index:100;">Skip to main content</a>
 <div class="bg-grid"></div><div class="bg-radial"></div><div class="scanlines"></div>
 
-<nav>
-  <a href="#home" class="nav-logo" style="gap:0;">
-    <img src="Zyforix%20Logo.png" alt="Zyforix Logo" style="height:52px;width:52px;object-fit:cover;object-position:50% 30%;border-radius:8px;filter:drop-shadow(0 0 10px rgba(245,200,66,.5));">
-  </a>
-  <div class="nav-links">
-    <a href="/about">About</a>
-    <a href="/tokenomics">Tokenomics</a>
-    <a href="#game-section" onclick="switchTab('mining',document.querySelector('.tab-btn'));return false;">Play</a>
-    <a href="/leaderboard">Leaders</a>
-    <a href="/roadmap">Roadmap</a>
-    <a href="/whitepaper">Whitepaper</a>
-    <a href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener" style="color:var(--cyan)">✈️ Telegram</a>
-  </div>
-  <div class="nav-right">
-    <div class="nav-stat" id="nav-balance">🪙 0 · 💎 0.00</div>
-    <div class="level-badge" id="nav-level">LVL 1</div>
-    <button class="connect-btn" id="connect-btn" onclick="switchToWalletTab()">🔗 Connect Wallet</button>
+<nav class="zp-top zp-home" aria-label="Site">
+  <div class="zp-bar">
+    <!--zp:bar-->
+    <a class="zp-brand" href="/" aria-label="Zyforix home"><img src="/android-chrome-192x192.png" alt="" width="34" height="34"><span>ZYFORIX</span></a>
+    <div class="zp-links" id="zp-links" role="navigation" aria-label="Main"><a href="/?tab=arena">Arena</a><a href="/?tab=daily">Daily Arcade</a><a href="/leaderboard">Leaderboard</a><a href="/about">How it works</a><a href="/tokenomics">$FORGE</a><a href="/roadmap">Roadmap</a><a href="/whitepaper">Whitepaper</a></div>
+    <button class="zp-menu" type="button" aria-expanded="false" aria-controls="zp-links" aria-label="Menu">☰<span> Menu</span></button>
+    <!--/zp:bar-->
+    <div class="nav-right">
+      <div class="nav-stat" id="nav-balance">🪙 0 · 💎 0.00</div>
+      <div class="level-badge" id="nav-level">LVL 1</div>
+      <button class="connect-btn" id="connect-btn" onclick="switchToWalletTab()">🔗 Connect Wallet</button>
+    </div>
   </div>
 </nav>
 
@@ -1636,45 +1632,17 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
   </div>
 </section>
 
-<footer>
-  <div class="footer-inner">
-    <div class="footer-top">
-      <div class="footer-brand">
-        <img src="Zyforix%20Logo.png" alt="Zyforix Logo" style="height:44px;width:auto;object-fit:contain;filter:drop-shadow(0 0 8px rgba(245,200,66,.3));margin-bottom:8px;display:block;">
-        <p>A retro arcade with a skill-based Arena, built on Polygon. Scores are verified by the server; prizes are test $FORGE on the Amoy testnet, which has no monetary value.</p>
-        <div class="made-by">Built with ❤️ by <strong>Swapplee Technologies Ltd.</strong></div>
-        <div class="network-badge" style="margin-top:12px;">⬡ Polygon Amoy Testnet · Chain ID 80002</div>
-      </div>
-      <div class="footer-col">
-        <h5>Platform</h5>
-        <a href="#game-section">Play Games</a>
-        <a href="/leaderboard">Leaderboard</a>
-        <a href="/tokenomics">$FORGE &amp; Coins</a>
-        <a href="/roadmap">Roadmap</a>
-      </div>
-      <div class="footer-col">
-        <h5>Community</h5>
-        <a href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener">✈️ Telegram Bot ↗</a>
-        <a href="https://t.me/Zyforixgame" target="_blank" rel="noopener">📢 Telegram Channel ↗</a>
-        <a href="https://amoy.polygonscan.com/address/0x6c2a3239e60cDdcBe58a8e0cE96757F4666D8D11" target="_blank" rel="noopener">Smart Contract ↗</a>
-      </div>
-      <div class="footer-col">
-        <h5>Company</h5>
-        <a href="/about-swapplee">About Swapplee ↗</a>
-        <a href="/whitepaper">Whitepaper ↗</a>
-          <a href="/early-players">Early Player Programme ↗</a>
-        <a href="/terms">Terms of Service ↗</a>
-        <a href="mailto:zyforix@gmail.com">Contact Us ↗</a>
-      </div>
-    </div>
-    <div class="footer-bottom">
-      <p>© 2026 <strong>Swapplee Technologies Ltd.</strong> · Zyforix is a testnet product and not financial advice.</p>
-      <div class="footer-socials">
-        <a class="social-btn" href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener">✈️</a>
-        <a class="social-btn" href="https://t.me/Zyforixgame" target="_blank" rel="noopener">📢</a>
-      </div>
-    </div>
+<footer class="zp-foot">
+  <!--zp:foot-->
+  <div class="zp-foot-in">
+    <div>
+      <a class="zp-brand" href="/"><img src="/android-chrome-192x192.png" alt="" width="34" height="34"><span>ZYFORIX</span></a>
+      <p>A retro arcade with skill-based competitions, built by Swapplee Technologies Ltd.</p>
+      <p>Zyforix runs on the Polygon Amoy testnet. Test $FORGE has no monetary value. Nothing on this site is financial advice.</p>
+    </div><div><h4>Play</h4><ul><li><a href="/">Arcade (14 games)</a></li><li><a href="/?tab=arena">Arena challenges</a></li><li><a href="/?tab=daily">Daily Arcade &amp; trivia</a></li><li><a href="/leaderboard">Leaderboard</a></li><li><a href="https://t.me/ZyforixGameBot">Play in Telegram</a></li></ul></div><div><h4>Learn</h4><ul><li><a href="/about">How it works</a></li><li><a href="/tokenomics">$FORGE &amp; Coins</a></li><li><a href="/roadmap">Roadmap</a></li><li><a href="/whitepaper">Whitepaper</a></li><li><a href="/early-players">Early Player Programme</a></li></ul></div><div><h4>Company</h4><ul><li><a href="/about-swapplee">About Swapplee</a></li><li><a href="/terms">Terms of Service</a></li><li><a href="https://t.me/Zyforixgame">Announcements channel</a></li><li><a href="mailto:zyforix@gmail.com">Contact us</a></li></ul></div>
   </div>
+  <div class="zp-legal"><span>© 2026 Swapplee Technologies Ltd.</span><span>Contact: <a href="mailto:zyforix@gmail.com">zyforix@gmail.com</a></span></div>
+  <!--/zp:foot-->
 </footer>
 
 <div id="toast-container"></div>
@@ -1692,6 +1660,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
 </div>
 
 <script src="/js/config.js"></script>
+<script src="/js/pages.js"></script>
 <script src="/js/engines/zy-engines.js"></script>
 <script src="/js/fx.js"></script>
 <script src="/js/share.js"></script>

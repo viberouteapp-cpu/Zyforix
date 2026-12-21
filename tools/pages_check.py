@@ -77,6 +77,22 @@ with sync_playwright() as p:
             pg.screenshot(path=str(OUT / f"{name}-{w}.png"), full_page=(w == 390))
             pg.close()
         ctx.close()
+    # One header everywhere: same links in the same place on the game page and every content page.
+    ref = None
+    for w in (1440, 1280):
+        ctx = b.new_context(viewport={"width": w, "height": 700})
+        for name in ["", "leaderboard.html", "about.html", "terms.html"]:
+            pg = ctx.new_page(); pg.route(re.compile(r"fonts\.(googleapis|gstatic)|telegram\.org|cdnjs"), lambda r: r.abort())
+            pg.goto(f"{SITE}/{name}"); pg.wait_for_timeout(800)
+            links = pg.eval_on_selector_all("#zp-links a", "as => as.map(a => [a.textContent, a.getAttribute('href'), Math.round(a.getBoundingClientRect().left)])")
+            brand = pg.eval_on_selector(".zp-brand", "e => Math.round(e.getBoundingClientRect().left)")
+            if ref is None: ref = (links, brand)
+            check([l[:2] for l in links] == [l[:2] for l in ref[0]] and [l[2] for l in links] == [l[2] for l in ref[0]] and brand == ref[1],
+                  f"header @{w} /{name or 'index'}: same links and positions as the game page")
+            check(pg.evaluate("document.documentElement.scrollWidth") <= w, f"header @{w} /{name or 'index'}: no overflow")
+            pg.close()
+        ref = None; ctx.close()
+
     # The API being down shows a retry, not a blank board.
     ctx = b.new_context(viewport={"width": 390, "height": 844})
     ctx.add_init_script("localStorage.setItem('zyforix_api', 'http://127.0.0.1:9')")

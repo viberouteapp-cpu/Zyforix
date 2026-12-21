@@ -57,6 +57,17 @@
     top.querySelectorAll('.zp-links a').forEach((a) => a.addEventListener('click', () => top.classList.remove('open')));
   }
 
+  /** Content pages: show who is signed in (from the game's saved wallet session), or a connect link. */
+  function account() {
+    const el = document.getElementById('zp-acct');
+    if (!el) return;
+    let addr = null;
+    try { addr = (JSON.parse(localStorage.getItem('zyforix_session') || 'null') || {}).address || null; } catch (e) {}
+    if (addr && /^0x[0-9a-f]{40}$/i.test(addr)) { el.textContent = '✓ ' + addr.slice(0, 6) + '…' + addr.slice(-4); el.title = 'Signed in — open your wallet'; el.classList.remove('guest'); }
+    else { el.textContent = '🔗 Connect wallet'; el.classList.add('guest'); }
+    el.hidden = false;
+  }
+
   window.ZP = { api, fmt, esc, dur, API };
-  document.addEventListener('DOMContentLoaded', () => { menu(); fillStats(); });
+  document.addEventListener('DOMContentLoaded', () => { menu(); fillStats(); account(); });
 })();

@@ -73,38 +73,66 @@ def head(meta, name):
 """
 
 
-def nav(active):
+def bar_inner(active):
+    """Logo + main links + phone menu button: identical on every page, including the game page."""
     cur = ' aria-current="page"'
     links = "".join(f'<a href="{h}"{cur if k == active else ""}>{l}</a>' for k, l, h in NAV)
+    return (f'<a class="zp-brand" href="/" aria-label="Zyforix home"><img src="/android-chrome-192x192.png" alt="" width="34" height="34"><span>ZYFORIX</span></a>\n'
+            f'    <div class="zp-links" id="zp-links" role="navigation" aria-label="Main">{links}</div>\n'
+            f'    <button class="zp-menu" type="button" aria-expanded="false" aria-controls="zp-links" aria-label="Menu">☰<span> Menu</span></button>')
+
+
+def nav(active):
     return f"""<body class="zp">
 <a class="zp-skip" href="#main">Skip to content</a>
 <header class="zp-top">
   <div class="zp-bar">
-    <a class="zp-brand" href="/" aria-label="Zyforix home"><img src="/android-chrome-192x192.png" alt="" width="34" height="34"><span>ZYFORIX</span></a>
-    <nav class="zp-links" id="zp-links" aria-label="Main">{links}</nav>
-    <button class="zp-menu" type="button" aria-expanded="false" aria-controls="zp-links">☰ Menu</button>
+    {bar_inner(active)}
+    <a class="zp-acct" id="zp-acct" href="/?tab=wallet" hidden></a>
     <a class="zp-play" href="/">▶ Play</a>
   </div>
 </header>
 """
 
 
-def footer():
+def footer_inner():
     cols = "".join(
         f'<div><h4>{h}</h4><ul>' + "".join(f'<li><a href="{u}">{l}</a></li>' for l, u in items) + "</ul></div>" for h, items in FOOT)
-    return f"""<footer class="zp-foot">
-  <div class="zp-foot-in">
+    return f"""<div class="zp-foot-in">
     <div>
       <a class="zp-brand" href="/"><img src="/android-chrome-192x192.png" alt="" width="34" height="34"><span>ZYFORIX</span></a>
       <p>A retro arcade with skill-based competitions, built by Swapplee Technologies Ltd.</p>
       <p>Zyforix runs on the Polygon Amoy testnet. Test $FORGE has no monetary value. Nothing on this site is financial advice.</p>
     </div>{cols}
   </div>
-  <div class="zp-legal"><span>© 2026 Swapplee Technologies Ltd.</span><span>Contact: <a href="mailto:{CONTACT}">{CONTACT}</a></span></div>
+  <div class="zp-legal"><span>© 2026 Swapplee Technologies Ltd.</span><span>Contact: <a href="mailto:{CONTACT}">{CONTACT}</a></span></div>"""
+
+
+def footer():
+    return f"""<footer class="zp-foot">
+  {footer_inner()}
 </footer>
 </body>
 </html>
 """
+
+
+def sync_index(check):
+    """The game page keeps its own layout but takes the shared header links and footer from here."""
+    p = ROOT / "index.html"
+    text = p.read_text()
+    out = text
+    for tag, body in (("bar", "\n    " + bar_inner(None) + "\n    "), ("foot", "\n  " + footer_inner() + "\n  ")):
+        a, b = f"<!--zp:{tag}-->", f"<!--/zp:{tag}-->"
+        if a not in out or b not in out:
+            sys.exit(f"index.html: missing {a} … {b} markers")
+        i, j = out.index(a) + len(a), out.index(b)
+        out = out[:i] + body + out[j:]
+    if check:
+        return [] if out == text else ["index.html"]
+    p.write_text(out)
+    print("synced index.html")
+    return []
 
 
 def build(check=False):
@@ -125,6 +153,7 @@ def build(check=False):
         else:
             dest.write_text(out)
             print("built", dest.name)
+    stale += sync_index(check)
     if check and stale:
         sys.exit("out of date: " + ", ".join(stale) + " (run python3 tools/build_pages.py)")
 
