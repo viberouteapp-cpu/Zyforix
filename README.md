@@ -169,6 +169,11 @@ To rebuild the WalletConnect bundle: `cd tools/wallet-vendor && npm i && npm run
 **Total Supply:** 100,000,000 $FORGE  
 **Network:** Polygon Amoy → Mainnet (planned Q2 2027)
 
+| Contract (Amoy) | Address |
+|---|---|
+| ForgeToken | `0x7D6dFe3C74279dc204051c0DE569581ff38471CD` |
+| ForgeRewards v2 (50M FORGE pool) | `0x6c2a3239e60cDdcBe58a8e0cE96757F4666D8D11` |
+
 ---
 
 ## Roadmap
