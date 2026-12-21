@@ -393,6 +393,9 @@ app.get("/api/admin/me", async (c) => { await requireAdmin(c, "view"); return c.
 adminRoute("get", "/api/admin/metrics", "view", () => tx(admin.metrics));
 adminRoute("get", "/api/admin/growth", "view", () => tx(admin.growth));
 adminRoute("get", "/api/admin/top-runs", "runs", () => tx(admin.topRuns));
+adminRoute("get", "/api/admin/reviews", "runs", () => tx(arena.reviewQueue));
+adminRoute("post", "/api/admin/runs/:id/clear", "runs", (c) => tx((t) => arena.clearRun(t, c.req.param("id"))));
+adminRoute("post", "/api/admin/holds/:id/decide", "runs", (c, b) => tx((t) => arena.decideHold(t, Math.trunc(Number(c.req.param("id"))), str(b.action, 10), String(c.get("actor")))));
 adminRoute("post", "/api/admin/runs/:id/reject", "runs", (c, b) => tx((t) => arena.rejectRun(t, c.req.param("id"), str(b.reason, 200))));
 adminRoute("get", "/api/admin/quests", "view", () => tx(adm.listQuests));
 adminRoute("post", "/api/admin/quests", "content", (_c, b) => tx((t) => adm.upsertQuest(t, b)));

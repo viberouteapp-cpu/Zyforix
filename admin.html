@@ -106,7 +106,7 @@ $('#logout').onclick = logout;
 
 const TABS = [
   ['overview', 'Overview', 'view'], ['content', 'Quests & trivia', 'view'], ['goals', 'Goals & pools', 'view'], ['campaigns', 'Campaigns', 'view'],
-  ['players', 'Players', 'users'], ['referrals', 'Referrals', 'view'], ['purchases', 'Purchases', 'purchases'], ['treasury', 'Treasury', 'treasury'],
+  ['review', 'Arena review', 'runs'], ['players', 'Players', 'users'], ['referrals', 'Referrals', 'view'], ['purchases', 'Purchases', 'purchases'], ['treasury', 'Treasury', 'treasury'],
   ['migration', 'Migration', 'migration.view'], ['roles', 'Roles', 'roles'], ['audit', 'Audit log', 'audit']];
 async function start() {
   try { const me = await api('/api/admin/me'); S.role = me.role; S.perms = me.perms; S.wallet = me.wallet; }
@@ -184,6 +184,34 @@ const VIEWS = {
       $('#repout').innerHTML = `<div class="grid" style="margin-top:10px">${[['impressions', r.impressions], ['reach', r.reach], ['clicks', r.clicks], ['CTR', (r.ctr * 100).toFixed(2) + '%'],
         ['participants', r.participants], ['completed tasks', r.completed_tasks], ['test $FORGE paid', r.rewards.test_forge_paid]].map(([l, v]) => `<div class="kpi"><b>${esc(v)}</b><small>${l}</small></div>`).join('')}</div>
         ${table(r.quests)}${table(r.trivia_days)}${table(r.by_day)}`; };
+  },
+  async review(m) {
+    const [q, top] = await Promise.all([api('/api/admin/reviews'), api('/api/admin/top-runs')]);
+    const btn = (cls, act, id, label) => `<button class="${cls}" data-act="${act}" data-id="${esc(id)}">${label}</button>`;
+    m.innerHTML = `<div class="card"><h3>Prizes waiting for a decision</h3>
+        <p class="muted">Held when the winning run is flagged, the account is flagged, or one prize is ${esc(q.hold_at)} test $FORGE or more.
+        Clear or reject the run first; then pay or forfeit.</p>
+        ${q.holds.length ? `<div class="tw"><table><thead><tr><th>#</th><th>Player</th><th>Amount</th><th>Prize</th><th>Why held</th><th></th></tr></thead><tbody>${q.holds.map(h =>
+          `<tr><td>${h.id}</td><td>${esc(h.username || h.user_id)}</td><td>${esc(h.amount)}</td><td><code>${esc(h.reason)}</code></td><td>${esc(h.why)}</td>
+           <td>${btn('b', 'pay', h.id, 'Pay')} ${btn('g', 'forfeit', h.id, 'Forfeit')}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Nothing held.</p>'}</div>
+      <div class="card"><h3>Flagged runs</h3>
+        <p class="muted">Flags: <b>duplicate_inputs</b> another player submitted the exact same moves; <b>move_rate</b> more turns or rotations per second than a person sustains;
+        <b>exceptional_score</b> three times the usual top score. A flag is a reason to look, not proof. Watch the replay from the Arena board.</p>
+        ${q.runs.length ? `<div class="tw"><table><thead><tr><th>Run</th><th>Player</th><th>Game</th><th>Day</th><th>Score</th><th>Duration</th><th>Flags</th><th></th></tr></thead><tbody>${q.runs.map(r =>
+          `<tr><td><code>${esc(r.id)}</code></td><td>${esc(r.username)}</td><td>${esc(r.game)} (${esc(r.mode)})</td><td>${esc(String(r.day).slice(0, 10))}</td><td>${esc(r.score)}</td>
+           <td>${esc(r.duration)}</td><td>${esc(r.flags.join(', '))}</td><td>${btn('b', 'clear', r.id, 'Looks fine')} ${btn('g', 'reject', r.id, 'Reject')}</td></tr>`).join('')}</tbody></table></div>`
+          : '<p class="muted">No flagged runs.</p>'}<p class="msg" id="rv-msg"></p></div>
+      <div class="card"><h3>Top runs (last 3 days)</h3>${table(top)}</div>`;
+    m.querySelectorAll('button[data-act]').forEach(b => b.onclick = async () => {
+      const id = b.dataset.id, act = b.dataset.act, msg = $('#rv-msg');
+      try {
+        if (act === 'pay' || act === 'forfeit') await api(`/api/admin/holds/${id}/decide`, 'POST', { action: act });
+        else if (act === 'clear') await api(`/api/admin/runs/${encodeURIComponent(id)}/clear`, 'POST', {});
+        else { const why = prompt('Reason for rejecting this run (shown in the audit log):'); if (!why) return;
+               await api(`/api/admin/runs/${encodeURIComponent(id)}/reject`, 'POST', { reason: why }); }
+        show('review');
+      } catch (e) { msg.className = 'msg err'; msg.textContent = '✗ ' + e.message; }
+    });
   },
   async players(m) {
     m.innerHTML = `<div class="card"><h3>Find a player</h3><form class="f" id="fu"><label>Name, wallet, id or referral code<input name="q"></label><button class="b">Search</button></form><div id="uout"></div></div>

@@ -14,7 +14,8 @@ const AMOY_CHAIN_ID = '0x13882';
 const AMOY = {
   chainId: AMOY_CHAIN_ID, chainName: 'Polygon Amoy Testnet',
   nativeCurrency: { name: 'POL', symbol: 'POL', decimals: 18 },
-  rpcUrls: ['https://rpc-amoy.polygon.technology'],
+  // First entry is what wallets save when we add the network; publicnode has been the reliable one.
+  rpcUrls: ['https://polygon-amoy-bor-rpc.publicnode.com', 'https://rpc-amoy.polygon.technology'],
   blockExplorerUrls: ['https://amoy.polygonscan.com'],
 };
 // Reown (WalletConnect) Cloud project. Its "Allowed domains" must list every site domain.
@@ -150,18 +151,70 @@ window.addEventListener('eip6963:announceProvider', (ev) => {
 function discoverWallets() {
   window.dispatchEvent(new Event('eip6963:requestProvider'));
   // Old wallets that don't support EIP-6963 still inject window.ethereum.
-  setTimeout(() => {
+  const legacy = () => {
     if (!Net.wallets.size && window.ethereum) {
-      const name = window.ethereum.isMetaMask ? 'MetaMask' : window.ethereum.isCoinbaseWallet ? 'Coinbase Wallet'
-        : window.ethereum.isTrust ? 'Trust Wallet' : 'Browser Wallet';
-      Net.wallets.set('legacy', { info: { uuid: 'legacy', name, icon: '', rdns: 'legacy' }, provider: window.ethereum });
+      const e = window.ethereum;
+      const name = e.isTrust || e.isTrustWallet ? 'Trust Wallet' : e.isCoinbaseWallet ? 'Coinbase Wallet' : e.isRabby ? 'Rabby'
+        : e.isMetaMask ? 'MetaMask' : 'Browser Wallet';
+      Net.wallets.set('legacy', { info: { uuid: 'legacy', name, icon: '', rdns: 'legacy' }, provider: e });
       Net.renderWalletOptions();
     }
-  }, 500);
+  };
+  setTimeout(legacy, 500); setTimeout(legacy, 2000);
+  window.addEventListener('ethereum#initialized', legacy, { once: true });   // MetaMask mobile injects late
 }
 
-const isMobile = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const isMobile = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 const inTelegram = () => !!(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData);
+
+/** Open a link from inside the Telegram Mini App. Telegram's in-app browser blocks window.open and app
+ *  schemes, so wallet links have to go through Telegram.WebApp.openLink (https only). */
+function tgOpen(url) {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (!tg) return false;
+  try {
+    if (/^https:\/\/t\.me\//.test(url) && tg.openTelegramLink) tg.openTelegramLink(url);
+    else tg.openLink(url, { try_instant_view: false });
+    return true;
+  } catch (e) { return false; }
+}
+// Inside Telegram, route every window.open (the WalletConnect wallet list uses it) through openLink.
+(function patchTelegramOpen() {
+  if (!inTelegram()) return;
+  const native = window.open.bind(window);
+  window.open = function (url, target, features) {
+    const u = String(url || '');
+    if (/^https?:\/\//.test(u) && tgOpen(u)) return null;
+    return native(url, target, features);
+  };
+})();
+
+/** Deep links that open this page inside a wallet's own browser (keeps ?ref, ?tab, ?duel). */
+function walletBrowserLink(wallet) {
+  const full = location.href.split('#')[0];
+  const noScheme = full.replace(/^https?:\/\//, '');
+  return {
+    metamask: 'https://metamask.app.link/dapp/' + noScheme,
+    trust: 'https://link.trustwallet.com/open_url?coin_id=966&url=' + encodeURIComponent(full),
+    coinbase: 'https://go.cb-w.com/dapp?cb_url=' + encodeURIComponent(full),
+  }[wallet];
+}
+function goTo(url) { if (inTelegram()) tgOpen(url); else location.href = url; }
+
+/** On phones, WalletConnect requests (sign, send) only show up once the wallet app is in front.
+ *  Nudge the user there using the link the wallet gave us when it connected. */
+function nudgeWallet(provider) {
+  if (!isMobile() || !provider || !provider.session) return;
+  const r = (provider.session.peer && provider.session.peer.metadata && provider.session.peer.metadata.redirect) || {};
+  const link = r.universal || r.native;
+  toast('📲 Open your wallet app to approve', 'info');
+  if (!link) return;
+  setTimeout(() => {
+    if (inTelegram()) { if (/^https:/.test(link)) tgOpen(link); }
+    else if (/^https:/.test(link)) window.open(link, '_blank', 'noopener');
+    else location.href = link;     // app scheme: opens the app, the page stays
+  }, 350);
+}
 
 function walletTile(icon, name, desc, onClick, badge) {
   const el = document.createElement('div');
@@ -189,12 +242,15 @@ Net.renderWalletOptions = function () {
   }
   box.appendChild(walletTile('🔷', 'WalletConnect', inTelegram() ? 'Works inside Telegram' : 'Trust, Rainbow, 300+ wallets',
     () => connectWalletConnect(), inTelegram() ? 'BEST HERE' : ''));
-  if (!Net.wallets.size && !inTelegram()) {
-    const here = location.host + location.pathname;
-    box.appendChild(walletTile('🦊', 'MetaMask app', isMobile() ? 'Open this game in MetaMask' : 'Install MetaMask',
-      () => { location.href = isMobile() ? 'https://metamask.app.link/dapp/' + here : 'https://metamask.io/download/'; }));
-    if (isMobile()) box.appendChild(walletTile('🛡️', 'Trust Wallet app', 'Open this game in Trust',
-      () => { location.href = 'https://link.trustwallet.com/open_url?coin_id=966&url=' + encodeURIComponent(location.href); }));
+  // No wallet in this browser: on phones, offer to reopen the game inside a wallet app's browser
+  // (most reliable on mobile). Inside Telegram, WalletConnect is the main route, these are a fallback.
+  if (!Net.wallets.size && (isMobile() || inTelegram())) {
+    const where = inTelegram() ? ' (leaves Telegram)' : '';
+    box.appendChild(walletTile('🦊', 'MetaMask app', 'Open the game in MetaMask' + where, () => goTo(walletBrowserLink('metamask'))));
+    box.appendChild(walletTile('🛡️', 'Trust Wallet app', 'Open the game in Trust' + where, () => goTo(walletBrowserLink('trust'))));
+    box.appendChild(walletTile('🔵', 'Coinbase Wallet app', 'Open the game in Coinbase' + where, () => goTo(walletBrowserLink('coinbase'))));
+  } else if (!Net.wallets.size) {
+    box.appendChild(walletTile('🦊', 'MetaMask', 'Install the browser extension', () => window.open('https://metamask.io/download/', '_blank', 'noopener')));
   }
   if (!inTelegram()) box.appendChild(walletTile('✈️', 'Telegram', 'Play in @ZyforixGameBot',
     () => window.open('https://t.me/ZyforixGameBot', '_blank', 'noopener')));
@@ -242,12 +298,25 @@ async function getWalletConnectProvider() {
     showQrModal: true,
     qrModalOptions: { themeMode: 'dark' },
     metadata: {
-      name: 'Zyforix', description: 'Mine. Play retro games. Earn $FORGE.',
+      name: 'Zyforix', description: 'Retro arcade with skill-based competitions.',
       url: location.origin, icons: [location.origin + '/android-chrome-192x192.png'],
+      // Where the wallet sends the player back after approving.
+      redirect: inTelegram() ? { universal: 'https://t.me/ZyforixGameBot' } : { universal: location.origin },
     },
   });
   _wcProvider.on('disconnect', () => { if (Net.provider === _wcProvider) { Net.provider = null; _activeProvider = null; } });
   return _wcProvider;
+}
+/** After a reload the WalletConnect session is still stored; re-attach it without a new QR/pairing. */
+async function restoreWalletConnect() {
+  try {
+    if (!Object.keys(localStorage).some(k => k.startsWith('wc@2:'))) return false;
+    const p = await getWalletConnectProvider();
+    const acc = p.session && p.accounts && p.accounts[0];
+    const mine = (Net.address || (typeof S !== 'undefined' && S.walletAddress) || '').toLowerCase();
+    if (acc && mine && acc.toLowerCase() === mine) { attachProvider(p, 'WalletConnect'); return true; }
+  } catch (e) {}
+  return false;
 }
 async function connectWalletConnect() {
   toast('⏳ Opening WalletConnect…', 'info');
@@ -284,6 +353,7 @@ async function finishConnect(provider, name) {
     const purpose = Net.kind === 'telegram' ? 'link' : 'login';
     const { message } = await api(`/api/auth/nonce?address=${lower}&purpose=${purpose}`, { auth: false });
     toast('✍️ Sign the message in your wallet (free, no gas)', 'info');
+    if (provider === _wcProvider) nudgeWallet(provider);
     const signature = await provider.request({ method: 'personal_sign', params: [utf8ToHex(message), address] });
     if (purpose === 'link') {
       applyServerState(await Net.post('/api/wallet/link', { address: lower, signature }));
@@ -304,7 +374,8 @@ async function finishConnect(provider, name) {
 
 async function ensureChain(provider) {
   const current = await provider.request({ method: 'eth_chainId' }).catch(() => null);
-  if (current && current.toLowerCase() === AMOY_CHAIN_ID) return;
+  if (current && (current.toLowerCase() === AMOY_CHAIN_ID || Number(current) === 80002)) return;
+  if (provider === _wcProvider) nudgeWallet(provider);
   try {
     await provider.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: AMOY_CHAIN_ID }] });
   } catch (e) {
@@ -394,6 +465,7 @@ Net.withdraw = async function (amount) {
   if (!Net.requireLogin()) return;
   if (Net.cfg && !Net.cfg.withdrawals_enabled) return toast('Withdrawals are paused while the new contract is deployed', 'err');
   if (!S.walletAddress) return toast('Connect and verify a wallet first', 'err');
+  if (!Net.provider && await restoreWalletConnect()) { /* reattached */ }
   if (!Net.provider) {
     toast('Reconnect your wallet to sign the claim transaction', 'info');
     Net.showWalletPicker();
@@ -423,6 +495,7 @@ Net.withdraw = async function (amount) {
     const tip = ethers.utils.parseUnits('30', 'gwei');
     const overrides = { maxPriorityFeePerGas: tip, maxFeePerGas: block.baseFeePerGas.mul(2).add(tip) };
     toast('🦊 Confirm the claim in your wallet…', 'info');
+    if (Net.provider === _wcProvider) nudgeWallet(Net.provider);
     const tx = await contract.claim(v.amount_wei, v.claim_id, v.deadline, v.signature, overrides);
     Net.post('/api/withdraw/submitted', { claim_id: v.claim_id, tx_hash: tx.hash }).catch(() => {});
     toast('⏳ Waiting for confirmation…', 'info');
@@ -522,6 +595,7 @@ Net.ready = (async function boot() {
   }).catch(() => {});
   try {
     if (!(await loginTelegram())) await restoreWalletSession();
+    if (Net.token && (Net.address || S.walletAddress) && !Net.provider) setTimeout(() => { if (!Net.provider) restoreWalletConnect(); }, 1500);
   } catch (e) { console.warn('login', e); toast('⚠️ ' + e.message, 'err'); }
   Net.renderWalletOptions();
   Net.renderAccountBanner();

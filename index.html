@@ -456,6 +456,8 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
 .weapons-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;width:100%;max-width:800px;margin-bottom:14px;}
 
 /* ===== GAME UPGRADES IN SHOP ===== */
+.shop-fair{width:100%;max-width:900px;margin:6px 0 4px;padding:10px 12px;border-radius:12px;border:1px solid rgba(46,242,255,.35);background:rgba(46,242,255,.06);font-size:.8rem;line-height:1.5;color:var(--text2);text-align:left;}
+.shop-fair b{color:var(--cyan);}
 .shop-section-title{font-family:var(--font-head);font-size:.72rem;color:var(--gold);letter-spacing:2px;margin:16px 0 8px;width:100%;text-align:left;padding-left:2px;border-bottom:1px solid var(--gold-border);padding-bottom:6px;}
 .shop-grid-wide{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;width:100%;max-width:900px;}
 
@@ -1174,6 +1176,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
       </div>
       <div class="game-body" style="overflow-y:auto;padding-top:8px;width:100%;align-items:flex-start;">
 
+        <div class="shop-fair"><b>Arcade only.</b> Boosts, weapons and power-ups work in the 14 arcade games. They never affect the Arena: Arena runs are replayed by the server on its own engine, so nothing bought here changes Arena scores, attempts, league points or $FORGE prizes.</div>
         <div class="shop-section-title">⚡ BOOSTS & CONSUMABLES</div>
         <div class="shop-grid-wide">
           <div class="shop-item">
@@ -1208,7 +1211,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           </div>
           <div class="shop-item">
             <div class="si-icon">🎁</div><div class="si-name">MYSTERY BOX</div>
-            <div class="si-desc">Random prize: up to 1,500 Coins, a shield or an energy refill.</div>
+            <div class="si-desc">Random in-game prize. Odds: 4% 1,500 Coins · 10% 700 Coins · 24% 300 Coins · 27% Streak Shield · 35% Energy Refill.</div>
             <div class="si-cost">🪙 300 Coins</div><div class="si-owned">Try your luck!</div>
             <button class="action-btn purple" style="margin-top:6px;width:100%;" onclick="shopBuy('mystery')">Open</button>
           </div>
@@ -1315,7 +1318,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           </div>
           <div class="shop-item">
             <div class="si-icon">🎲</div><div class="si-name">LOADED DICE</div>
-            <div class="si-desc">Biases Dice rolls in your favour for 20 rolls.</div>
+            <div class="si-desc">Arcade Dice only: tilts your next 20 rolls. Dice pays Coins, never $FORGE.</div>
             <div class="si-cost">🪙 2,400 Coins</div><div class="si-owned" id="s-loadeddice">Uses: 0</div>
             <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('loadeddice')">Buy</button>
           </div>

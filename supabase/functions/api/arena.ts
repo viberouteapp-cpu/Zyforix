@@ -66,6 +66,80 @@ function inputsOk(inputs: unknown): boolean {
   try { return JSON.stringify(inputs).length < 200_000; } catch { return false; }
 }
 
+// ── fair-play review ────────────────────────────────────────────────
+// Replay proves the inputs produce the score; it can't prove a person found them. These checks flag runs for a
+// human to look at. A flagged run still counts on the board, but its prizes wait for review.
+// Kept deliberately conservative: real touch input is noisy (Tetris auto-repeat alternates every 2 ticks, finger
+// steering in Shooter flips direction almost every tick), so only discrete moves a person makes are rate-checked.
+const MAX_MOVES_PER_SEC: Record<string, number> = { snake: 6, tetris: 8 };
+export function anomalies(game: string, score: number, ticks: number, inputs: unknown): string[] {
+  const g = GAMES[game], flags: string[] = [];
+  const rle = Array.isArray(inputs) ? inputs as [number, number][] : [];
+  const secs = (ticks * g.tick_ms) / 1000;
+  if (MAX_MOVES_PER_SEC[game] && secs >= 20) {
+    // Snake: every non-zero entry is one swipe/turn. Tetris: count rotate and hard-drop presses only (not held moves).
+    const moves = game === "snake" ? rle.filter((p) => p[0] !== 0).length
+                                   : rle.filter((p) => (p[0] & (Z.IN.ROTATE | Z.IN.DROP)) !== 0).length;
+    if (moves / secs > MAX_MOVES_PER_SEC[game]) flags.push("move_rate");
+  }
+  if (score >= g.par * 3) flags.push("exceptional_score");
+  return flags;
+}
+
+/** Why a prize for this player should wait for review, or null to pay now. */
+async function holdWhy(t: Tx, uid: string, amount: Decimal, runIds: string[] = []): Promise<string | null> {
+  const [u] = await t`SELECT risk_flag FROM users WHERE user_id = ${uid}`;
+  if (u?.risk_flag) return `account flagged: ${u.risk_flag}`;
+  if (runIds.length) {
+    const flagged = await t`SELECT id, flags FROM runs WHERE id = ANY(${runIds}) AND review = 'pending'`;
+    if (flagged.length) return `run under review (${flagged.flatMap((r: any) => r.flags).join(", ")})`;
+  }
+  if (amount.gte(config.PRIZE_HOLD_AT)) return `large prize (≥ ${config.PRIZE_HOLD_AT})`;
+  return null;
+}
+async function payOrHold(t: Tx, uid: string, amount: Decimal, reason: string, runIds: string[] = []): Promise<"paid" | "held"> {
+  const why = await holdWhy(t, uid, amount, runIds);
+  if (why) {
+    await t`INSERT INTO prize_holds (user_id, run_id, amount, reason, why) VALUES (${uid}, ${runIds[0] ?? null}, ${amount.toString()}, ${reason}, ${why})
+            ON CONFLICT (reason) DO NOTHING`;
+    return "held";
+  }
+  await credit(t, uid, amount, reason);
+  await referralForgeCut(t, uid, amount);
+  return "paid";
+}
+
+export async function reviewQueue(t: Tx) {
+  const runs = await t`SELECT r.id, r.day, r.game, r.mode, r.score, r.ticks, r.flags, u.username, r.user_id::text AS user_id,
+                              (r.finished_at - r.started_at)::text AS duration
+                       FROM runs r JOIN users u USING (user_id) WHERE r.review = 'pending' ORDER BY r.finished_at DESC LIMIT 100`;
+  const holds = await t`SELECT h.id, h.user_id::text AS user_id, u.username, h.amount, h.reason, h.why, h.run_id, h.created_at
+                        FROM prize_holds h JOIN users u USING (user_id) WHERE h.status = 'held' ORDER BY h.created_at LIMIT 100`;
+  return { runs, holds: holds.map((h: any) => ({ ...h, amount: num(h.amount) })), hold_at: config.PRIZE_HOLD_AT.toNumber() };
+}
+export async function clearRun(t: Tx, runId: string) {
+  const [r] = await t`UPDATE runs SET review = 'cleared' WHERE id = ${runId} AND review = 'pending' RETURNING id`;
+  if (!r) throw new GameError("No pending review for that run", 404);
+  return { ok: true, run: runId };
+}
+export async function decideHold(t: Tx, id: number, action: string, actor: string) {
+  if (action !== "pay" && action !== "forfeit") throw new GameError("action must be pay or forfeit");
+  const [h] = await t`SELECT * FROM prize_holds WHERE id = ${id} FOR UPDATE`;
+  if (!h || h.status !== "held") throw new GameError("Hold not found or already decided", 404);
+  if (action === "pay") {
+    if (h.run_id) {
+      const [r] = await t`SELECT review FROM runs WHERE id = ${h.run_id}`;
+      if (r?.review === "pending") throw new GameError("Clear or reject the run first");
+      if (r?.review === "rejected") throw new GameError("The run was rejected; forfeit this prize");
+    }
+    const uid = String(h.user_id), amount = D(h.amount);
+    await credit(t, uid, amount, h.reason);
+    await referralForgeCut(t, uid, amount);
+  }
+  await t`UPDATE prize_holds SET status = ${action === "pay" ? "paid" : "forfeited"}, decided_by = ${actor}, decided_at = NOW() WHERE id = ${id}`;
+  return { ok: true, id, status: action === "pay" ? "paid" : "forfeited" };
+}
+
 export async function finishRun(txf: <T>(fn: (t: Tx) => Promise<T>) => Promise<T>, uid: string, runId: string, inputs: unknown, claimed: number) {
   const run = await txf(async (t) => (await t`SELECT *, EXTRACT(EPOCH FROM (NOW() - started_at)) * 1000 AS elapsed_ms FROM runs
                                               WHERE id = ${runId} AND user_id = ${uid}`)[0]);
@@ -91,13 +165,21 @@ export async function finishRun(txf: <T>(fn: (t: Tx) => Promise<T>) => Promise<T
     }
     const { score, ticks } = result!;
     const out: any = { status: "verified", score, game: run.game, mode: run.mode };
+    const flags = run.mode === "practice" ? [] : anomalies(run.game, score, ticks, inputs);
+    if (run.mode !== "practice" && score > 0) {
+      // The same input sequence from another player on the same seed means a shared, pre-planned solution.
+      const dup = await t`SELECT 1 FROM runs WHERE day = ${run.day} AND game = ${run.game} AND user_id <> ${uid} AND status = 'verified'
+                          AND md5(inputs::text) = md5(${t.json(inputs as any)}::jsonb::text) LIMIT 1`;
+      if (dup.length) flags.push("duplicate_inputs");
+    }
     let coins = Decimal.min(g.coin_cap, D(score).mul(g.coin_rate).toDecimalPlaces(0));
     if (run.mode === "practice") [coins] = await grantCappedCoins(t, uid, coins, `arena_practice:${run.game}`);
     else if (run.mode === "daily") await creditCoins(t, uid, coins, `arena_daily:${run.game}`);
     else coins = D(0);
     const [level, xp] = await addXp(t, uid, 10 + Math.min(90, Math.floor(score * 100 / g.par)));
     await t`UPDATE runs SET status = 'verified', score = ${score}, ticks = ${ticks}, inputs = ${t.json(inputs as any)},
-            coins = ${coins.toString()}, finished_at = NOW() WHERE id = ${runId}`;
+            coins = ${coins.toString()}, finished_at = NOW(), flags = ${flags}, review = ${flags.length ? "pending" : null} WHERE id = ${runId}`;
+    if (flags.length) console.warn(`run ${runId} flagged for review: ${flags.join(", ")}`);
     Object.assign(out, { coins: num(coins), level, xp });
     if (run.mode === "daily") {
       out.daily = await recordDaily(t, uid, run, score);
@@ -162,13 +244,12 @@ export async function payDailyPrizes(t: Tx): Promise<number> {
     if (!ins.length) continue;
     const [p] = await t`SELECT COUNT(*)::int AS n FROM daily_best WHERE day = ${dg.day} AND game = ${dg.game}`;
     if (p.n < config.MIN_DAILY_PLAYERS) continue;
-    const winners = await t`SELECT user_id FROM daily_best WHERE day = ${dg.day} AND game = ${dg.game} AND score > 0
+    const winners = await t`SELECT user_id, run_id FROM daily_best WHERE day = ${dg.day} AND game = ${dg.game} AND score > 0
                             ORDER BY score DESC, at LIMIT 10`;
     for (let i = 0; i < winners.length; i++) {
       const amount = config.DAILY_PRIZE_SCALE.mul(DAILY_PRIZES[i]);
       const w = String(winners[i].user_id);
-      await credit(t, w, amount, `daily_prize:${dg.day}:${dg.game}:${i + 1}`);
-      await referralForgeCut(t, w, amount);
+      await payOrHold(t, w, amount, `daily_prize:${dg.day}:${dg.game}:${i + 1}`, winners[i].run_id ? [String(winners[i].run_id)] : []);
       paid++;
     }
   }
@@ -259,8 +340,8 @@ export async function closeLeagueWeeks(t: Tx) {
     for (const [uid, prize, move, tier, rank] of plan) {
       if (prize.gt(0)) {
         const amount = prize.mul(scale).toDecimalPlaces(6, Decimal.ROUND_HALF_EVEN);
-        await credit(t, uid, amount, `league_prize:${wk}:${TIER_NAMES[tier]}:${rank}`);
-        await referralForgeCut(t, uid, amount);
+        const pending = await t`SELECT id FROM runs WHERE user_id = ${uid} AND review = 'pending' AND day >= ${wk} AND day < ${addDays(wk, 7)}`;
+        await payOrHold(t, uid, amount, `league_prize:${wk}:${TIER_NAMES[tier]}:${rank}`, pending.map((r: any) => String(r.id)));
       }
       if (move) await t`UPDATE users SET league_tier = GREATEST(0, LEAST(4, league_tier + ${move})) WHERE user_id = ${uid}`;
     }
@@ -349,9 +430,10 @@ export async function getReplay(t: Tx, runId: string) {
 }
 
 export async function rejectRun(t: Tx, runId: string, why: string) {
-  const [run] = await t`UPDATE runs SET status = 'rejected', reason = ${("admin:" + why).slice(0, 200)}
+  const [run] = await t`UPDATE runs SET status = 'rejected', reason = ${("admin:" + why).slice(0, 200)}, review = 'rejected'
                         WHERE id = ${runId} AND status = 'verified' RETURNING *`;
   if (!run) throw new GameError("Verified run not found", 404);
+  await t`UPDATE prize_holds SET status = 'forfeited', decided_by = 'run rejected', decided_at = NOW() WHERE run_id = ${runId} AND status = 'held'`;
   if (run.mode === "daily") {
     const uid = String(run.user_id);
     await t`DELETE FROM daily_best WHERE day = ${run.day} AND game = ${run.game} AND user_id = ${uid}`;

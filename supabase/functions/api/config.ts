@@ -34,6 +34,8 @@ export const config = {
   DAILY_SECRET: env("DAILY_SECRET") || env("SESSION_SECRET"),
   DAILY_ATTEMPTS: Number(env("DAILY_ATTEMPTS", "3")),
   DAILY_PRIZE_SCALE: dec("DAILY_PRIZE_SCALE", "1"),
+  // A single prize of this size or more (test $FORGE) waits for an admin before it is paid.
+  PRIZE_HOLD_AT: dec("PRIZE_HOLD_AT", "25"),
   MIN_DAILY_PLAYERS: Number(env("MIN_DAILY_PLAYERS", "3")),
   WEEKLY_FORGE_POOL: dec("WEEKLY_FORGE_POOL", "2000"),
   ADMIN_TOKEN: env("ADMIN_TOKEN"),

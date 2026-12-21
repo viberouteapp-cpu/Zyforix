@@ -292,21 +292,27 @@ export async function buyItem(t: Tx, uid: string, item: string) {
   return out;
 }
 
+/** Mystery Box contents and odds. Published in the shop; tools/../test_integrity checks the page matches this table. */
+export const MYSTERY_ODDS: { p: number; prize: "coins" | "shield" | "energy"; coins?: number; message: string }[] = [
+  { p: 0.04, prize: "coins", coins: 1500, message: "🎰 JACKPOT!" },
+  { p: 0.10, prize: "coins", coins: 700, message: "💰 Big Win!" },
+  { p: 0.24, prize: "coins", coins: 300, message: "✨ Nice Roll!" },
+  { p: 0.27, prize: "shield", message: "🛡️ Free Shield!" },
+  { p: 0.35, prize: "energy", message: "⚡ Energy Refill!" },
+];
 async function mystery(t: Tx, uid: string) {
-  const roll = Math.random();
-  let reward = 0, msg = "";
-  if (roll < 0.04) { reward = 1500; msg = "🎰 JACKPOT!"; }
-  else if (roll < 0.14) { reward = 700; msg = "💰 Big Win!"; }
-  else if (roll < 0.38) { reward = 300; msg = "✨ Nice Roll!"; }
-  else if (roll < 0.65) {
+  let roll = Math.random(), pick = MYSTERY_ODDS[MYSTERY_ODDS.length - 1];
+  for (const o of MYSTERY_ODDS) { if (roll < o.p) { pick = o; break; } roll -= o.p; }
+  if (pick.prize === "shield") {
     await t`UPDATE user_shop SET shield = shield + 1 WHERE user_id = ${uid}`;
-    return { prize: "shield", message: "🛡️ Free Shield!", reward: 0 };
-  } else {
-    await t`UPDATE users SET energy = 100 WHERE user_id = ${uid}`;
-    return { prize: "energy", message: "⚡ Energy Refill!", reward: 0 };
+    return { prize: "shield", message: pick.message, reward: 0 };
   }
-  await creditCoins(t, uid, reward, "mystery", false);
-  return { prize: "coins", message: msg, reward };
+  if (pick.prize === "energy") {
+    await t`UPDATE users SET energy = 100 WHERE user_id = ${uid}`;
+    return { prize: "energy", message: pick.message, reward: 0 };
+  }
+  await creditCoins(t, uid, pick.coins!, "mystery", false);
+  return { prize: "coins", message: pick.message, reward: pick.coins };
 }
 
 export async function useItem(t: Tx, uid: string, item: string): Promise<number> {

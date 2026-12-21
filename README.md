@@ -1,199 +1,146 @@
-# Zyforix — Mine. Play Retro Games. Earn.
+# Zyforix
 
-> Skill-based Play-to-Earn gaming on Polygon Amoy Testnet  
+> A free retro arcade with skill-based competitions, on the Polygon Amoy **testnet**.
 > Built by **Swapplee Technologies Ltd.**
 
-🌐 **Live Site:** [www.zyforix.com](https://www.zyforix.com)  
-✈️ **Telegram Bot:** [@ZyforixGameBot](https://t.me/ZyforixGameBot)  
-📢 **Channel:** [@Zyforixgame](https://t.me/Zyforixgame)
+🌐 [zyforix.com](https://zyforix.com) · ✈️ [@ZyforixGameBot](https://t.me/ZyforixGameBot) · 📢 [@Zyforixgame](https://t.me/Zyforixgame)
+
+> **Testnet only.** Test $FORGE has no monetary value, isn't sold and isn't listed anywhere. A future conversion for
+> early players is a [proposal](https://zyforix.com/early-players), not a promise. Nothing here is financial advice.
 
 ---
 
-## What is Zyforix?
+## What it is
 
-Zyforix is a Web3 gaming platform where players earn real **$FORGE tokens** 
-by playing 14 skill-based retro and brain games. Every reward is verifiable 
-on-chain — no fake balances, no rugs.
+Fourteen browser games, also playable as a Telegram Mini App. Everyday play earns **Coins** (an in-game currency
+with no cash value). Placing in skill competitions wins a small, budgeted amount of **test $FORGE**, which players
+can withdraw to their own wallet on Polygon Amoy.
 
----
+- 🕹️ **Arcade** — Mining, Shooter, Snake, Tetris, Pong, Breakout, Minesweeper, Memory, Reaction, Word Scramble,
+  Dice, Number Guess, Simon, Math Blitz. Pays Coins and XP (up to 20,000 Coins a day).
+- 🏆 **Arena** — a daily challenge in Snake, Tetris and Shooter: same level for everyone, three attempts,
+  server-verified scores, top 10 win test $FORGE. Weekly leagues (Bronze → Diamond) and friend duels.
+- 🧠 **Daily Arcade** — five trivia questions a day, daily and weekly quests, personal goals, community goals.
+- 📈 **Progress** — levels, streaks, achievements, titles, avatars, share cards, Referrals 2.0.
+- ⭐ **Premium (optional)** — Arcade Plus and VIP memberships, Coin packs and skins. Cosmetic or convenience only.
 
-## Features
+## The economy in one table
 
-- 🏆 **Arena** — daily same-level challenge, weekly leagues, 1v1 duels, server-verified scores and replays
-- ⛏️ **Mining Simulator** — tap to mine Coins with upgradeable tools
-- 🎮 **14 Game Modes** — Shooter, Snake, Tetris, Pong, Breakout, 
-  Minesweeper, Memory, Reaction, Scramble, Dice, Guess, Simon Says, 
-  Math Blitz, Number Guess
-- 💸 **On-Chain Withdrawals** — EIP-712 vouchers claimed from the 
-  ForgeRewards v2 smart contract
-- 🛒 **In-Game Shop** — weapons, boosts, auto-miner, multipliers
-- 🪂 **Airdrops** — Lucky Spin, Daily Wave, Champion Drop, Referrals
-- ✈️ **Telegram Bot** — full game access inside Telegram
-- 🔗 **WalletConnect + MetaMask** — connect any Web3 wallet
+| | Coins | Test $FORGE |
+|---|---|---|
+| Earned from | Play, quests, goals, trivia, achievements, referrals, Coin packs | Competition placings and capped reward pools only |
+| Spent on | Shop items, boosts, weapons, skins (arcade games only) | Withdrawal to a wallet on Amoy |
+| Withdrawable | No | Yes (min 0.01, max 100/day, 30-minute vouchers) |
+| Can be bought | Yes (Coin packs) | **No.** No purchase includes $FORGE |
 
----
+**Where test $FORGE comes from** (defaults; all configurable):
+- Daily Arena: top 10 per game, `10,6,4,3,2,1,1,1,1,1 × DAILY_PRIZE_SCALE`, once `MIN_DAILY_PLAYERS` have played.
+- Weekly leagues: top 3 per group, scaled so a week never exceeds `WEEKLY_FORGE_POOL`.
+- Weekly trivia championship: 5 / 3 / 2 (min 5 players), from the trivia pool.
+- Community goals, quests and referral milestones: only from pools with a fixed budget and per-player cap.
+- A referral cut of prizes, only for **qualified** referrals and capped per referred player.
 
-## Tech Stack
+Flagged accounts get no pooled prizes. Prizes for flagged runs or accounts, and any single prize of `PRIZE_HOLD_AT`
+or more, wait in the admin review queue. Nothing in the shop affects the Arena: Arena runs are replayed by the server
+on its own engine. Mystery Box odds are published in the shop.
+
+## How it works
 
 | Layer | Technology |
-|-------|-----------|
-| Frontend | Static HTML/CSS/JS on Vercel (`index.html`, `js/net.js`, `js/game.js`) |
-| Wallets | EIP-6963 wallet discovery + WalletConnect v2 (`js/vendor/walletconnect.js`), ethers v5 |
-| Backend | Supabase Edge Function (TypeScript/Deno, `supabase/functions/api`) + Supabase Postgres |
-| Bot | Telegram webhook handled by the same Edge Function |
-| Contracts | Solidity 0.8.24 + OpenZeppelin 5 (`contracts/`) |
-| Chain | Polygon Amoy testnet (chain ID 80002) |
-| Hosting | Vercel (site), Supabase (API, bot, database, scheduled jobs) |
+|---|---|
+| Website | Static HTML/CSS/JS on Vercel, installable PWA. Supporting pages built from `tools/pages/` |
+| Telegram | @ZyforixGameBot webhook + Mini App, Telegram Stars payments |
+| API | One Supabase Edge Function (Deno/TypeScript, Hono) in `supabase/functions/api`, split into ~20 modules |
+| Database | Supabase Postgres, row-level security on every table, append-only ledger and audit log |
+| Jobs | pg_cron every 2 minutes: claim reconciliation, daily prizes, leagues, trivia, community goals, referrals |
+| Wallets | EIP-6963 discovery, WalletConnect v2 (incl. Telegram), deep links into MetaMask / Trust / Coinbase on phones |
+| Contracts | Solidity 0.8.24 + OpenZeppelin 5: `ForgeToken`, `ForgeRewards` v2, `ForgeMigrationClaim` |
+| Payments | Stripe (cards, subscriptions, webhooks) and Telegram Stars |
 
----
+**Verified Arena.** Snake, Tetris and Shooter run on deterministic, integer-only, tick-based engines
+(`js/engines/zy-engines.js`, the same file on the server). The browser sends inputs, not a score; the server replays
+them with the day's secret seed and records the score it gets. Runs faster than real time are rejected.
+Because everyone gets the same daily level, a bot could plan a run offline, so the server also flags runs for review:
+identical inputs to another player's run, more turns or rotations per second than a person sustains, and scores far
+above normal. Flagged runs still show on the board; their prizes wait for an admin.
 
-## How the game works (Arena update)
+**Claims.** A withdrawal debits the ledger and returns an EIP-712 voucher bound to the wallet, amount, a one-time
+claim ID, a 30-minute deadline, the chain and the contract. `ForgeRewards` checks it, enforces a per-claim maximum and
+a global daily cap, and can be paused. Expired vouchers are refunded automatically by the reconcile job.
 
-**Arena (competitive, verified).** Snake, Tetris and Shooter run on deterministic engines
-(`js/engines/zy-engines.js`, copied to `supabase/functions/api/`): integer-only, seeded, tick-based. The browser records one input per tick.
-The server replays the inputs with the *same file* (Deno is V8) and keeps only the score the replay produces.
-It also rejects runs submitted faster than real time.
-- **Daily challenge.** One secret-seeded level per game per day, the same for everyone. 3 attempts.
-  The top 10 per game win $FORGE (`10,6,4,3,2,1,1,1,1,1 × DAILY_PRIZE_SCALE`) once at least `MIN_DAILY_PLAYERS` played.
-- **Weekly leagues.** Bronze → Silver → Gold → Platinum → Diamond, in groups of 30.
-  Points are your best daily score per game per day (up to 1,000 each). The top 5 move up and the bottom 5 move down.
-  The top 3 of each group win $FORGE from a fixed table, scaled so a week never exceeds `WEEKLY_FORGE_POOL`.
-- **Duels.** Share a link (`t.me/ZyforixGameBot?start=duel_…`). Same level, one attempt each. The winner gets Coins.
-- **Replays.** Every daily and duel run can be watched (`▶ watch`). Admins can disqualify tool-assisted runs.
+**Admin console** (`/admin.html`). Admins sign in with a wallet signature and act within a role
+(owner, admin, moderator, finance). Every write is in the audit log. Treasury entries of $1,000 or more and any
+on-chain move need two approvers. `ADMIN_TOKEN` is a break-glass owner credential (header `X-Admin-Token`).
 
-**Arcade (casual).** The 14 original games, mining, shop, weapons and airdrops now pay and cost **Coins**.
-Coins can't be withdrawn. Arcade earnings are capped at 20,000 Coins a day.
+## Season history
 
-**Money in:** Telegram Stars (Coin packs, Forge Pass, skins), as Telegram requires inside Mini Apps, plus Stripe bundles on the web.
-Cosmetics never change gameplay.
-**$FORGE out:** only the Arena prize pools, Stripe bundles, and a 5% referral cut of prizes. With default settings
-the maximum is about 90 $FORGE a day from daily challenges, plus at most 2,000 a week from leagues, however many players join.
+**Season 1** had critical security holes: the API trusted whatever `user_id` it was sent, `/api/sign-claim` would sign
+any amount and the client could send its own balance. Someone used this to mint about 10⁴⁰ $FORGE.
+**Season 2** (December 2026) rebuilt the money path on a fresh database: verified Telegram and wallet logins,
+server-owned balances, a new rewards contract and a new signing key. Season 1 data is kept in `season1_snapshot`.
+Release notes: [`docs/SEASON2_PLUS.md`](docs/SEASON2_PLUS.md), [`docs/ARCADE_UPGRADE.md`](docs/ARCADE_UPGRADE.md).
 
-**Admin.** Set `ADMIN_TOKEN`, then call:
-- `GET /api/admin/metrics` for DAU, D1/D7/D30 retention cohorts, runs, rejections, Stars revenue and $FORGE issued
-- `GET /api/admin/top-runs` to list top runs for review
-- `POST /api/admin/runs/<id>/reject` to disqualify a run.
+## Contracts (Polygon Amoy, chain 80002)
 
-Send the header `X-Admin-Token` with each call.
+| Contract | Address |
+|---|---|
+| $FORGE token (fixed 100M supply, no mint function) | `0x7D6dFe3C74279dc204051c0DE569581ff38471CD` |
+| ForgeRewards v2 (prize vault and claims) | `0x6c2a3239e60cDdcBe58a8e0cE96757F4666D8D11` |
 
-**Known limit.** Because the daily level is the same for everyone, a determined cheater could plan moves
-offline with a bot and then play them in real time. Replays, the admin reject tool and small prizes are the defence. Watch the top runs.
+The 50 / 25 / 15 / 10 split (player rewards / liquidity / development / team) is a **planning proposal** for a future
+mainnet token. No mainnet token, vesting contract or liquidity pool exists. None will be created before an independent
+audit, multisig control and legal review. See the [roadmap](https://zyforix.com/roadmap).
 
----
+## Tests
 
-## Season 2 overhaul (December 2026)
+All of these run on every push and pull request (`.github/workflows/ci.yml`).
 
-Season 1 had critical security holes: the API trusted whatever `user_id` it was sent, `/api/sign-claim`
-would sign any amount, and the client could send its own balance. Someone used this to "earn"
-about 10⁴⁰ $FORGE. Season 2 rebuilds the money path:
-
-- **Real logins.** Telegram players are verified from the Mini App's signed `initData`. Web players
-  sign a free message with their wallet. Every action needs a session token.
-- **The server owns balances.** Prices, rewards, airdrops and mystery boxes are decided server-side.
-  Game earnings are batched, capped per event, per minute and per day (`DAILY_EARN_CAP`), and logged in `ledger`.
-- **ForgeRewards v2.** EIP-712 vouchers bind wallet, amount, a one-time claim ID, an expiry, the chain ID
-  and the contract. Unused vouchers are refunded automatically. The contract also has a per-claim cap,
-  a daily payout cap, pause, and signer rotation.
-- **Wallets that work.** Browser wallets are found through EIP-6963, so MetaMask, Coinbase and Rabby can be
-  installed together without conflicts. WalletConnect v2 is fixed and also works inside Telegram.
-  Polygon's 25 gwei minimum tip is respected.
-- **Reset.** Season 2 starts on a fresh Supabase database. Accounts, XP, levels and referrals
-  were kept, and $FORGE bought through Stripe in Season 1 was given back. A full copy of Season 1 is in
-  the `season1_snapshot` table.
-
----
+```bash
+cd contracts && npx hardhat test                 # contract tests
+pytest supabase/tests                            # API tests against a live local Edge Function
+                                                 # (Deno + Postgres on 127.0.0.1:5433)
+python3 tools/build_pages.py --check             # supporting pages are up to date
+# Browser checks (need the site on :8080 and the API on :8000):
+python3 tools/visual_check.py; python3 tools/pages_check.py; python3 tools/wallet_check.py; python3 tools/admin_check.py
+```
 
 ## Deploying
 
-### 1. Contract (once)
+### Contracts
 ```bash
 cd contracts && npm install
-cp .env.example .env    # DEPLOYER_PRIVATE_KEY, and SIGNER_ADDRESS = address of a NEW backend key
-npx hardhat test
-npx hardhat run scripts/deploy.js --network amoy
-bash ../tools/set-contract-address.sh 0xNEW_FORGEREWARDS_ADDRESS   # updates every page
+cp .env.example .env    # DEPLOYER_PRIVATE_KEY, SIGNER_ADDRESS (a fresh backend key, never Season 1's)
+npx hardhat test && npx hardhat run scripts/deploy.js --network amoy
+bash ../tools/set-contract-address.sh 0xNEW_FORGEREWARDS_ADDRESS
 ```
-Generate the backend signing key fresh, never reuse the Season 1 key, and keep the deployer (owner) key separate.
+Keep the deployer (owner) key separate from the signer key, and move ownership to a multisig before any mainnet use.
 
-### 2. Backend (Supabase)
-The whole backend is one Edge Function, `supabase/functions/api`, plus Postgres.
-1. Create a Supabase project, then apply `supabase/migrations/*.sql` in order.
-2. Deploy the `api` function with JWT verification **off** (it does its own auth, see `supabase/config.toml`).
-3. Under **Edge Functions → Secrets**, set:
+### API (Supabase)
+1. Apply `supabase/migrations/*.sql` in order.
+2. Deploy the `api` function with JWT verification **off** (it does its own auth). The deployed entrypoint is a
+   one-line stub that imports `supabase/functions/api/index.ts` from this repo at a pinned commit.
+3. Edge Function secrets:
 
    | Secret | Notes |
    |---|---|
    | `SESSION_SECRET`, `DAILY_SECRET`, `ADMIN_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` | long random strings |
-   | `BOT_TOKEN` | the Telegram bot token |
-   | `SIGNING_PRIVATE_KEY` | the NEW backend signer key |
-   | `REWARDS_CONTRACT_ADDRESS` | from step 1 |
-   | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | optional |
-   | `WEEKLY_FORGE_POOL`, `DAILY_PRIZE_SCALE`, `MIN_DAILY_PLAYERS` | optional tuning |
+   | `BOT_TOKEN` | Telegram bot token |
+   | `SIGNING_PRIVATE_KEY`, `REWARDS_CONTRACT_ADDRESS`, `RPC_URL` | claims |
+   | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | card payments (optional) |
+   | `WEEKLY_FORGE_POOL`, `DAILY_PRIZE_SCALE`, `MIN_DAILY_PLAYERS`, `PRIZE_HOLD_AT` | prize tuning (optional) |
 
-   `SUPABASE_DB_URL` and `SUPABASE_URL` are provided automatically.
-4. Turn on the 2-minute job schedule by storing two Vault secrets (SQL editor):
-   ```sql
-   select vault.create_secret('https://<ref>.supabase.co/functions/v1', 'zyforix_api_url');
-   select vault.create_secret('<your ADMIN_TOKEN>', 'zyforix_jobs_token');
-   ```
-5. Connect Telegram, which sets the webhook and registers the bot's command menu:
-   `curl -X POST https://<ref>.supabase.co/functions/v1/api/admin/telegram/setup -H "X-Admin-Token: <ADMIN_TOKEN>"`
-6. Stripe webhook URL (if used): `https://<ref>.supabase.co/functions/v1/api/stripe-webhook`.
+4. Job schedule: store `zyforix_api_url` and `zyforix_jobs_token` in Vault (see the migrations).
+5. Telegram: `POST /api/admin/telegram/setup` with `X-Admin-Token`.
+6. Stripe webhook: `https://<ref>.supabase.co/functions/v1/api/stripe-webhook` with `checkout.session.completed`,
+   `customer.subscription.created|updated|deleted`, `invoice.paid`, `charge.refunded`.
 
-### 3. Frontend (Vercel)
-- Set the API address in `js/config.js` to `https://<ref>.supabase.co/functions/v1`.
-- In **Reown Cloud** (cloud.reown.com), open project `48cab64c…` → *Allowed domains* and add
-  `zyforix.com`, `www.zyforix.com` and `zyforix.vercel.app`.
-- In **@BotFather**, set the Mini App / menu button URL to `https://zyforix.com`. Telegram Stars needs no payment provider.
-
-### Tests
-```bash
-cd contracts && npx hardhat test          # 11 contract tests
-pytest supabase/tests                     # 35 API tests against a live local Edge Function
-                                          # (needs Deno + Postgres on 127.0.0.1:5433)
-# Full stack (local chain + API + site in Chrome): tools/e2e_browser.py
-```
-To rebuild the WalletConnect bundle: `cd tools/wallet-vendor && npm i && npm run build`.
-
----
-
-## Token — $FORGE
-
-| Allocation | % |
-|-----------|---|
-| Play-to-Earn Rewards | 50% |
-| Liquidity Pool | 25% |
-| Development Fund | 15% |
-| Team (2yr Vesting) | 10% |
-
-**Total Supply:** 100,000,000 $FORGE  
-**Network:** Polygon Amoy testnet. Test $FORGE has no monetary value; there is no confirmed mainnet date.
-
-| Contract (Amoy) | Address |
-|---|---|
-| ForgeToken | `0x7D6dFe3C74279dc204051c0DE569581ff38471CD` |
-| ForgeRewards v2 (50M FORGE pool) | `0x6c2a3239e60cDdcBe58a8e0cE96757F4666D8D11` |
-
----
-
-## Roadmap
-
-- ✅ **2026, Season 1** — 14 games, $FORGE token and rewards vault on Amoy, wallet sign-in, Telegram bot
-- ✅ **Dec 2026, Season 2** — verified Arena, leagues, duels, Daily Arcade, community goals, Referrals 2.0, memberships
-- 🔄 **Target Q1 2027** — more verified games, sponsored tournaments, guilds
-- 📅 **Before any mainnet (no date)** — independent audit, multisig, legal review, final Early Player Programme terms
-
-See [roadmap](https://zyforix.com/roadmap).
-
-## Supporting pages
-
-The leaderboard, how-it-works, $FORGE, roadmap, whitepaper, terms, studio and Early Player Programme pages are built from
-`tools/pages/*.html` with one shared nav and footer. Edit the source there, then run `python3 tools/build_pages.py`
-(`--check` fails if a built page is out of date).
-
----
+### Website (Vercel)
+- API address: `js/config.js`.
+- Reown Cloud (WalletConnect) → *Allowed domains*: `zyforix.com`, `www.zyforix.com`.
+- @BotFather → Mini App / menu button URL: `https://zyforix.com`.
+- Supporting pages: edit `tools/pages/*.html`, then `python3 tools/build_pages.py`.
+- WalletConnect bundle: `cd tools/wallet-vendor && npm i && npm run build`.
 
 ## Contact
 
-📧 [zyforix@gmail.com](mailto:zyforix@gmail.com)  
-🏢 Swapplee Technologies Ltd.
+📧 [zyforix@gmail.com](mailto:zyforix@gmail.com) · 🏢 Swapplee Technologies Ltd.

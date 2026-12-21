@@ -104,6 +104,7 @@ def test_daily_prizes_paid_once_with_referral_cut(client, players):
     sql("INSERT INTO referrals (referrer_id, referred_id, status) VALUES (101, 103, 'qualified')")
     for name in ["ana", "ben", "cy"]:
         full_run(client, players[name])
+    sql("UPDATE runs SET review = NULL, flags = '{}'")   # the test bot plays identically; that's not under test here
     sql("UPDATE daily_best SET day = CURRENT_DATE - 1")
     assert jobs(client, "daily")["daily"] == 3
     assert jobs(client, "daily")["daily"] == 0
@@ -121,6 +122,7 @@ def test_league_week_closes_with_prizes_promotion_and_pool_cap(client, players):
     for i, n in enumerate(["ana", "ben", "cy", "dee"]):
         full_run(client, players[n], style=i)
         full_run(client, players[n], game="shooter")
+    sql("UPDATE runs SET review = NULL, flags = '{}'")
     lg = client.get("/api/league", headers=H(players["ana"])).json()
     assert lg["joined"] and lg["group_size"] == 4 and lg["tier_name"] == "Bronze"
     order = [r["username"] for r in lg["standings"]]

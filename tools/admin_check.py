@@ -31,7 +31,7 @@ with sync_playwright() as p:
         page.click("#wallet-login"); page.wait_for_timeout(1500)
         check(f"{w} signed in as owner", "owner" in page.inner_text("#who"))
         tabs = page.eval_on_selector_all("#tabs button", "bs => bs.map(b => b.dataset.t)")
-        check(f"{w} all tabs visible to owner", len(tabs) == 11, tabs)
+        check(f"{w} all tabs visible to owner", len(tabs) == 12 and "review" in tabs, tabs)
         for t in tabs:
             page.click(f"#tabs button[data-t={t}]"); page.wait_for_timeout(900)
             txt = page.inner_text("#main")
@@ -46,6 +46,20 @@ with sync_playwright() as p:
         check(f"{w} pool saved", "test-pool" in page.inner_text("#main"))
         page.click("#tabs button[data-t=audit]"); page.wait_for_timeout(800)
         check(f"{w} write is in the audit log", acct.address.lower() in page.inner_text("#main"))
+        # a held prize can be paid from the Arena review tab
+        import psycopg, time
+        tag = f"check:{w}:{time.time():.0f}"
+        with psycopg.connect("postgresql://postgres@127.0.0.1:5433/zyforix_e2e", autocommit=True) as db:
+            uid = db.execute("SELECT user_id FROM users ORDER BY user_id LIMIT 1").fetchone()[0]
+            db.execute("INSERT INTO prize_holds (user_id, amount, reason, why) VALUES (%s, 1, %s, 'large prize (check)')", (uid, tag))
+        page.click("#tabs button[data-t=review]"); page.wait_for_timeout(900)
+        row = page.locator("tr", has_text=tag)
+        check(f"{w} held prize listed", row.count() == 1)
+        row.locator("button[data-act=pay]").click()
+        page.wait_for_function(f"!document.querySelector('#main').innerText.includes('{tag}')", timeout=8000)
+        with psycopg.connect("postgresql://postgres@127.0.0.1:5433/zyforix_e2e", autocommit=True) as db:
+            st = db.execute("SELECT status, decided_by FROM prize_holds WHERE reason = %s", (tag,)).fetchone()
+        check(f"{w} held prize paid and attributed", st[0] == "paid" and st[1] == acct.address.lower(), st)
         check(f"{w} no page errors", not errs, errs[:3])
         ctx.close()
     b.close()
