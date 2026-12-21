@@ -15,5 +15,11 @@
     "dotenv": "^18.0.10",
     "hardhat": "^2.30.0",
     "solc": "^0.8.24"
+  },
+  "overrides": {
+    "lodash": "^4.18.1",
+    "tmp": "^0.2.7",
+    "cookie": "^0.7.2",
+    "serialize-javascript": "^7.1.5"
   }
 }
