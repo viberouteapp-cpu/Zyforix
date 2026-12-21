@@ -20,13 +20,15 @@ jobs:
       run:
         working-directory: contracts
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: contracts/package-lock.json
-      - run: npm ci
+      # npm install (not ci): the lockfile was made on another platform and lacks Hardhat's native
+      # @nomicfoundation/edr-linux-x64-gnu optional package; install resolves it.
+      - run: npm install --no-audit --no-fund
       - run: npx hardhat test
 
   api:
@@ -41,7 +43,7 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
@@ -63,7 +65,7 @@ jobs:
     name: Site checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
