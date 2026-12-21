@@ -1,0 +1,259 @@
+// Zyforix API — one Supabase Edge Function.
+//   https://<project>.supabase.co/functions/v1/api/...   (the site sets API_URL to …/functions/v1)
+import { Hono } from "npm:hono@4";
+import { cors } from "npm:hono@4/cors";
+import { claimsEnabled, config } from "./config.ts";
+import { GameError, num, tx } from "./db.ts";
+import * as auth from "./auth.ts";
+import * as eco from "./economy.ts";
+import * as arena from "./arena.ts";
+import * as claims from "./claims.ts";
+import * as pay from "./payments.ts";
+import * as admin from "./admin.ts";
+import { handleUpdate, setupWebhook } from "./bot.ts";
+
+const app = new Hono();
+
+app.use("*", cors({
+  origin: (o) => (config.ALLOWED_ORIGINS.includes(o) || (config.ENV === "development" && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o)) ? o : null),
+  allowMethods: ["GET", "POST", "OPTIONS"],
+  allowHeaders: ["Authorization", "Content-Type"],
+}));
+
+app.onError((e, c) => {
+  if (e instanceof GameError) return c.json({ error: e.message }, e.status as any);
+  if (e instanceof SyntaxError) return c.json({ error: "Invalid JSON" }, 400);
+  console.error("unhandled", e);
+  return c.json({ error: "Server error" }, 500);
+});
+
+const body = async (c: any) => { try { return await c.req.json(); } catch { throw new GameError("Invalid JSON", 400); } };
+const user = (c: any) => auth.currentUser(c.req.header("authorization"));
+const str = (v: unknown, max = 200) => { if (typeof v !== "string" || v.length > max) throw new GameError("Invalid request", 422); return v; };
+
+/** Fixed-window rate limit shared across isolates. */
+async function limit(key: string, max: number, perSec = 60) {
+  const [r] = await tx((t) => t`
+    INSERT INTO rate_limits (key, window_start, hits) VALUES (${key}, NOW(), 1)
+    ON CONFLICT (key) DO UPDATE SET
+      hits = CASE WHEN rate_limits.window_start < NOW() - make_interval(secs => ${perSec}) THEN 1 ELSE rate_limits.hits + 1 END,
+      window_start = CASE WHEN rate_limits.window_start < NOW() - make_interval(secs => ${perSec}) THEN NOW() ELSE rate_limits.window_start END
+    RETURNING hits`);
+  if (r.hits > max) throw new GameError("Too many requests, slow down", 429);
+}
+const ip = (c: any) => (c.req.header("x-forwarded-for") || "").split(",")[0].trim() || "?";
+
+// ── public ───────────────────────────────────────────────────────────
+app.get("/health", (c) => c.json({ ok: true }));
+app.get("/api/health", (c) => c.json({ ok: true }));
+
+app.get("/api/config", (c) => c.json({
+  chain_id: config.CHAIN_ID, rewards_contract: config.REWARDS_CONTRACT_ADDRESS || null,
+  withdrawals_enabled: claimsEnabled(), payments_enabled: pay.paymentsEnabled(),
+  min_withdraw: config.MIN_WITHDRAW.toNumber(), max_withdraw_per_day: config.MAX_WITHDRAW_PER_DAY.toNumber(),
+  coin_cap: num(eco.DAILY_COIN_CAP), shop: eco.SHOP_ITEMS, upgrades: eco.UPGRADE_COSTS, weapons: eco.WEAPON_COSTS,
+  skins: eco.SKINS, star_products: pay.STAR_PRODUCTS,
+  arena: Object.fromEntries(Object.entries(arena.GAMES).map(([g, v]) => [g, { tick_ms: v.tick_ms, max_ticks: v.max_ticks }])),
+  daily_attempts: config.DAILY_ATTEMPTS,
+}));
+app.get("/api/stats", async (c) => c.json(await tx(eco.publicStats)));
+app.get("/api/leaderboard", async (c) => c.json(await tx(eco.leaderboard)));
+app.get("/api/game-leaderboard", async (c) => c.json(await tx((t) => eco.gameLeaderboard(t, c.req.query("game") || ""))));
+
+// ── auth ─────────────────────────────────────────────────────────────
+app.post("/api/auth/telegram", async (c) => {
+  await limit(`auth:${ip(c)}`, 30);
+  const b = await body(c);
+  const tgUser = await auth.verifyTelegramInitData(str(b.init_data, 4096));
+  const uid = String(tgUser.id);
+  const state = await tx(async (t) => { await eco.ensureUser(t, uid, tgUser.username || tgUser.first_name); await eco.markActive(t, uid); return eco.fullState(t, uid); });
+  return c.json({ token: await auth.makeToken(uid, "telegram"), state });
+});
+
+app.get("/api/auth/nonce", async (c) => {
+  await limit(`nonce:${ip(c)}`, 30);
+  return c.json({ message: await auth.issueNonce(c.req.query("address") || "", c.req.query("purpose") === "link" ? "link" : "login") });
+});
+
+app.post("/api/auth/wallet", async (c) => {
+  await limit(`auth:${ip(c)}`, 30);
+  const b = await body(c);
+  const address = await auth.verifyWalletSignature(str(b.address, 64), str(b.signature, 200));
+  const { uid, state } = await tx(async (t) => {
+    const uid = await eco.userForWallet(t, address);
+    await eco.markActive(t, uid);
+    return { uid, state: await eco.fullState(t, uid) };
+  });
+  return c.json({ token: await auth.makeToken(uid, "wallet"), state });
+});
+
+app.post("/api/wallet/link", async (c) => {
+  const u = await user(c);
+  const b = await body(c);
+  const address = await auth.verifyWalletSignature(str(b.address, 64), str(b.signature, 200));
+  return c.json(await tx(async (t) => { await eco.linkWallet(t, u.user_id, address); return eco.fullState(t, u.user_id); }));
+});
+
+// ── player ───────────────────────────────────────────────────────────
+app.get("/api/me", async (c) => { const u = await user(c); return c.json(await tx((t) => eco.fullState(t, u.user_id))); });
+
+app.post("/api/earn", async (c) => {
+  const u = await user(c);
+  await limit(`earn:${u.user_id}`, 40);
+  const b = await body(c);
+  const items = Array.isArray(b.items) ? b.items.slice(0, 50) : [];
+  for (const i of items) if (!(Number(i?.amount) >= 0 && Number(i?.amount) <= 1000)) throw new GameError("Invalid amount", 422);
+  const mult = Math.max(0, Math.min(500, Math.trunc(Number(b.mult_used) || 0)));
+  return c.json(await tx(async (t) => {
+    if (mult) await t`UPDATE user_shop SET multiplier_actions_left = GREATEST(multiplier_actions_left - ${mult}, 0) WHERE user_id = ${u.user_id}`;
+    return eco.earnBatch(t, u.user_id, items);
+  }));
+});
+
+app.post("/api/score", async (c) => {
+  const u = await user(c);
+  await limit(`score:${u.user_id}`, 30);
+  const b = await body(c);
+  return c.json(await tx((t) => eco.submitScore(t, u.user_id, String(b.game ?? ""), Number(b.score))));
+});
+app.get("/api/score", async (c) => { const u = await user(c); return c.json({ score: await tx((t) => eco.myGameScore(t, u.user_id, c.req.query("game") || "")) }); });
+
+app.post("/api/shop/buy", async (c) => {
+  const u = await user(c); const b = await body(c);
+  return c.json(await tx(async (t) => { const r = await eco.buyItem(t, u.user_id, String(b.item ?? "")); r.state = await eco.fullState(t, u.user_id); return r; }));
+});
+app.post("/api/shop/use", async (c) => { const u = await user(c); const b = await body(c); return c.json({ left: await tx((t) => eco.useItem(t, u.user_id, String(b.item ?? ""))) }); });
+app.post("/api/upgrade", async (c) => { const u = await user(c); const b = await body(c); return c.json(await tx((t) => eco.buyUpgrade(t, u.user_id, String(b.kind ?? "")))); });
+app.post("/api/weapon", async (c) => { const u = await user(c); const b = await body(c); return c.json(await tx((t) => eco.unlockWeapon(t, u.user_id, Math.trunc(Number(b.idx))))); });
+app.post("/api/daily", async (c) => { const u = await user(c); return c.json(await tx((t) => eco.dailyBonus(t, u.user_id))); });
+app.post("/api/airdrop", async (c) => {
+  const u = await user(c); const b = await body(c);
+  return c.json(await tx(async (t) => {
+    const r: any = await eco.airdrop(t, u.user_id, String(b.type ?? ""));
+    r.coins = num((await t`SELECT coins FROM users WHERE user_id = ${u.user_id}`)[0].coins);
+    return r;
+  }));
+});
+app.post("/api/referral", async (c) => { const u = await user(c); const b = await body(c); return c.json(await tx((t) => eco.applyReferral(t, u.user_id, str(b.code, 40)))); });
+
+// ── withdrawals ──────────────────────────────────────────────────────
+app.post("/api/withdraw", async (c) => {
+  const u = await user(c);
+  await limit(`withdraw:${u.user_id}`, 5);
+  const b = await body(c);
+  const amt = Number(b.amount);
+  if (!(amt > 0 && amt <= 1_000_000)) throw new GameError("Invalid amount", 422);
+  return c.json(await tx((t) => claims.createWithdrawal(t, u.user_id, String(b.amount))));
+});
+app.get("/api/withdraw", async (c) => {
+  const u = await user(c);
+  return c.json(await tx(async (t) => ({ open: await claims.openVoucher(t, u.user_id), history: await claims.history(t, u.user_id) })));
+});
+app.post("/api/withdraw/submitted", async (c) => {
+  const u = await user(c); const b = await body(c);
+  await tx((t) => claims.markSubmitted(t, u.user_id, Math.trunc(Number(b.claim_id)), str(b.tx_hash, 80)));
+  return c.json({ ok: true });
+});
+
+// ── payments ─────────────────────────────────────────────────────────
+app.post("/api/checkout", async (c) => {
+  const u = await user(c);
+  await limit(`checkout:${u.user_id}`, 10);
+  const b = await body(c);
+  return c.json(await pay.createCheckout(u.user_id, String(b.item_key ?? "")));
+});
+app.post("/api/stripe-webhook", async (c) => {
+  await pay.handleStripeWebhook(await c.req.text(), c.req.header("stripe-signature") || "");
+  return c.json({ received: true });
+});
+
+// ── Arena ────────────────────────────────────────────────────────────
+app.post("/api/run/start", async (c) => {
+  const u = await user(c);
+  await limit(`run:${u.user_id}`, 30);
+  const b = await body(c);
+  return c.json(await tx((t) => arena.startRun(t, u.user_id, String(b.game ?? ""), String(b.mode ?? ""), b.duel_id ? str(b.duel_id, 20) : null)));
+});
+app.post("/api/run/finish", async (c) => {
+  const u = await user(c);
+  await limit(`finish:${u.user_id}`, 30);
+  const b = await body(c);
+  if (!Array.isArray(b.inputs) || b.inputs.length > 40000) throw new GameError("Invalid inputs", 422);
+  return c.json(await arena.finishRun(tx, u.user_id, str(b.run_id, 40), b.inputs, Math.trunc(Number(b.score))));
+});
+app.get("/api/daily-challenge", async (c) => {
+  const u = await auth.optionalUser(c.req.header("authorization"));
+  return c.json(await tx((t) => arena.dailyView(t, u?.user_id ?? null)));
+});
+app.get("/api/league", async (c) => { const u = await user(c); return c.json(await tx((t) => arena.leagueView(t, u.user_id))); });
+app.post("/api/duel", async (c) => {
+  const u = await user(c);
+  await limit(`duel:${u.user_id}`, 10);
+  const b = await body(c);
+  return c.json(await tx((t) => arena.createDuel(t, u.user_id, String(b.game ?? ""))));
+});
+app.get("/api/duels", async (c) => { const u = await user(c); return c.json(await tx((t) => arena.myDuels(t, u.user_id))); });
+app.get("/api/duel/:id", async (c) => {
+  const u = await auth.optionalUser(c.req.header("authorization"));
+  return c.json(await tx((t) => arena.duelView(t, c.req.param("id").slice(0, 20), u?.user_id ?? null)));
+});
+app.get("/api/replay/:id", async (c) => c.json(await tx((t) => arena.getReplay(t, c.req.param("id").slice(0, 40)))));
+
+// ── cosmetics & Stars ────────────────────────────────────────────────
+app.post("/api/cosmetics/buy", async (c) => {
+  const u = await user(c); const b = await body(c);
+  return c.json(await tx(async (t) => { await eco.buySkin(t, u.user_id, str(b.sku, 40)); return eco.fullState(t, u.user_id); }));
+});
+app.post("/api/cosmetics/equip", async (c) => { const u = await user(c); const b = await body(c); return c.json(await tx((t) => eco.equipSkin(t, u.user_id, str(b.sku, 40)))); });
+app.post("/api/stars/invoice", async (c) => {
+  const u = await user(c);
+  if (u.kind !== "telegram" || u.user_id.startsWith("-")) throw new GameError("Stars purchases are available inside Telegram", 400);
+  if (!config.BOT_TOKEN) throw new GameError("Telegram bot not configured", 503);
+  await limit(`stars:${u.user_id}`, 20);
+  const b = await body(c);
+  return c.json({ link: await pay.createStarInvoice(u.user_id, str(b.sku, 40)) });
+});
+
+// ── Telegram webhook ─────────────────────────────────────────────────
+app.post("/api/telegram/webhook", async (c) => {
+  const secret = c.req.header("x-telegram-bot-api-secret-token") || "";
+  if (!config.TELEGRAM_WEBHOOK_SECRET || !auth.safeEqual(secret, config.TELEGRAM_WEBHOOK_SECRET)) return c.json({ error: "forbidden" }, 403);
+  try { await handleUpdate(await c.req.json()); } catch (e) { console.error("telegram update failed", e); }
+  return c.json({ ok: true });   // always 200 so Telegram doesn't retry forever
+});
+
+// ── scheduled jobs (pg_cron → pg_net every 2 minutes) ───────────────
+app.post("/api/jobs/run", async (c) => {
+  const tok = c.req.header("x-jobs-token") || "";
+  if (!config.JOBS_TOKEN || !auth.safeEqual(tok, config.JOBS_TOKEN)) return c.json({ error: "forbidden" }, 403);
+  const b = await c.req.json().catch(() => ({}));
+  const only: string[] | null = Array.isArray(b.only) ? b.only : null;
+  const want = (k: string) => !only || only.includes(k);
+  const out: Record<string, unknown> = {};
+  if (want("reconcile")) out.reconcile = await claims.reconcile(tx);
+  if (want("daily")) out.daily = await tx(arena.payDailyPrizes);
+  if (want("league")) out.league = await tx(arena.closeLeagueWeeks);
+  if (want("housekeeping")) out.housekeeping = await tx(async (t) => {
+    await t`UPDATE duels SET status = 'expired' WHERE status = 'open' AND expires_at < NOW()`;
+    await t`DELETE FROM rate_limits WHERE window_start < NOW() - INTERVAL '1 hour'`;
+    await t`DELETE FROM auth_nonces WHERE expires_at < NOW()`;
+    return "ok";
+  });
+  return c.json(out);
+});
+
+// ── admin ────────────────────────────────────────────────────────────
+const requireAdmin = (c: any) => { if (!admin.isAdmin(c.req.header("x-admin-token"))) throw new GameError("forbidden", 403); };
+app.get("/api/admin/metrics", async (c) => { requireAdmin(c); return c.json(await tx(admin.metrics)); });
+app.get("/api/admin/top-runs", async (c) => { requireAdmin(c); return c.json(await tx(admin.topRuns)); });
+app.post("/api/admin/runs/:id/reject", async (c) => {
+  requireAdmin(c);
+  const b = await body(c);
+  return c.json(await tx((t) => arena.rejectRun(t, c.req.param("id"), str(b.reason, 200))));
+});
+app.post("/api/admin/telegram/setup", async (c) => { requireAdmin(c); return c.json(await setupWebhook()); });
+
+// Supabase serves the function at /functions/v1/api/*; the request path inside starts with /api.
+const port = Deno.env.get("PORT");
+if (port) Deno.serve({ port: Number(port), hostname: "127.0.0.1" }, app.fetch);   // local runs / tests
+else Deno.serve(app.fetch);                                                       // Supabase

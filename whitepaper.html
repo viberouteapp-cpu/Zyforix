@@ -174,7 +174,7 @@ footer strong{color:var(--cyan);}
     <div class="wp-header">
       <div class="wp-version">📄 WHITEPAPER · VERSION 2.0 · Q2 2026</div>
       <h1 class="wp-title">Zyforix: <span>Skill-Based Play-to-Earn</span> on Polygon</h1>
-      <p style="color:var(--text2);font-size:.92rem;line-height:1.7;margin-top:12px;">A technical and economic specification for the Zyforix gaming ecosystem and the $FORGE token, deployed on Polygon Amoy Testnet with Polygon Mainnet migration planned for Q3 2026.</p>
+      <p style="color:var(--text2);font-size:.92rem;line-height:1.7;margin-top:12px;">A technical and economic specification for the Zyforix gaming ecosystem and the $FORGE token, deployed on Polygon Amoy Testnet with Polygon Mainnet migration planned for Q2 2027.</p>
       <div class="wp-meta">
         <span>📅 Published: Q2 2026 (v2.0 rebalance)</span>
         <span>🏢 Swapplee Technologies Ltd.</span>
@@ -243,9 +243,9 @@ footer strong{color:var(--cyan);}
           <tr><td>Standard</td><td class="cyan">ERC-20</td></tr>
           <tr><td>Total Supply</td><td class="highlight">100,000,000 $FORGE</td></tr>
           <tr><td>Network (Testnet)</td><td class="purple">Polygon Amoy · Chain ID 80002</td></tr>
-          <tr><td>Network (Mainnet, Q3 2026)</td><td class="purple">Polygon · Chain ID 137</td></tr>
+          <tr><td>Network (Mainnet, Q2 2027)</td><td class="purple">Polygon · Chain ID 137</td></tr>
           <tr><td>Decimals</td><td>18</td></tr>
-          <tr><td>Contract</td><td class="cyan" style="font-size:.75rem;">0xF7e080353c5553655F5589e477610191834e0803</td></tr>
+          <tr><td>Contract</td><td class="cyan" style="font-size:.75rem;">0x6c2a3239e60cDdcBe58a8e0cE96757F4666D8D11</td></tr>
           <tr><td>Mintable After Deploy</td><td class="green">No — fixed supply</td></tr>
         </tbody>
       </table>
@@ -254,7 +254,7 @@ footer strong{color:var(--cyan);}
       <p><strong>Earning:</strong> Players earn $FORGE by completing games and achieving high scores. Rewards are calculated server-side and paid out via signed on-chain claims.</p>
       <p><strong>Spending:</strong> The Forge Shop accepts $FORGE for consumable upgrades including auto-miners, streak shields, XP boosters, reward multipliers, and mystery boxes. <strong>All shop prices were multiplied by 15× in v2.0</strong> to create a strong token sink (approx. 40% of earned tokens flow back into the shop).</p>
       <p><strong>Mining Upgrades:</strong> The pickaxe, drill, and laser upgrades increase the per-tap earning rate in the mining simulator, purchased with $FORGE. The upgrade multiplier is now capped at <strong>5× maximum</strong> (down from 22×) to ensure fairness.</p>
-      <p><strong>Future Utility:</strong> Governance voting (Q4 2026), staking pools (Q2 2026 expansion), and DEX liquidity provision (Q3 2026 mainnet).</p>
+      <p><strong>Future Utility:</strong> Governance voting (Q3 2027), staking pools (Q1 2027 expansion), and DEX liquidity provision (Q2 2027 mainnet).</p>
     </div>
 
     <!-- TOKENOMICS -->
@@ -305,34 +305,27 @@ footer strong{color:var(--cyan);}
       <div class="section-title">Smart Contract Architecture</div>
       <h4>6.1 ForgeRewards Contract</h4>
       <p>The ForgeRewards contract is the sole distribution mechanism for $FORGE tokens to players. It is deployed at:</p>
-      <div class="callout info"><strong>Contract Address (Amoy):</strong> 0xF7e080353c5553655F5589e477610191834e0803<br><a href="https://amoy.polygonscan.com/address/0xF7e080353c5553655F5589e477610191834e0803" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">View on PolygonScan ↗</a></div>
-      <h4>6.2 Core Claim Function</h4>
+      <div class="callout info"><strong>Contract Address (Amoy):</strong> 0x6c2a3239e60cDdcBe58a8e0cE96757F4666D8D11<br><a href="https://amoy.polygonscan.com/address/0x6c2a3239e60cDdcBe58a8e0cE96757F4666D8D11" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">View on PolygonScan ↗</a></div>
+      <h4>6.2 Core Claim Function (v2, Dec 2026)</h4>
       <div class="code-block">
-<span class="comment">// ForgeRewards.sol — simplified</span>
-<span class="keyword">function</span> <span class="type">claimReward</span>(
+<span class="comment">// ForgeRewards.sol v2 — simplified</span>
+<span class="keyword">function</span> <span class="type">claim</span>(
     <span class="type">uint256</span> amount,
-    <span class="type">bytes memory</span> signature
-) <span class="keyword">public</span> {
-    <span class="comment">// 1. Reconstruct the signed message hash</span>
-    <span class="type">bytes32</span> msgHash = keccak256(abi.encodePacked(
-        msg.sender,  <span class="comment">// recipient wallet</span>
-        amount,      <span class="comment">// exact token amount in wei</span>
-        nonces[msg.sender]  <span class="comment">// unique nonce (prevents replay)</span>
-    ));
-
-    <span class="comment">// 2. Verify the signature was issued by our server signer key</span>
-    address signer = ECDSA.recover(msgHash, signature);
-    require(signer == trustedSigner, <span class="string">"Invalid signature"</span>);
-
-    <span class="comment">// 3. Increment nonce — this signature is now permanently used</span>
-    nonces[msg.sender]++;
-
-    <span class="comment">// 4. Transfer tokens from contract vault to player</span>
-    IERC20(forgeToken).transfer(msg.sender, amount);
-
-    emit RewardClaimed(msg.sender, amount);
+    <span class="type">uint256</span> claimId,   <span class="comment">// unique per voucher, usable once</span>
+    <span class="type">uint256</span> deadline,  <span class="comment">// voucher expires (unused ones are refunded off-chain)</span>
+    <span class="type">bytes calldata</span> signature
+) <span class="keyword">external</span> whenNotPaused nonReentrant {
+    require(block.timestamp &lt;= deadline, <span class="comment">"Expired"</span>);
+    require(!claimed[claimId], <span class="comment">"AlreadyClaimed"</span>);
+    require(amount &lt;= maxClaimAmount, <span class="comment">"AmountTooLarge"</span>);
+    <span class="comment">// EIP-712: binds recipient, amount, claimId, deadline, chainId and this contract</span>
+    <span class="type">bytes32</span> digest = _hashTypedDataV4(keccak256(abi.encode(
+        CLAIM_TYPEHASH, msg.sender, amount, claimId, deadline)));
+    require(ECDSA.recover(digest, signature) == signer, <span class="comment">"InvalidSignature"</span>);
+    claimed[claimId] = <span class="keyword">true</span>;
+    token.safeTransfer(msg.sender, amount);   <span class="comment">// plus a global daily payout cap</span>
 }
-      </div>
+</div>
       <h4>6.3 Anti-Replay Protection</h4>
       <p>Each player address has an associated <strong>nonce</strong> stored in the contract. Every time a claim is made, the nonce increments. Backend signatures encode the current nonce, so any attempt to reuse a signature fails because the nonce has already advanced. This makes it mathematically impossible to double-claim a reward.</p>
       <h4>6.4 Trust Model</h4>
@@ -413,7 +406,7 @@ footer strong{color:var(--cyan);}
       <h4>9.5 Concurrency Protection</h4>
       <p>A transaction lock mechanism on the client prevents simultaneous balance mutations (e.g., rapid-fire shop purchases) from creating race conditions that could desync the local and server balances. All mutating operations are serialised through an async lock queue.</p>
       <h4>9.6 Planned Audit</h4>
-      <p>A full smart contract audit by <strong>CertiK</strong> is planned for Q3 2026, prior to Polygon mainnet deployment. The audit scope will cover the ForgeRewards contract, signature verification logic, and token vault access controls.</p>
+      <p>A full smart contract audit by <strong>CertiK</strong> is planned for Q2 2027, prior to Polygon mainnet deployment. The audit scope will cover the ForgeRewards contract, signature verification logic, and token vault access controls.</p>
       <div class="callout success"><strong>Security Contact:</strong> If you discover a vulnerability in the Zyforix contracts or backend, please disclose responsibly to <a href="mailto:hello@zyforix.com" style="color:var(--cyan)">hello@zyforix.com</a>. We take all security reports seriously.</div>
     </div>
 
@@ -425,9 +418,9 @@ footer strong{color:var(--cyan);}
         <thead><tr><th>Phase</th><th>Timeline</th><th>Status</th><th>Key Deliverables</th></tr></thead>
         <tbody>
           <tr><td><strong>Foundation</strong></td><td>Q1 2026</td><td class="green">✓ Complete</td><td>ForgeRewards contract, 14 game modes, MetaMask/WalletConnect, Forge Shop, Airdrops, @ZyforixGameBot</td></tr>
-          <tr><td><strong>Expansion</strong></td><td>Q2 2026</td><td style="color:var(--gold)">→ Active</td><td>NFT badges, staking pools, multiplayer PvP, Telegram Mini App, adaptive difficulty v2, whitepaper v2.0</td></tr>
-          <tr><td><strong>Mainnet</strong></td><td>Q3 2026</td><td class="cyan">Planned</td><td>Polygon mainnet migration, CertiK audit, QuickSwap listing, team doxxing, governance launch</td></tr>
-          <tr><td><strong>Ecosystem</strong></td><td>Q4 2026</td><td>Future</td><td>DAO governance, cross-chain bridges, guild system, seasonal tournament prize pools (10,000 $FORGE)</td></tr>
+          <tr><td><strong>Expansion</strong></td><td>Q1 2027</td><td style="color:var(--gold)">→ Active</td><td>NFT badges, staking pools, multiplayer PvP, Telegram Mini App, adaptive difficulty v2, whitepaper v2.0</td></tr>
+          <tr><td><strong>Mainnet</strong></td><td>Q2 2027</td><td class="cyan">Planned</td><td>Polygon mainnet migration, CertiK audit, QuickSwap listing, team doxxing, governance launch</td></tr>
+          <tr><td><strong>Ecosystem</strong></td><td>Q3 2027</td><td>Future</td><td>DAO governance, cross-chain bridges, guild system, seasonal tournament prize pools (10,000 $FORGE)</td></tr>
         </tbody>
       </table>
     </div>
@@ -437,7 +430,7 @@ footer strong{color:var(--cyan);}
       <div class="section-num">// SECTION 11</div>
       <div class="section-title">Governance</div>
       <p>During the testnet phase, Zyforix is governed by the Swapplee Technologies core team. All parameter changes (earning rates, shop prices, game difficulty) are communicated via the <a href="https://t.me/Zyforixgame" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">@Zyforixgame</a> Telegram channel before implementation.</p>
-      <p>Following the Q3 2026 mainnet launch, a <strong>DAO governance system</strong> will be introduced. $FORGE holders above a minimum threshold will be able to vote on:</p>
+      <p>Following the Q2 2027 mainnet launch, a <strong>DAO governance system</strong> will be introduced. $FORGE holders above a minimum threshold will be able to vote on:</p>
       <p>• Earning rate adjustments per game mode<br>• New game mode proposals<br>• Shop item pricing<br>• Treasury fund allocation decisions<br>• Partnership and integration proposals</p>
       <p>Governance participation will itself be rewarded with $FORGE, creating incentives for long-term holder engagement rather than pure speculation.</p>
     </div>
@@ -448,7 +441,7 @@ footer strong{color:var(--cyan);}
       <div class="section-title">Risk Factors</div>
       <div class="callout warn"><strong>Important:</strong> This section describes known risks. Participation in Zyforix involves financial and technical risk. Read carefully before engaging.</div>
       <h4>12.1 Testnet Status</h4>
-      <p>Zyforix currently operates on Polygon Amoy testnet. $FORGE tokens on testnet have <strong>no real monetary value</strong>. The testnet may be reset, and token balances may not migrate to mainnet at a 1:1 ratio. Mainnet launch is planned for Q3 2026 but may be delayed.</p>
+      <p>Zyforix currently operates on Polygon Amoy testnet. $FORGE tokens on testnet have <strong>no real monetary value</strong>. The testnet may be reset, and token balances may not migrate to mainnet at a 1:1 ratio. Mainnet launch is planned for Q2 2027 but may be delayed.</p>
       <h4>12.2 Smart Contract Risk</h4>
       <p>Despite security measures, smart contract bugs may exist. The ForgeRewards contract has not yet undergone a formal audit. Users should be aware that contract exploits, though we believe unlikely given the architecture, could result in token loss.</p>
       <h4>12.3 Token Value Risk</h4>

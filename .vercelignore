@@ -1,0 +1,5 @@
+backend/
+contracts/
+tools/
+supabase/
+*.md

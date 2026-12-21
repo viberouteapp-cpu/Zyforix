@@ -185,6 +185,7 @@ footer strong{color:var(--cyan);}
 .shimmer{background:linear-gradient(90deg,var(--surface) 25%,var(--surface2) 50%,var(--surface) 75%);background-size:400px 100%;animation:shimmer 1.4s infinite;}
 .row-placeholder{height:58px;border-radius:6px;margin-bottom:2px;}
 </style>
+<script src="/js/config.js"></script>
 </head>
 <body>
 <div class="bg-grid"></div><div class="bg-radial"></div><div class="scanlines"></div>
@@ -292,7 +293,7 @@ footer strong{color:var(--cyan);}
 </footer>
 
 <script>
-const API_URL = 'https://zyforix-backend.onrender.com';
+const API_URL = window.ZYFORIX_API;
 
 // Global state
 let livePlayers = [];        // raw data from API

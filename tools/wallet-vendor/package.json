@@ -1,0 +1,15 @@
+{
+  "name": "zyforix-wallet-vendor",
+  "private": true,
+  "description": "Builds js/vendor/walletconnect.js (WalletConnect EthereumProvider + modal) so the static site needs no build step.",
+  "scripts": {
+    "build": "esbuild entry.js --bundle --minify --format=iife --target=es2020 --define:process.env.NODE_ENV='\"production\"' --define:global=globalThis --outfile=../../js/vendor/walletconnect.js --legal-comments=none"
+  },
+  "dependencies": {
+    "@walletconnect/ethereum-provider": "2.26.2",
+    "@reown/appkit": "1.8.19"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

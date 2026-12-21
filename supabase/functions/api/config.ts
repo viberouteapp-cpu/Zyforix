@@ -1,0 +1,45 @@
+// All runtime configuration, from Edge Function secrets (Supabase → Edge Functions → Secrets).
+import { Decimal } from "npm:decimal.js@10";
+
+const env = (k: string, d = "") => (Deno.env.get(k) ?? d).trim();
+const dec = (k: string, d: string) => new Decimal(env(k, d));
+
+export const config = {
+  // Supabase injects SUPABASE_DB_URL into every Edge Function. DATABASE_URL overrides it (tests).
+  DATABASE_URL: env("DATABASE_URL") || env("SUPABASE_DB_URL"),
+  SESSION_SECRET: env("SESSION_SECRET"),
+  SESSION_TTL_SECONDS: Number(env("SESSION_TTL_SECONDS", String(7 * 24 * 3600))),
+  ENV: env("ENV", "production"),
+  PUBLIC_URL: env("PUBLIC_URL") || (env("SUPABASE_URL") ? `${env("SUPABASE_URL")}/functions/v1/api` : ""),
+  WEBAPP_URL: env("WEBAPP_URL", "https://zyforix.com"),
+  ALLOWED_ORIGINS: env("ALLOWED_ORIGINS", "https://zyforix.com,https://www.zyforix.com,https://zyforix.vercel.app")
+    .split(",").map((s) => s.trim()).filter(Boolean),
+
+  BOT_TOKEN: env("BOT_TOKEN"),
+  BOT_USERNAME: env("BOT_USERNAME", "ZyforixGameBot"),
+  TELEGRAM_WEBHOOK_SECRET: env("TELEGRAM_WEBHOOK_SECRET"),
+  TELEGRAM_INITDATA_MAX_AGE: Number(env("TELEGRAM_INITDATA_MAX_AGE", String(24 * 3600))),
+  TELEGRAM_API: env("TELEGRAM_API", "https://api.telegram.org"),
+
+  CHAIN_ID: Number(env("CHAIN_ID", "80002")),
+  RPC_URL: env("RPC_URL", "https://rpc-amoy.polygon.technology"),
+  REWARDS_CONTRACT_ADDRESS: env("REWARDS_CONTRACT_ADDRESS"),
+  SIGNING_PRIVATE_KEY: env("SIGNING_PRIVATE_KEY"),
+  CLAIM_TTL_SECONDS: Number(env("CLAIM_TTL_SECONDS", "1800")),
+  MIN_WITHDRAW: dec("MIN_WITHDRAW", "0.01"),
+  MAX_WITHDRAW_PER_DAY: dec("MAX_WITHDRAW_PER_DAY", "100"),
+  REFERRAL_PERCENT: dec("REFERRAL_PERCENT", "0.05"),
+
+  DAILY_SECRET: env("DAILY_SECRET") || env("SESSION_SECRET"),
+  DAILY_ATTEMPTS: Number(env("DAILY_ATTEMPTS", "3")),
+  DAILY_PRIZE_SCALE: dec("DAILY_PRIZE_SCALE", "1"),
+  MIN_DAILY_PLAYERS: Number(env("MIN_DAILY_PLAYERS", "3")),
+  WEEKLY_FORGE_POOL: dec("WEEKLY_FORGE_POOL", "2000"),
+  ADMIN_TOKEN: env("ADMIN_TOKEN"),
+  JOBS_TOKEN: env("JOBS_TOKEN") || env("ADMIN_TOKEN"),
+
+  STRIPE_SECRET_KEY: env("STRIPE_SECRET_KEY"),
+  STRIPE_WEBHOOK_SECRET: env("STRIPE_WEBHOOK_SECRET"),
+};
+
+export const claimsEnabled = () => !!(config.SIGNING_PRIVATE_KEY && config.REWARDS_CONTRACT_ADDRESS);
