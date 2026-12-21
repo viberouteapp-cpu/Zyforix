@@ -450,6 +450,7 @@ export async function fullState(t: Tx, uid: string) {
     coins_today: num(today), coin_cap: num(DAILY_COIN_CAP),
     league_tier: r.league_tier, league_name: TIER_NAMES[r.league_tier],
     pass_until: utcIso(r.pass_until), skins_owned: [...(await ownedSkins(t, uid))].sort(), equipped: r.equipped || {},
+    avatar: r.avatar || 'ship', title: r.title || null,
   };
 }
 

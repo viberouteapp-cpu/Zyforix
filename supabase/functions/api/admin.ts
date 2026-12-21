@@ -24,7 +24,17 @@ export async function metrics(t: Tx) {
                           SUM(delta) FILTER (WHERE reason LIKE 'stripe:%') AS stripe,
                           SUM(delta) FILTER (WHERE reason LIKE 'referral_prize:%') AS referral
                         FROM ledger WHERE currency = 'forge' AND delta > 0 GROUP BY 1 ORDER BY 1 DESC LIMIT 8`;
+  const games = await t`SELECT played_at::date::text AS day, game, COUNT(*)::int AS plays, COUNT(DISTINCT user_id)::int AS players
+                        FROM game_stats WHERE played_at > CURRENT_DATE - 14 GROUP BY 1, 2 ORDER BY 1 DESC, plays DESC`;
+  const coins = await t`SELECT date_trunc('week', created_at)::date::text AS week,
+                          SUM(delta) FILTER (WHERE delta > 0) AS issued, -SUM(delta) FILTER (WHERE delta < 0) AS spent
+                        FROM ledger WHERE currency = 'coins' GROUP BY 1 ORDER BY 1 DESC LIMIT 8`;
+  const missions = await t`SELECT mission_id, COUNT(*)::int AS claims FROM mission_claims WHERE claimed_at > NOW() - INTERVAL '14 days' GROUP BY 1 ORDER BY 2 DESC`;
+  const wau = await t`SELECT COUNT(DISTINCT user_id)::int AS n FROM user_activity WHERE day > CURRENT_DATE - 7`;
+  const mau = await t`SELECT COUNT(DISTINCT user_id)::int AS n FROM user_activity WHERE day > CURRENT_DATE - 30`;
   return {
+    wau: wau[0].n, mau: mau[0].n, games_played: games, missions_claimed: missions,
+    coins_flow: coins.map((c: any) => ({ week: c.week, issued: num(c.issued), spent: num(c.spent) })),
     dau, runs, rejected_reasons: rejected, stars_revenue: stars,
     retention: cohorts.map((c: any) => ({ cohort: c.cohort, size: c.size, d1: +(c.d1 / c.size).toFixed(3),
                                           d7: +(c.d7 / c.size).toFixed(3), d30: +(c.d30 / c.size).toFixed(3) })),

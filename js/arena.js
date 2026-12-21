@@ -267,6 +267,8 @@ const Arena = (() => {
     if (!cur || cur.done) return;
     cur.done = true;
     cancelAnimationFrame(cur.raf);
+    // let explosions / particles play out for ~1s after the run ends
+    { const me = cur; let n = 0; const tail = () => { if (cur !== me || n++ > 60) return; drawFrame(); requestAnimationFrame(tail); }; requestAnimationFrame(tail); }
     if (cur.kind === 'replay') { showBanner('REPLAY END'); return; }
     showBanner(quit ? 'ENDED' : 'GAME OVER');
     const { meta, st } = cur;
@@ -478,65 +480,135 @@ const Arena = (() => {
     h.innerHTML = `<span>SCORE <b>${st.score.toLocaleString()}</b></span><span>${extra}</span><span>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</span>`;
   }
 
+  // Render-only: reads engine state, never changes it. Effects are triggered by diffing
+  // the state between frames (score, food eaten, lines, lives), so verification is untouched.
   function drawFrame() {
-    const cv = $('ao-canvas'), ctx = cv.getContext('2d'), st = cur.st, sk = skinFor(cur.game);
-    if (cur.game === 'snake') {
-      cv.width = 400; cv.height = 400; const c = 20;
-      ctx.fillStyle = sk.bg; ctx.fillRect(0, 0, 400, 400);
-      ctx.strokeStyle = sk.grid; ctx.lineWidth = 1;
-      for (let i = 1; i < 20; i++) { ctx.beginPath(); ctx.moveTo(i * c, 0); ctx.lineTo(i * c, 400); ctx.moveTo(0, i * c); ctx.lineTo(400, i * c); ctx.stroke(); }
-      ctx.fillStyle = sk.wall; st.walls.forEach(w => ctx.fillRect(w[0] * c + 1, w[1] * c + 1, c - 2, c - 2));
+    const cv = $('ao-canvas'), st = cur.st, sk = skinFor(cur.game), g = cur.game;
+    const dims = g === 'snake' ? [400, 400] : g === 'tetris' ? [300, 400] : [360, 480];
+    if (!cur.ctx || cur.dims !== dims.join()) { cur.ctx = FX.hiDPI(cv, dims[0], dims[1], true); cur.dims = dims.join(); cur.fx = FX.world(); cur.prev = null; cur.sf = FX.starfield(360, 480, 90); }
+    const ctx = cur.ctx, fx = cur.fx, W = dims[0], H = dims[1], prev = cur.prev, t = st.tick;
+    fx.begin(ctx);
+    if (g === 'snake') {
+      const c = 20;
+      FX.backdrop(ctx, W, H, { top: sk.bg, bottom: '#000', cell: c, gridColor: sk.grid });
+      st.walls.forEach(w => { FX.rr(ctx, w[0] * c + 1, w[1] * c + 1, c - 2, c - 2, 3); ctx.fillStyle = sk.wall; ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(w[0] * c + 3, w[1] * c + 3, c - 6, 3); });
       if (st.food) {
-        ctx.fillStyle = st.golden ? sk.gold : sk.food; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 12;
-        ctx.beginPath(); ctx.arc(st.food[0] * c + c / 2, st.food[1] * c + c / 2, c / 2 - 3, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+        const fxp = st.food[0] * c + c / 2, fyp = st.food[1] * c + c / 2, pulse = FX.reduced ? 0 : Math.sin(t / 3) * 1.5;
+        if (st.golden) FX.draw(ctx, 'star', fxp, fyp, 2 + (pulse > 0 ? 1 : 0), { glow: sk.gold, blur: 16 });
+        else FX.draw(ctx, 'apple', fxp, fyp + pulse * .3, 2, { glow: sk.food, blur: 12, pal: { a: sk.food } });
       }
       const n = st.body.length;
-      st.body.forEach((p, i) => {
-        ctx.fillStyle = i === 0 ? sk.head : sk.body === 'rainbow' ? `hsl(${(i * 24 + st.tick * 4) % 360},90%,60%)`
-          : mix(sk.body[0], sk.body[1], i / Math.max(1, n - 1));
-        roundRect(ctx, p[0] * c + 1, p[1] * c + 1, c - 2, c - 2, 5);
-      });
-    } else if (cur.game === 'tetris') {
-      cv.width = 300; cv.height = 400; const c = 20;
-      ctx.fillStyle = sk.bg; ctx.fillRect(0, 0, 300, 400);
-      ctx.strokeStyle = sk.grid;
+      for (let i = n - 1; i >= 0; i--) {
+        const p = st.body[i], col = i === 0 ? sk.head : sk.body === 'rainbow' ? `hsl(${(i * 24 + t * 4) % 360},90%,60%)` : mix(sk.body[0], sk.body[1], i / Math.max(1, n - 1));
+        const inset = i === 0 ? 1 : 2 + Math.min(3, i / n * 4);
+        if (i === 0) FX.glow(ctx, sk.head, 14);
+        FX.rr(ctx, p[0] * c + inset, p[1] * c + inset, c - inset * 2, c - inset * 2, i === 0 ? 6 : 5); ctx.fillStyle = col; ctx.fill(); FX.noGlow(ctx);
+        if (i === 0) {   // eyes look where the snake is heading
+          const dx = [0, 1, 0, -1][st.dir], dy = [-1, 0, 1, 0][st.dir], cx = p[0] * c + c / 2, cy = p[1] * c + c / 2;
+          ctx.fillStyle = '#05060f';
+          [[-1, 1]].forEach(() => { ctx.fillRect(cx + dx * 4 - dy * 4 - 2, cy + dy * 4 - dx * 4 - 2, 4, 4); ctx.fillRect(cx + dx * 4 + dy * 4 - 2, cy + dy * 4 + dx * 4 - 2, 4, 4); });
+        }
+      }
+      if (prev && st.eaten > prev.eaten && prev.food) {
+        const x = prev.food[0] * c + c / 2, y = prev.food[1] * c + c / 2, gain = st.score - prev.score;
+        fx.burst(x, y, prev.golden ? [sk.gold, '#fff'] : [sk.food, sk.head], prev.golden ? 26 : 14, 2.6);
+        fx.pop(x, y - 8, '+' + gain, prev.golden ? sk.gold : '#fff'); FX.sfx(prev.golden ? 'power' : 'coin'); FX.haptic('light');
+        if (prev.golden) fx.flash(sk.gold, .18);
+      }
+      if (st.over && prev && !prev.over) { const h = st.body[0]; fx.burst(h[0] * c + c / 2, h[1] * c + c / 2, [sk.head, '#fff', FX.C.red], 40, 3.5); fx.shake(10); FX.sfx('over'); FX.haptic('error'); }
+    } else if (g === 'tetris') {
+      const c = 20;
+      FX.backdrop(ctx, W, H, { top: sk.bg, bottom: '#000', grid: false });
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 0, 200, 400);
+      ctx.strokeStyle = sk.grid; ctx.lineWidth = 1;
       for (let y = 0; y < 20; y++) for (let x = 0; x < 10; x++) ctx.strokeRect(x * c + .5, y * c + .5, c - 1, c - 1);
       st.grid.forEach((row, y) => row.forEach((v, x) => { if (v) block(ctx, x * c, y * c, c, sk.cells[v - 1]); }));
       if (st.cur && !st.over) {
         const k = 'IOTSZJL'.indexOf(st.cur.kind);
         let gy = st.cur.y; while (Z.games.tetris._fits(st, st.cur.cells, st.cur.x, gy + 1)) gy++;
-        ctx.globalAlpha = 0.25; st.cur.cells.forEach(p => block(ctx, (st.cur.x + p[0]) * c, (gy + p[1]) * c, c, sk.cells[k])); ctx.globalAlpha = 1;
+        ctx.strokeStyle = sk.cells[k]; ctx.globalAlpha = .55; ctx.setLineDash([3, 3]);
+        st.cur.cells.forEach(p => ctx.strokeRect((st.cur.x + p[0]) * c + 2.5, (gy + p[1]) * c + 2.5, c - 5, c - 5));
+        ctx.setLineDash([]); ctx.globalAlpha = 1;
+        FX.glow(ctx, sk.cells[k], 10);
         st.cur.cells.forEach(p => { if (st.cur.y + p[1] >= 0) block(ctx, (st.cur.x + p[0]) * c, (st.cur.y + p[1]) * c, c, sk.cells[k]); });
+        FX.noGlow(ctx);
       }
-      ctx.fillStyle = '#94a3b8'; ctx.font = '12px monospace'; ctx.fillText('NEXT', 220, 24);
+      ctx.strokeStyle = 'rgba(155,92,255,.6)'; ctx.lineWidth = 2; ctx.strokeRect(1, 1, 198, 398);
+      const lab = (txt, y) => FX.text(ctx, txt, 250, y, { font: '700 9px "Press Start 2P", monospace', color: '#8b93c9', shadow: false });
+      const val = (txt, y, col) => FX.text(ctx, txt, 250, y, { font: '700 14px "Press Start 2P", monospace', color: col || '#fff', glow: col });
+      lab('NEXT', 22);
+      FX.rr(ctx, 214, 34, 72, 52, 8); ctx.fillStyle = 'rgba(255,255,255,.04)'; ctx.fill();
       const nk = 'IOTSZJL'.indexOf(st.next);
       const shapes = { I: [[0, 1], [1, 1], [2, 1], [3, 1]], O: [[1, 0], [2, 0], [1, 1], [2, 1]], T: [[1, 0], [0, 1], [1, 1], [2, 1]],
         S: [[1, 0], [2, 0], [0, 1], [1, 1]], Z: [[0, 0], [1, 0], [1, 1], [2, 1]], J: [[0, 0], [0, 1], [1, 1], [2, 1]], L: [[2, 0], [0, 1], [1, 1], [2, 1]] };
-      shapes[st.next].forEach(p => block(ctx, 214 + p[0] * 16, 36 + p[1] * 16, 16, sk.cells[nk]));
-      ctx.fillStyle = '#94a3b8'; ctx.fillText('LINES', 220, 110); ctx.fillStyle = '#fff'; ctx.fillText(String(st.lines), 220, 128);
-      ctx.fillStyle = '#94a3b8'; ctx.fillText('LEVEL', 220, 156); ctx.fillStyle = '#fff'; ctx.fillText(String(st.level), 220, 174);
+      shapes[st.next].forEach(p => block(ctx, 220 + p[0] * 14, 44 + p[1] * 14, 14, sk.cells[nk]));
+      lab('LINES', 112); val(String(st.lines), 132);
+      lab('LEVEL', 166); val(String(st.level), 186, FX.C.cyan);
+      lab('SCORE', 220); val(st.score.toLocaleString(), 240, FX.C.gold);
+      if (prev && st.lines > prev.lines) {
+        const n = st.lines - prev.lines, words = ['', 'SINGLE', 'DOUBLE', 'TRIPLE', 'ZYFORIX!'];
+        for (let y = 0; y < 20; y++) if (!prev.grid[y].every(v => v) && prev.grid[y].filter(v => v).length >= 7) fx.burst(100, y * c + c / 2, sk.cells, 10, 3, { life: 24 });
+        fx.burst(100, 200, sk.cells, 12 * n, 4); fx.pop(100, 180, words[n] || 'LINES!', n >= 4 ? FX.C.gold : FX.C.cyan, { size: n >= 4 ? 16 : 12 });
+        fx.pop(100, 206, '+' + (st.score - prev.score), '#fff'); fx.shake(3 + n * 2); fx.flash('#fff', .08 * n);
+        FX.sfx(n >= 4 ? 'win' : 'line'); FX.haptic(n >= 4 ? 'heavy' : 'medium');
+      } else if (prev && st.pieces > prev.pieces) { FX.sfx('tick'); }
+      if (prev && st.level > prev.level) fx.pop(100, 120, 'LEVEL ' + st.level, FX.C.magenta, { size: 14, life: 70 });
+      if (st.over && prev && !prev.over) { fx.shake(8); fx.flash(FX.C.red, .25); FX.sfx('over'); FX.haptic('error'); }
     } else {
-      const W = 360, H = 480; cv.width = W; cv.height = H;
       ctx.fillStyle = sk.bg; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = sk.star;
-      for (let i = 0; i < 40; i++) { const x = (i * 97) % W, y = (i * 53 + st.tick * (1 + i % 3)) % H; ctx.fillRect(x, y, 2, 2); }
-      ctx.fillStyle = sk.bullet; st.bullets.forEach(b => ctx.fillRect(b.x, b.y, 4, 10));
-      ctx.fillStyle = '#ff4466'; st.shots.forEach(s => ctx.fillRect(s.x, s.y, 4, 8));
+      cur.sf.draw(ctx, 1 + Math.min(2, st.wave * 0.2));
+      // player bullets with trails
+      FX.glow(ctx, sk.bullet, 8); ctx.fillStyle = sk.bullet;
+      st.bullets.forEach(b => { ctx.fillRect(b.x, b.y, 4, 10); ctx.globalAlpha = .35; ctx.fillRect(b.x + 1, b.y + 10, 2, 8); ctx.globalAlpha = 1; });
+      FX.glow(ctx, FX.C.red, 8); ctx.fillStyle = FX.C.red;
+      st.shots.forEach(s => { FX.rr(ctx, s.x, s.y, 4, 8, 2); ctx.fill(); });
+      FX.noGlow(ctx);
+      const spr = ['squid', 'crab', 'saucer'], frame = (t >> 4) & 1;
       st.foes.forEach(f => {
-        ctx.fillStyle = ['#ff8c00', '#b44fff', '#ff4466'][f.type];
-        if (f.type === 1) { ctx.beginPath(); ctx.moveTo(f.x + f.w / 2, f.y + f.h); ctx.lineTo(f.x, f.y); ctx.lineTo(f.x + f.w, f.y); ctx.fill(); }
-        else roundRect(ctx, f.x, f.y, f.w, f.h, 6);
-        if (f.type === 2 && f.hp < 3) { ctx.fillStyle = '#fff'; ctx.fillRect(f.x, f.y - 5, f.w * f.hp / 3, 3); }
+        const sc = f.type === 2 ? 2 : 3, cx = f.x + f.w / 2, cy = f.y + f.h / 2;
+        FX.draw(ctx, f.type === 2 ? 'tank' : spr[f.type], cx, cy, f.type === 2 ? 3 : sc, { frame, glow: ['#3dffa8', '#2ef2ff', '#9b5cff'][f.type], blur: 8 });
+        if (f.type === 2) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(f.x, f.y - 6, f.w, 3); ctx.fillStyle = f.hp > 1 ? FX.C.green : FX.C.red; ctx.fillRect(f.x, f.y - 6, f.w * f.hp / 3, 3); }
       });
-      if (!(st.shield > 0 && (st.tick >> 2) % 2)) {
-        const x = st.px, y = H - 40;
-        ctx.fillStyle = sk.ship; ctx.beginPath(); ctx.moveTo(x, y - 18); ctx.lineTo(x - 15, y + 14); ctx.lineTo(x + 15, y + 14); ctx.fill();
-        ctx.fillStyle = sk.trim; ctx.fillRect(x - 2, y - 10, 4, 12);
+      const x = st.px, y = H - 40;
+      if (!(st.shield > 0 && (t >> 2) % 2)) {
+        FX.draw(ctx, 'ship', x, y, 2, { glow: sk.ship, blur: 12, pal: { a: sk.ship === '#4a5568' ? '#7b8aa8' : '#dfe6ff', b: sk.trim, c: sk.ship } });
+        if (!FX.reduced) { ctx.fillStyle = (t & 2) ? '#ffc94a' : '#ff7a3d'; ctx.fillRect(x - 2, y + 13, 4, 3 + (t & 3)); }
+      }
+      if (st.shield > 0) { ctx.strokeStyle = `rgba(46,242,255,${0.2 + 0.3 * Math.sin(t / 3)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 22, 0, 6.283); ctx.stroke(); }
+      if (prev) {
+        const killed = st.kills - prev.kills;
+        if (killed > 0) {
+          // find foes that vanished since last frame and explode them where they were
+          // foes have no ids: a previous foe "survived" if a same-type foe is still close by
+          const gone = prev.foes.filter(f => f.y < H - 30 && !st.foes.some(o => o.type === f.type && Math.abs(o.x - f.x) <= 14 && o.y - f.y >= -1 && o.y - f.y <= 14));
+          gone.slice(0, 4).forEach(f => {
+            const cx = f.x + f.w / 2, cy = f.y + f.h / 2, col = ['#3dffa8', '#2ef2ff', '#9b5cff'][f.type];
+            fx.burst(cx, cy, [col, '#fff', FX.C.gold], f.type === 2 ? 30 : 16, f.type === 2 ? 3.5 : 2.6); fx.pop(cx, cy - 6, '+' + [10, 15, 30][f.type], col);
+          });
+          if (!cur.combo || t - cur.comboT > 40) cur.combo = 0;
+          cur.combo += killed; cur.comboT = t;
+          if (cur.combo >= 4 && cur.combo % 4 < killed) fx.pop(W / 2, 90, 'COMBO x' + cur.combo, FX.C.magenta, { size: 14 });
+          FX.sfx('boom'); FX.haptic('light'); fx.shake(2);
+        }
+        if (st.lives < prev.lives) { fx.burst(x, y, [FX.C.red, '#fff', FX.C.gold], 30, 3.5); fx.shake(12); fx.flash(FX.C.red, .3); FX.sfx('hit'); FX.haptic('error'); }
+        if (st.wave > prev.wave) { fx.pop(W / 2, H / 2 - 40, 'WAVE ' + st.wave, FX.C.cyan, { size: 18, life: 80, vy: -0.2 }); FX.sfx('power'); }
+        if (st.over && !prev.over) { fx.burst(x, y, [FX.C.red, FX.C.gold, '#fff'], 60, 4.5); fx.shake(14); FX.sfx('over'); }
       }
     }
+    fx.end(ctx, W, H);
+    if (g !== 'tetris') FX.vignette(ctx, W, H);
+    // snapshot what the effects need for the next frame (cheap: no deep copy of the grid unless tetris)
+    cur.prev = { score: st.score, eaten: st.eaten, food: st.food && st.food.slice(), golden: st.golden, over: st.over, lines: st.lines, level: st.level,
+                 pieces: st.pieces, grid: g === 'tetris' ? st.grid.map(r => r.slice()) : null, kills: st.kills, lives: st.lives, wave: st.wave,
+                 foes: g === 'shooter' ? st.foes.map(f => ({ x: f.x, y: f.y, w: f.w, h: f.h, type: f.type })) : null };
   }
-  function block(ctx, x, y, c, color) { ctx.fillStyle = color; ctx.fillRect(x + 1, y + 1, c - 2, c - 2); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(x + 1, y + 1, c - 2, 3); }
-  function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.fill(); }
+  function block(ctx, x, y, c, color) {
+    FX.rr(ctx, x + 1, y + 1, c - 2, c - 2, 3); ctx.fillStyle = color; ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.32)'; ctx.fillRect(x + 3, y + 2, c - 6, 2);
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(x + 2, y + c - 4, c - 4, 2);
+  }
+  function roundRect(ctx, x, y, w, h, r) { FX.rr(ctx, x, y, w, h, r); ctx.fill(); }
   function mix(a, b, t) {
     const p = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
     const A = p(a), B = p(b);

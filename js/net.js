@@ -42,7 +42,7 @@ async function api(path, { method = 'GET', body, auth = true, keepalive = false 
     res = await fetch(API_URL + path, { method, headers, keepalive, cache: 'no-store',
       body: body === undefined ? undefined : JSON.stringify(body) });
   } catch (e) {
-    const err = new Error('Server unreachable — it may be waking up, try again in ~30s'); err.network = true; throw err;
+    const err = new Error('Can\'t reach the server — check your connection and try again'); err.network = true; throw err;
   }
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && auth && Net.token) Net.signOut(true);
@@ -50,6 +50,7 @@ async function api(path, { method = 'GET', body, auth = true, keepalive = false 
   return data;
 }
 Net.post = (path, body) => api(path, { method: 'POST', body: body || {} });
+Net.get = (path) => api(path);
 
 // ── state from server → game UI ─────────────────────────────────────
 function applyServerState(st) {
@@ -62,6 +63,7 @@ function applyServerState(st) {
   S.passUntil = st.pass_until ? Date.parse(st.pass_until) : 0;
   S.skinsOwned = st.skins_owned || []; S.equipped = st.equipped || {};
   S.username = st.username || '';
+  S.avatar = st.avatar || 'ship'; S.title = st.title || null;
   S.xp = st.xp; S.level = st.level;
   S.upgrades = { pickaxe: 0, drill: 0, laser: 0, ...(st.upgrades || {}) };
   const sh = st.shop || {};
@@ -78,7 +80,7 @@ function applyServerState(st) {
   S.walletConnected = !!st.wallet_address;
   TG_WALLET = st.wallet_address || null;
   if (st.wallet_address && typeof showConnectedWallet === 'function') showConnectedWallet(st.wallet_address);
-  ['updateUI', 'updateMineUpgradeUI', 'updateShopUI', 'updateWeaponUI', 'updateReferralUI', 'arenaOnState']
+  ['updateUI', 'updateMineUpgradeUI', 'updateShopUI', 'updateWeaponUI', 'updateReferralUI', 'arenaOnState', 'progressOnState']
     .forEach(fn => { if (typeof window[fn] === 'function') try { window[fn](); } catch (e) { console.warn(fn, e); } });
   Net.renderAccountBanner();
 }

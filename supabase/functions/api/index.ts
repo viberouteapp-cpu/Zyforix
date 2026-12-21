@@ -11,6 +11,7 @@ import * as claims from "./claims.ts";
 import * as pay from "./payments.ts";
 import * as admin from "./admin.ts";
 import { handleUpdate, setupWebhook } from "./bot.ts";
+import * as prog from "./progress.ts";
 
 const app = new Hono();
 
@@ -212,6 +213,19 @@ app.post("/api/stars/invoice", async (c) => {
   await limit(`stars:${u.user_id}`, 20);
   const b = await body(c);
   return c.json({ link: await pay.createStarInvoice(u.user_id, str(b.sku, 40)) });
+});
+
+// ── progression: missions, achievements, streaks, profile ───────────────
+app.get("/api/progress", async (c) => { const u = await user(c); await limit(`prog:${u.user_id}`, 60); return c.json(await tx((t) => prog.progress(t, u.user_id))); });
+app.post("/api/missions/claim", async (c) => {
+  const u = await user(c); await limit(`claim:${u.user_id}`, 20);
+  const b = await body(c);
+  return c.json(await tx((t) => prog.claimMission(t, u.user_id, str(b.id, 40))));
+});
+app.post("/api/profile", async (c) => {
+  const u = await user(c); await limit(`profile:${u.user_id}`, 20);
+  const b = await body(c);
+  return c.json(await tx((t) => prog.updateProfile(t, u.user_id, b.avatar, b.title)));
 });
 
 // ── Telegram webhook ─────────────────────────────────────────────────

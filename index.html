@@ -7,24 +7,28 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="canonical" href="https://www.zyforix.com/">
 <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon">
-<meta name="description" content="Zyforix — Skill-based Play-to-Earn gaming on Polygon Amoy Testnet. Mine, play retro games, and earn $FORGE tokens. Built by Swapplee Technologies Ltd.">
+<meta name="description" content="Zyforix — a retro arcade with daily Arena challenges, weekly leagues and duels. 14 games, achievements and test $FORGE prizes on Polygon Amoy testnet. Built by Swapplee Technologies Ltd.">
 <meta name="keywords" content="Play-to-Earn, Polygon, Crypto Game, Retro Games, Forge Token, Web3 Gaming">
 <meta name="author" content="Swapplee Technologies Ltd.">
 <meta name="robots" content="index, follow">
-<meta property="og:title" content="Zyforix — Mine. Play. Earn.">
-<meta property="og:description" content="Play-to-Earn gaming on Polygon Amoy Testnet. No real money involved — testnet tokens only.">
+<meta property="og:title" content="Zyforix — Play. Compete. Level Up.">
+<meta property="og:description" content="A retro arcade with a verified daily Arena, leagues and duels. Testnet prizes only: no real money involved.">
 <meta property="og:image" content="https://www.zyforix.com/Zyforix%20Logo.png">
 <meta property="og:image:width" content="512">
 <meta property="og:image:height" content="512">
 <meta property="og:url" content="https://www.zyforix.com/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Zyforix — Mine. Play. Earn.">
+<meta name="twitter:title" content="Zyforix — Play. Compete. Level Up.">
 <meta name="twitter:description" content="Skill-based Play-to-Earn on Polygon Amoy.">
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Zyforix — Mine. Play Retro Games. Earn. | Swapplee Technologies</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#06071a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Zyforix — Play. Compete. Level Up. | Retro Arcade on Polygon</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;600;700;900&family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@500;600;700&family=Orbitron:wght@600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -44,25 +48,7 @@ html{scroll-behavior:smooth;}
 body{background:var(--bg);color:var(--text);font-family:var(--font-body);overflow-x:hidden;min-height:100vh;}
 ::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:var(--bg2);}::-webkit-scrollbar-thumb{background:var(--cyan2);border-radius:2px;}
   
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "WebApplication",
-  "name": "Zyforix",
-  "description": "Play-to-Earn gaming platform on Polygon Amoy Testnet. Earn $FORGE tokens playing retro and brain games.",
-  "applicationCategory": "Game",
-  "operatingSystem": "Web Browser",
-  "offers": {
-    "@type": "Offer",
-    "price": "0",
-    "priceCurrency": "USD"
-  },
-  "author": {
-    "@type": "Organization",
-    "name": "Swapplee Technologies Ltd."
-  }
-}
-</script>
+
 
 /* BG EFFECTS */
 .bg-grid{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(0,229,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.025) 1px,transparent 1px);background-size:60px 60px;}
@@ -562,6 +548,26 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
 .ao-controls.hidden{display:none}.ao-controls .c-snake,.ao-controls .c-tetris{display:none}
 .ao-controls.snake .c-snake,.ao-controls.tetris .c-tetris{display:block}
 </style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Zyforix",
+  "description": "Play-to-Earn gaming platform on Polygon Amoy Testnet. Earn $FORGE tokens playing retro and brain games.",
+  "applicationCategory": "Game",
+  "operatingSystem": "Web Browser",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "author": {
+    "@type": "Organization",
+    "name": "Swapplee Technologies Ltd."
+  }
+}
+</script>
+<link rel="stylesheet" href="/css/zyforix.css">
 </head>
 <body>
 <a href="#home" class="skip-link" style="position:absolute; top:-40px; left:0; background:var(--gold); color:#000; padding:8px; z-index:100;">Skip to main content</a>
@@ -594,55 +600,135 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
   <a href="#" onclick="dismissTgBanner();return false;" style="background:transparent;border:none;color:var(--text3);font-size:.7rem;">✕ dismiss</a>
 </div>
 
-<section id="home">
-  <div class="hero-badge"><div class="live-dot"></div>POLYGON AMOY TESTNET · LIVE · 14 GAME MODES</div>
-  <h1 class="hero-title"><span class="line1">Mine. Play Retro Games.</span><span class="line2">Earn Real Crypto.</span></h1>
-  <p class="hero-sub">Zyforix is a <strong>skill-based Play-to-Earn ecosystem</strong> on Polygon. Play real games, level up through adaptive difficulty, and withdraw <strong>$FORGE tokens</strong> instantly to your MetaMask.</p>
-  <div class="hero-btns">
-    <a class="btn-primary" href="#game-section" onclick="switchTab('mining',document.querySelector('.tab-btn'));return false;">⚡ Start Playing</a>
-    <a class="btn-tg" href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener">✈️ Play on Telegram</a>
-    <a class="btn-ghost" href="about.html">Learn More →</a>
-  </div>
-  <div class="hero-stats">
-    <div class="hstat"><span class="hstat-num" id="stat-players">—</span><span class="hstat-label">Players</span></div>
-    <div class="hstat"><span class="hstat-num" id="stat-earned">—</span><span class="hstat-label">$FORGE Earned</span></div>
-    <div class="hstat"><span class="hstat-num" id="stat-withdrawn">—</span><span class="hstat-label">$FORGE Withdrawn</span></div>
-    <div class="hstat"><span class="hstat-num" id="stat-game-modes">14</span><span class="hstat-label">Game Modes</span></div>
-    <div class="hstat"><span class="hstat-num" id="stat-withdraw-time">~3s</span><span class="hstat-label">Withdrawal Time</span></div>
-  </div>
-</section>
-
-<section id="about" class="section">
-  <div class="section-label">// ABOUT THE PROJECT</div>
-  <h2 class="section-title">Not Another <span>Clicker App.</span></h2>
-  <p class="section-sub">Zyforix rewards real skill with on-chain tokens. Games adapt to your completed stages — the more you complete, the harder and more rewarding everything becomes.</p>
-  <div class="grid-3">
-    <div class="card"><div class="feature-icon">🔗</div><div class="feature-title">On-Chain Rewards</div><p class="feature-desc">$FORGE is a real ERC-20 on Polygon Amoy. Every reward is verifiable via ForgeRewards contract — no fake balances, no rugs.</p></div>
-    <div class="card"><div class="feature-icon">🎯</div><div class="feature-title">Daily Arena Challenge</div><p class="feature-desc">Every day everyone gets the same Snake, Tetris and Shooter level. Best of 3 tries. The server replays every run to verify the score, so the leaderboard is real.</p></div>
-    <div class="card"><div class="feature-icon">🛡️</div><div class="feature-title">Signature-Verified Claims</div><p class="feature-desc">Withdrawals call <code style="color:var(--cyan);font-size:.8rem">claim(amount, claimId, deadline, sig)</code> on-chain. Each signature is unique and single-use — mathematically cheat-proof.</p></div>
-    <div class="card"><div class="feature-icon">⚡</div><div class="feature-title">Weekly Leagues &amp; Duels</div><p class="feature-desc">Climb from Bronze to Diamond in weekly groups of 30. Challenge friends to same-level duels with one link. Top Arena players win $FORGE from capped prize pools.</p></div>
-    <div class="card"><div class="feature-icon">🧠</div><div class="feature-title">Arcade + Coins</div><p class="feature-desc">14 casual arcade and brain games earn Coins for upgrades, power-ups, weapons and skins. Arena runs are pure skill: no paid boosts.</p></div>
-    <div class="card"><div class="feature-icon">✈️</div><div class="feature-title">Telegram Bot</div><p class="feature-desc">Mine, play, earn, and get notified — all inside Telegram. <a href="https://t.me/ZyforixGameBot" target="_blank" style="color:var(--cyan)">@ZyforixGameBot</a> gives you full access anywhere, anytime.</p></div>
-  </div>
-</section>
-
-<section id="how" class="section" style="padding-top:0">
-  <div class="section-label">// HOW IT WORKS</div>
-  <h2 class="section-title">Four Steps to <span>Earning</span></h2>
-  <div class="card" style="padding:0;overflow:hidden;">
-    <div class="steps">
-      <div class="step"><div class="step-num">01</div><div class="step-title">Connect Wallet</div><p class="step-desc">Link MetaMask or WalletConnect. We auto-add Polygon Amoy (Chain ID: 80002). Or use the Telegram bot instantly.</p></div>
-      <div class="step"><div class="step-num">02</div><div class="step-title">Choose a Game</div><p class="step-desc">14 modes: Mining, Shooter, Snake, Tetris, Pong, Minesweeper, Memory, Reaction, Scramble, Dice, Guess, Breakout, Simon Says, Math Blitz.</p></div>
-      <div class="step"><div class="step-num">03</div><div class="step-title">Play Today's Challenge</div><p class="step-desc">Arena: 3 tries at today's level, verified score, Coins every run, $FORGE for the top 10. Arcade: relax and earn Coins.</p></div>
-      <div class="step"><div class="step-num">04</div><div class="step-title">Withdraw Prizes</div><p class="step-desc">$FORGE you win is yours. The server issues a one-time voucher; you claim it on-chain from your own wallet in seconds.</p></div>
+<section id="home" class="hero">
+  <canvas id="hero-canvas" aria-hidden="true"></canvas>
+  <div class="hero-inner">
+    <div class="hero-badge"><span class="live-dot"></span>POLYGON AMOY TESTNET · 14 GAMES · LIVE ARENA</div>
+    <h1 class="hero-title"><span>PLAY.</span> <span>COMPETE.</span> <span class="hl">LEVEL UP.</span></h1>
+    <p class="hero-sub">Your next favourite arcade universe is here. Play classic-inspired games, conquer daily challenges, build your reputation and earn eligible <b>$FORGE</b> rewards.</p>
+    <div class="hero-btns">
+      <button class="btn-primary btn-xl" onclick="openGame('arena')">▶ PLAY NOW</button>
+      <a class="btn-ghost btn-xl" href="#arena-hub">EXPLORE THE ARENA</a>
+    </div>
+    <div class="hero-stats" role="list">
+      <div class="hstat" role="listitem"><span class="hstat-num" id="stat-players">—</span><span class="hstat-label">Players</span></div>
+      <div class="hstat" role="listitem"><span class="hstat-num" id="stat-runs">—</span><span class="hstat-label">Verified runs</span></div>
+      <div class="hstat" role="listitem"><span class="hstat-num" id="stat-reset">—</span><span class="hstat-label">New levels in</span></div>
+      <div class="hstat" role="listitem"><span class="hstat-num" id="stat-earned">—</span><span class="hstat-label">Test $FORGE won</span></div>
+      <span id="stat-withdrawn" hidden></span><span id="stat-game-modes" hidden>14</span><span id="stat-withdraw-time" hidden></span>
     </div>
   </div>
+  <a class="hero-scroll" href="#games" aria-label="Scroll to games">▾</a>
+</section>
+
+<section id="games" class="section">
+  <div class="section-label">// FEATURED GAMES</div>
+  <h2 class="section-title">Pick a <span>cabinet</span></h2>
+  <p class="section-sub">Three competitive Arena games with daily levels and verified scores, plus eleven arcade, puzzle and brain games that earn Coins for upgrades and skins.</p>
+  <div class="game-grid">
+      <button type="button" class="game-card" style="--gc:#3dffa8" onclick="playArena('snake')">
+        <span class="gc-art"><canvas class="gc-icon" data-icon="snake" width="64" height="64" aria-hidden="true"></canvas></span>
+        <span class="gc-tag">ARENA</span><span class="gc-name">Snake</span><span class="gc-desc">Daily level · verified</span>
+      </button>
+      <button type="button" class="game-card" style="--gc:#2ef2ff" onclick="playArena('tetris')">
+        <span class="gc-art"><canvas class="gc-icon" data-icon="tetris" width="64" height="64" aria-hidden="true"></canvas></span>
+        <span class="gc-tag">ARENA</span><span class="gc-name">Tetris</span><span class="gc-desc">Daily level · verified</span>
+      </button>
+      <button type="button" class="game-card" style="--gc:#ff3fb4" onclick="playArena('shooter')">
+        <span class="gc-art"><canvas class="gc-icon" data-icon="shooter" width="64" height="64" aria-hidden="true"></canvas></span>
+        <span class="gc-tag">ARENA</span><span class="gc-name">Shooter</span><span class="gc-desc">Daily level · verified</span>
+      </button>
+      <button type="button" class="game-card" style="--gc:#ffc94a" onclick="openGame('mining')">
+        <span class="gc-art"><canvas class="gc-icon" data-icon="mining" width="64" height="64" aria-hidden="true"></canvas></span>
+        <span class="gc-tag">ARCADE</span><span class="gc-name">Mining</span><span class="gc-desc">Tap, upgrade, auto-mine</span>
+      </button>
+      <button type="button" class="game-card" style="--gc:#2ef2ff" onclick="openGame('pong')">
+        <span class="gc-art"><canvas class="gc-icon" data-icon="pong" width="64" height="64" aria-hidden="true"></canvas></span>
+        <span class="gc-tag">ARCADE</span><span class="gc-name">Pong</span><span class="gc-desc">Beat the CPU to 7</span>
+      </button>
+      <button type="button" class="game-card" style="--gc:#9b5cff" onclick="openGame('breakout')">
+        <span class="gc-art"><canvas class="gc-icon" data-icon="breakout" width="64" height="64" aria-hidden="true"></canvas></span>
+        <span class="gc-tag">ARCADE</span><span class="gc-name">Breakout</span><span class="gc-desc">Power-ups & combos</span>
+      </button>
+      <button type="button" class="game-card" style="--gc:#3d7bff" onclick="openGame('minesweeper')">
+        <span class="gc-art"><canvas class="gc-icon" data-icon="minesweeper" width="64" height="64" aria-hidden="true"></canvas></span>
+        <span class="gc-tag">PUZZLE</span><span class="gc-name">Minesweeper</span><span class="gc-desc">Clear the field</span>
+      </button>
+      <button type="button" class="game-card" style="--gc:#ff3fb4" onclick="openGame('memory')">
+        <span class="gc-art"><canvas class="gc-icon" data-icon="memory" width="64" height="64" aria-hidden="true"></canvas></span>
+        <span class="gc-tag">BRAIN</span><span class="gc-name">Memory</span><span class="gc-desc">Flip & match</span>
+      </button>
+      <button type="button" class="game-card" style="--gc:#3dffa8" onclick="openGame('reaction')">
+        <span class="gc-art"><canvas class="gc-icon" data-icon="reaction" width="64" height="64" aria-hidden="true"></canvas></span>
+        <span class="gc-tag">SKILL</span><span class="gc-name">Reaction</span><span class="gc-desc">Fastest finger</span>
+      </button>
+      <button type="button" class="game-card" style="--gc:#ffc94a" onclick="openGame('scramble')">
+        <span class="gc-art"><canvas class="gc-icon" data-icon="scramble" width="64" height="64" aria-hidden="true"></canvas></span>
+        <span class="gc-tag">BRAIN</span><span class="gc-name">Scramble</span><span class="gc-desc">Unscramble crypto words</span>
+      </button>
+      <button type="button" class="game-card" style="--gc:#9b5cff" onclick="openGame('dice')">
+        <span class="gc-art"><canvas class="gc-icon" data-icon="dice" width="64" height="64" aria-hidden="true"></canvas></span>
+        <span class="gc-tag">LUCK</span><span class="gc-name">Dice Duel</span><span class="gc-desc">Higher or lower</span>
+      </button>
+      <button type="button" class="game-card" style="--gc:#2ef2ff" onclick="openGame('numguess')">
+        <span class="gc-art"><canvas class="gc-icon" data-icon="numguess" width="64" height="64" aria-hidden="true"></canvas></span>
+        <span class="gc-tag">BRAIN</span><span class="gc-name">Guess</span><span class="gc-desc">Find the number</span>
+      </button>
+      <button type="button" class="game-card" style="--gc:#3dffa8" onclick="openGame('simon')">
+        <span class="gc-art"><canvas class="gc-icon" data-icon="simon" width="64" height="64" aria-hidden="true"></canvas></span>
+        <span class="gc-tag">BRAIN</span><span class="gc-name">Simon Says</span><span class="gc-desc">Repeat the pattern</span>
+      </button>
+      <button type="button" class="game-card" style="--gc:#ffc94a" onclick="openGame('mathblitz')">
+        <span class="gc-art"><canvas class="gc-icon" data-icon="mathblitz" width="64" height="64" aria-hidden="true"></canvas></span>
+        <span class="gc-tag">BRAIN</span><span class="gc-name">Math Blitz</span><span class="gc-desc">30-second sprint</span>
+      </button>
+  </div>
+</section>
+
+<section id="arena-hub" class="section">
+  <div class="section-label">// THE ARENA</div>
+  <h2 class="section-title">Compete <span>every day</span></h2>
+  <div class="hub-grid">
+    <div class="hub-card"><div class="hub-icon"><canvas class="gc-icon" data-icon="star" width="48" height="48" aria-hidden="true"></canvas></div>
+      <h3>Daily challenges</h3><p>Everyone gets the same Snake, Tetris and Shooter level. Three tries, best score counts. The server replays every run before it reaches the leaderboard.</p>
+      <div class="hub-meta">Next level in <b id="hub-reset">—</b></div></div>
+    <div class="hub-card"><div class="hub-icon"><canvas class="gc-icon" data-icon="gem" width="48" height="48" aria-hidden="true"></canvas></div>
+      <h3>Weekly leagues</h3><p>Groups of 30. Top 5 promote, bottom 5 relegate: <span class="tier t0">Bronze</span> <span class="tier t1">Silver</span> <span class="tier t2">Gold</span> <span class="tier t3">Platinum</span> <span class="tier t4">Diamond</span>. Higher leagues play for bigger prize pools.</p>
+      <div class="hub-meta">Your league: <b id="hub-league">sign in to join</b></div></div>
+    <div class="hub-card"><div class="hub-icon"><canvas class="gc-icon" data-icon="bolt" width="48" height="48" aria-hidden="true"></canvas></div>
+      <h3>1v1 duels</h3><p>Challenge a friend with one link. Same level, one attempt each, highest score wins Coins. Works on web and in Telegram.</p>
+      <div class="hub-meta"><button class="link-btn" onclick="openGame('arena')">Start a duel →</button></div></div>
+  </div>
+</section>
+
+<section id="how" class="section">
+  <div class="section-label">// HOW ZYFORIX WORKS</div>
+  <h2 class="section-title">Play → Compete → <span>Level up</span></h2>
+  <ol class="steps-v2">
+    <li><b>Play for free</b><span>Jump in as a guest, or sign in with a wallet or Telegram so your progress is saved.</span></li>
+    <li><b>Compete in the Arena</b><span>Daily levels, weekly leagues and duels. Every score is checked by the server.</span></li>
+    <li><b>Level up</b><span>Earn XP and Coins, complete missions, unlock achievements and cosmetic skins.</span></li>
+    <li><b>Win test $FORGE</b><span>Daily and weekly top players win testnet $FORGE, claimable to your wallet on Polygon Amoy.</span></li>
+  </ol>
+</section>
+
+<section id="rewards" class="section">
+  <div class="section-label">// ACHIEVEMENTS &amp; REWARDS</div>
+  <h2 class="section-title">Missions, streaks <span>&amp; trophies</span></h2>
+  <p class="section-sub">Daily and weekly missions, streaks that forgive a missed day, and trophies for real milestones. Everything is tracked on the server from verified play and rewards XP and Coins.</p>
+  <div id="rewards-preview" class="ach-grid"></div>
+  <div style="text-align:center;margin-top:18px"><button class="btn-ghost" onclick="Progress.open()">Open my profile →</button></div>
 </section>
 
 <section id="tokenomics" class="section">
-  <div class="section-label">// TOKEN DISTRIBUTION</div>
-  <h2 class="section-title">$FORGE <span>Tokenomics</span></h2>
-  <p class="section-sub">Total supply: 100,000,000 $FORGE. Majority reserved for players, with locked team allocation and transparent liquidity.</p>
+  <div class="section-label">// THE $FORGE ECOSYSTEM</div>
+  <h2 class="section-title">Coins, XP <span>&amp; $FORGE</span></h2>
+  <div class="currency-row">
+    <div class="cur-card"><b>🪙 Coins</b><span>Earned from every game. Spend on upgrades, power-ups and skins. Not withdrawable.</span></div>
+    <div class="cur-card"><b>⭐ XP</b><span>Earned from every game. Raises your level and unlocks cosmetics.</span></div>
+    <div class="cur-card gold"><b>💎 Test $FORGE</b><span>Won only by top Arena players. A testnet token on Polygon Amoy, with no monetary value.</span></div>
+  </div>
+  <p class="section-sub" style="margin-top:18px">Total supply: 100,000,000 $FORGE. The planned distribution is shown below. Any mainnet launch will be announced separately, and no date is confirmed.</p>
   <div class="grid-2" style="align-items:center;">
     <div>
       <div class="token-ring">
@@ -742,7 +828,8 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
       </div>
       <div class="game-body">
         <div class="mine-status-row"><div class="status-dot" id="status-dot"></div><span id="mine-label">Start session to begin earning</span></div>
-        <span class="mine-rock" id="mine-rock" onclick="tapRock()">🪨</span>
+        <button type="button" class="mine-stage" id="mine-rock" onclick="tapRock()" aria-label="Tap the rock to mine"><canvas id="mine-canvas" width="360" height="220"></canvas></button>
+        <p class="earn-note">⛏️ Mining earns <b>Coins</b> for upgrades, power-ups and skins. Coins can't be withdrawn — $FORGE comes only from Arena prizes.</p>
         <div class="bar-wrap"><div class="bar-label"><span>⚡ ENERGY</span><span id="energy-text">100/100</span></div><div class="bar-track"><div class="bar-fill energy-fill" id="energy-bar" style="width:100%"></div></div></div>
         <div id="auto-section" style="display:none;" class="bar-wrap"><div class="bar-label"><span>🤖 AUTO-MINE</span><span id="auto-time-left">60:00</span></div><div class="bar-track"><div class="bar-fill auto-fill" id="auto-bar" style="width:100%"></div></div></div>
         <div style="margin-top:12px;">
@@ -750,9 +837,9 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           <button class="action-btn secondary" onclick="switchTab('shop',[...document.querySelectorAll('.tab-btn')].find(b=>b.textContent.includes('Shop')))">🛒 Shop</button>
         </div>
         <div class="upgrade-grid">
-          <div class="upgrade-card" onclick="buyMineUpgrade('pickaxe')"><div class="uc-icon">⛏️</div><div class="uc-name">PICKAXE</div><div class="uc-cost" id="uc-cost-pickaxe">0.3 $F</div><div class="uc-level" id="uc-lvl-pickaxe">Lv.0</div></div>
-          <div class="upgrade-card" onclick="buyMineUpgrade('drill')"><div class="uc-icon">🔩</div><div class="uc-name">DRILL</div><div class="uc-cost" id="uc-cost-drill">0.60 $F</div><div class="uc-level" id="uc-lvl-drill">Lv.0</div></div>
-          <div class="upgrade-card" onclick="buyMineUpgrade('laser')"><div class="uc-icon">🔴</div><div class="uc-name">LASER</div><div class="uc-cost" id="uc-cost-laser">1.50 $F</div><div class="uc-level" id="uc-lvl-laser">Lv.0</div></div>
+          <div class="upgrade-card" onclick="buyMineUpgrade('pickaxe')"><div class="uc-icon">⛏️</div><div class="uc-name">PICKAXE</div><div class="uc-cost" id="uc-cost-pickaxe">100 🪙</div><div class="uc-level" id="uc-lvl-pickaxe">Lv.0</div></div>
+          <div class="upgrade-card" onclick="buyMineUpgrade('drill')"><div class="uc-icon">🔩</div><div class="uc-name">DRILL</div><div class="uc-cost" id="uc-cost-drill">200 🪙</div><div class="uc-level" id="uc-lvl-drill">Lv.0</div></div>
+          <div class="upgrade-card" onclick="buyMineUpgrade('laser')"><div class="uc-icon">🔴</div><div class="uc-name">LASER</div><div class="uc-cost" id="uc-cost-laser">500 🪙</div><div class="uc-level" id="uc-lvl-laser">Lv.0</div></div>
         </div>
       </div>
     </div>
@@ -830,12 +917,13 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
         </div>
       </div>
       <div class="game-body" style="padding:12px;">
-        <canvas id="tetris-canvas" width="200" height="400" style="max-width:min(200px,50vw);height:auto;"></canvas>
+        <canvas id="tetris-canvas" width="300" height="400" style="max-width:100%;height:auto;" aria-label="Tetris board"></canvas>
         <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;justify-content:center;">
           <button class="dpad-btn" style="width:46px;height:42px;border-radius:8px;" onpointerdown="tetMove(-1)">◀</button>
           <button class="dpad-btn" style="width:58px;height:42px;border-radius:8px;" onpointerdown="tetRotate()">↻</button>
           <button class="dpad-btn" style="width:46px;height:42px;border-radius:8px;" onpointerdown="tetMove(1)">▶</button>
-          <button class="dpad-btn" style="width:58px;height:42px;border-radius:8px;" onpointerdown="tetDrop()">▼▼</button>
+          <button class="dpad-btn" style="width:58px;height:42px;border-radius:8px;" onpointerdown="tetDrop()" aria-label="Hard drop">▼▼</button>
+          <button class="dpad-btn" style="width:58px;height:42px;border-radius:8px;" onpointerdown="tetHold()" aria-label="Hold piece">HOLD</button>
           <button class="action-btn" style="margin:0;" onclick="startTetris()">▶ Start</button>
         </div>
       </div>
@@ -897,9 +985,12 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
         </div>
       </div>
       <div class="game-body">
-        <p style="font-family:var(--font-mono);font-size:.7rem;color:var(--text2);margin-bottom:8px">Left click = reveal · Right click / long press = flag</p>
+        <p style="font-family:var(--font-mono);font-size:.74rem;color:var(--text2);margin-bottom:8px">Tap = reveal · Long-press or Flag mode = flag</p>
         <div class="ms-board" id="ms-board"></div>
-        <button class="action-btn" style="margin-top:14px;" onclick="initMinesweeper()">🔄 New Game</button>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap">
+          <button class="action-btn secondary ms-flagmode" aria-pressed="false" onclick="msToggleFlagMode(this)">⚑ Flag mode</button>
+          <button class="action-btn" onclick="initMinesweeper()">🔄 New Game</button>
+        </div>
       </div>
     </div>
 
@@ -956,9 +1047,11 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
       <div class="game-body" style="text-align:center;">
         <div class="sc-timer-bar"><div class="sc-timer-fill" id="sc-timer-fill" style="width:100%"></div></div>
         <div style="font-size:.76rem;color:var(--text3);font-family:var(--font-mono);margin-bottom:10px" id="sc-hint">Unscramble the crypto word</div>
-        <div class="sc-word" id="sc-word">TELLAW</div>
-        <input type="text" class="form-input" id="sc-input" placeholder="Type your answer..." onkeydown="if(event.key==='Enter')checkScramble()">
+        <div class="sc-word" id="sc-word" aria-label="Scrambled letters">TELLAW</div>
+        <input type="text" class="form-input" id="sc-input" placeholder="Tap the letters or type…" autocomplete="off" autocapitalize="characters" onkeydown="if(event.key==='Enter')checkScramble()">
         <div>
+          <button class="action-btn secondary" onclick="resetScTiles()">⌫ Clear</button>
+          <button class="action-btn secondary" onclick="shuffleScTiles()">⤮ Shuffle</button>
           <button class="action-btn" onclick="checkScramble()">✓ Submit</button>
           <button class="action-btn secondary" onclick="nextScramble(true)">↻ Skip (−streak)</button>
         </div>
@@ -975,13 +1068,15 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
         </div>
       </div>
       <div class="game-body" style="text-align:center;">
-        <p style="color:var(--text2);font-size:.88rem;margin-bottom:8px">Will the sum of two dice be <strong style="color:var(--gold)">higher</strong> or <strong style="color:var(--cyan)">lower</strong> than 7?</p>
+        <p style="color:var(--text2);font-size:.92rem;margin-bottom:4px">Will the sum of two dice be <strong style="color:var(--gold)">higher than 7</strong> or <strong style="color:var(--cyan)">7 or lower</strong>?</p>
+        <p class="dice-odds">Odds: higher than 7 = 15 in 36 (41.7%) · 7 or lower = 21 in 36 (58.3%). Rolls use your browser's secure random generator. Coins only — no real money.</p>
         <div class="dice-display">
           <div class="die" id="die1">🎲</div>
           <div style="font-family:var(--font-head);font-size:1.3rem;align-self:center;color:var(--text3)">+</div>
           <div class="die" id="die2">🎲</div>
         </div>
-        <div style="font-family:var(--font-head);font-size:1.1rem;color:var(--gold);margin:8px 0;" id="dice-sum-display">Roll the dice!</div>
+        <div style="font-family:var(--font-head);font-size:1.1rem;color:var(--gold);margin:8px 0;" id="dice-sum-display" aria-live="polite">Roll the dice!</div>
+        <div class="dice-history" id="dice-history" aria-label="Recent sums"></div>
         <div style="display:flex;gap:10px;justify-content:center;margin-top:12px;">
           <button class="action-btn" onclick="rollDice(true)">📈 Higher (&gt;7)</button>
           <button class="action-btn secondary" onclick="rollDice(false)">📉 Lower (≤7)</button>
@@ -1000,6 +1095,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
       </div>
       <div class="game-body" style="text-align:center;">
         <p id="ng-range" style="font-family:var(--font-head);font-size:.95rem;color:var(--text2);margin-bottom:12px">Guess 1–100</p>
+        <div class="ng-bar" aria-hidden="true"><div class="ng-bar-fill" id="ng-bar-fill"></div><span>1</span><span>100</span></div>
         <div id="ng-dots" style="display:flex;gap:4px;margin:0 auto 12px;flex-wrap:wrap;justify-content:center;max-width:200px;"></div>
         <div class="diff-badge diff-easy" id="ng-hint" style="font-size:.78rem;padding:4px 12px;border-radius:6px;margin-bottom:12px;">Enter your first guess...</div>
         <input type="number" class="form-input" id="ng-input" placeholder="1 – 100" onkeydown="if(event.key==='Enter')makeGuess()">
@@ -1138,7 +1234,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
             <div class="weapon-desc">Two parallel bullets. Double the coverage width.</div>
             <div class="weapon-cost">🪙 3,000 Coins</div>
             <div class="weapon-status" id="wstatus-1">🔒 LOCKED</div>
-            <button class="action-btn secondary" style="margin-top:6px;width:100%;font-size:.6rem;padding:7px;" id="wbuy-1" onclick="buyWeapon(1)">Unlock 22.5 $F</button>
+            <button class="action-btn secondary" style="margin-top:6px;width:100%;font-size:.6rem;padding:7px;" id="wbuy-1" onclick="buyWeapon(1)">Unlock 3,000 🪙</button>
           </div>
           <div class="weapon-card" id="wcard-2">
             <div class="weapon-icon">💥</div>
@@ -1146,7 +1242,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
             <div class="weapon-desc">3-way fan spread. Wide area damage per shot.</div>
             <div class="weapon-cost">🪙 6,000 Coins</div>
             <div class="weapon-status" id="wstatus-2">🔒 LOCKED</div>
-            <button class="action-btn secondary" style="margin-top:6px;width:100%;font-size:.6rem;padding:7px;" id="wbuy-2" onclick="buyWeapon(2)">Unlock 45.0 $F</button>
+            <button class="action-btn secondary" style="margin-top:6px;width:100%;font-size:.6rem;padding:7px;" id="wbuy-2" onclick="buyWeapon(2)">Unlock 6,000 🪙</button>
           </div>
           <div class="weapon-card" id="wcard-3">
             <div class="weapon-icon">🔴</div>
@@ -1154,7 +1250,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
             <div class="weapon-desc">Wide beam that pierces through multiple enemies.</div>
             <div class="weapon-cost">🪙 12,000 Coins</div>
             <div class="weapon-status" id="wstatus-3">🔒 LOCKED</div>
-            <button class="action-btn secondary" style="margin-top:6px;width:100%;font-size:.6rem;padding:7px;" id="wbuy-3" onclick="buyWeapon(3)">Unlock 90.0 $F</button>
+            <button class="action-btn secondary" style="margin-top:6px;width:100%;font-size:.6rem;padding:7px;" id="wbuy-3" onclick="buyWeapon(3)">Unlock 12,000 🪙</button>
           </div>
           <div class="weapon-card" id="wcard-4">
             <div class="weapon-icon">💠</div>
@@ -1162,7 +1258,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
             <div class="weapon-desc">Huge orb with massive AoE damage. Slow fire rate.</div>
             <div class="weapon-cost">🪙 25,000 Coins</div>
             <div class="weapon-status" id="wstatus-4">🔒 LOCKED</div>
-            <button class="action-btn purple" style="margin-top:6px;width:100%;font-size:.6rem;padding:7px;" id="wbuy-4" onclick="buyWeapon(4)">Unlock 180.0 $F</button>
+            <button class="action-btn purple" style="margin-top:6px;width:100%;font-size:.6rem;padding:7px;" id="wbuy-4" onclick="buyWeapon(4)">Unlock 25,000 🪙</button>
           </div>
         </div>
 
@@ -1224,7 +1320,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
         </div>
       </div>
       <div class="game-body" style="overflow-y:auto;max-height:460px;padding-top:8px;">
-        <div style="text-align:center;margin-bottom:16px;font-family:var(--font-mono);font-size:.7rem;color:var(--text2);">Buy with real USD · All $FORGE converts to real value at mainnet Q2 2027</div>
+        <div style="text-align:center;margin-bottom:16px;font-family:var(--font-mono);font-size:.7rem;color:var(--text2);">Paid in USD via Stripe · $FORGE in bundles is a testnet token with no monetary value · Items are cosmetic or convenience only</div>
         <div class="shop-grid" style="max-width:800px;">
           <div class="shop-item" style="border-color:rgba(245,200,66,.4);background:rgba(245,200,66,.05);">
             <div class="si-icon">⚡</div><div class="si-name">FORGE STARTER PACK</div>
@@ -1424,7 +1520,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
               <div style="font-size:.7rem;color:var(--text3);font-family:var(--font-mono);text-transform:uppercase;letter-spacing:1px;">Connected Address</div>
               <div class="wallet-addr" id="connected-addr">0x...</div>
               <div class="wallet-balance" id="wallet-balance-display">0.0000</div>
-              <div class="wallet-balance-label">$FORGE Available to Withdraw</div>
+              <div class="wallet-balance-label">Test $FORGE available to claim <span class="testnet-tag">AMOY TESTNET</span></div>
             </div>
             <div class="wallet-card">
               <div style="font-size:.72rem;color:var(--text2);margin-bottom:10px;font-family:var(--font-mono);">WITHDRAW TOKENS</div>
@@ -1522,13 +1618,44 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
 </section>
 
 <!-- ROADMAP -->
+<section id="telegram-play" class="section">
+  <div class="tg-hero">
+    <div><div class="section-label">// TELEGRAM</div>
+      <h2 class="section-title">Your arcade, <span>in your chats</span></h2>
+      <p class="section-sub">Open Zyforix inside Telegram: same account, same Arena, same leaderboard. Buy skins and the Forge Pass with Telegram Stars, and invite friends with your referral link.</p>
+      <a class="btn-tg btn-xl" href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener">✈️ Open @ZyforixGameBot</a></div>
+    <div class="tg-phone" aria-hidden="true"><canvas class="gc-icon" data-icon="ship" width="96" height="96"></canvas><span>ZYFORIX</span></div>
+  </div>
+</section>
+
+<section id="faq" class="section">
+  <div class="section-label">// FAQ</div>
+  <h2 class="section-title">Good <span>questions</span></h2>
+  <div class="faq-list">
+    <details class="faq"><summary>Is Zyforix free to play?</summary><p>Yes. Every game is free. Coin packs, skins and the Forge Pass are optional cosmetics and conveniences. Arena scores can't be bought.</p></details>
+    <details class="faq"><summary>What is test $FORGE?</summary><p>$FORGE currently runs on the Polygon Amoy testnet. Testnet tokens have no monetary value. You can claim the test $FORGE you win to your wallet to try the full flow.</p></details>
+    <details class="faq"><summary>How do you stop cheating?</summary><p>Arena games are deterministic. Your inputs are sent to the server, which replays the run from the same seed and only counts the score it reproduces. Balances and rewards live on the server, and withdrawals use one-time signed vouchers.</p></details>
+    <details class="faq"><summary>Do I need a wallet?</summary><p>No. You can play as a guest or inside Telegram. A wallet is only needed to claim test $FORGE on-chain.</p></details>
+    <details class="faq"><summary>What do Coins do?</summary><p>Coins buy mining upgrades, power-ups, weapons and skins. They are not withdrawable.</p></details>
+    <details class="faq"><summary>Does it work on my phone?</summary><p>Yes. Zyforix is built for phones first, works inside Telegram, and can be installed as an app from your browser menu.</p></details>
+  </div>
+</section>
+
+<section id="final-cta" class="section">
+  <div class="final-cta">
+    <h2>PLAY THE CLASSICS.<br><span>MASTER THE ARENA.</span></h2>
+    <p>Today's levels are live. Three tries. Go.</p>
+    <button class="btn-primary btn-xl" onclick="openGame('arena')">▶ PLAY NOW</button>
+  </div>
+</section>
+
 <section id="roadmap" class="section">
   <div class="section-label">// DEVELOPMENT ROADMAP</div>
   <h2 class="section-title">What's <span>Coming</span></h2>
   <div class="grid-4">
     <div class="card" style="border-color:rgba(0,255,157,.3);"><div class="rm-phase done">✓ Q1 2026 — COMPLETE</div><div class="rm-title">Foundation</div><div class="rm-desc">ForgeRewards contract, 14 game modes, MetaMask integration, signature-based claims, Shop, Airdrops, Telegram bot live.</div></div>
     <div class="card" style="border-color:rgba(245,200,66,.3);"><div class="rm-phase act">→ Q1 2027 — IN PROGRESS</div><div class="rm-title">Expansion</div><div class="rm-desc">NFT reward badges, staking pools, Telegram leaderboard bots, adaptive difficulty v2, multiplayer PvP.</div></div>
-    <div class="card"><div class="rm-phase plan">Q2 2027 — PLANNED</div><div class="rm-title">Mainnet Launch</div><div class="rm-desc">Polygon mainnet migration, DEX listing on QuickSwap, CertiK security audit, governance token voting.</div></div>
+    <div class="card"><div class="rm-phase plan">TARGET Q2 2027 · NOT CONFIRMED</div><div class="rm-title">Mainnet Launch</div><div class="rm-desc">Polygon mainnet migration, DEX listing on QuickSwap, CertiK security audit, governance token voting.</div></div>
     <div class="card"><div class="rm-phase plan">Q3 2027 — FUTURE</div><div class="rm-title">Ecosystem</div><div class="rm-desc">DAO governance, cross-chain bridges, guild system, seasonal tournament prize pools up to 10,000 $FORGE.</div></div>
   </div>
 </section>
@@ -1538,7 +1665,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
     <div class="footer-top">
       <div class="footer-brand">
         <img src="Zyforix%20Logo.png" alt="Zyforix Logo" style="height:44px;width:auto;object-fit:contain;filter:drop-shadow(0 0 8px rgba(245,200,66,.3));margin-bottom:8px;display:block;">
-        <p>A skill-based Play-to-Earn gaming platform built on Polygon. Real games. Real tokens. Real withdrawals — verified on-chain.</p>
+        <p>A retro arcade with a skill-based Arena, built on Polygon. Scores are verified by the server; prizes are test $FORGE on the Amoy testnet, which has no monetary value.</p>
         <div class="made-by">Built with ❤️ by <strong>Swapplee Technologies Ltd.</strong></div>
         <div class="network-badge" style="margin-top:12px;">⬡ Polygon Amoy Testnet · Chain ID 80002</div>
       </div>
@@ -1591,9 +1718,11 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
 
 <script src="/js/config.js"></script>
 <script src="/js/engines/zy-engines.js"></script>
+<script src="/js/fx.js"></script>
 <script src="/js/net.js"></script>
 <script src="/js/game.js"></script>
 <script src="/js/arena.js"></script>
+<script src="/js/app.js"></script>
 <div id="arena-overlay" class="arena-overlay" style="display:none">
   <div class="ao-top"><span id="ao-mode"></span><button class="ao-x" onclick="Arena.close()" aria-label="Close">✕</button></div>
   <div class="ao-hud" id="ao-hud"></div>
