@@ -63,6 +63,7 @@ const DailyArcade = (() => {
     }
     body.appendChild(triviaCard(d.trivia));
     if (d.signed_in) body.appendChild(challengeCard(d.challenge));
+    if (d.signed_in) body.appendChild(socialCard());
     if (d.signed_in) {
       const tabs = document.createElement('div'); tabs.className = 'da-tabs'; tabs.setAttribute('role', 'tablist');
       [['daily', `Today's quests`], ['weekly', 'This week'], ['done', 'Completed']].forEach(([k, label]) => {
@@ -123,6 +124,14 @@ const DailyArcade = (() => {
       b.onclick = () => { close(); if (typeof playArena === 'function') playArena(g); };
       row.appendChild(b);
     });
+    return c;
+  }
+  function socialCard() {
+    const c = document.createElement('div'); c.className = 'da-card';
+    c.innerHTML = `<div class="da-kicker">PLAY WITH FRIENDS</div><small class="da-note">Send a same-level challenge, or invite a friend. Completed challenges count toward the Social quest.</small>
+      <div class="da-social"><button type="button" class="btn-primary" data-a="duel">⚔️ Challenge a friend</button><button type="button" class="btn-ghost" data-a="invite">📣 Invite friends</button></div>`;
+    c.querySelector('[data-a=duel]').onclick = () => { close(); if (typeof Arena !== 'undefined' && Arena.createDuel) Arena.createDuel('snake'); else ShareKit.composer('snake', d => playArena && playArena(d.game)); };
+    c.querySelector('[data-a=invite]').onclick = () => { close(); if (typeof openGame === 'function') openGame('referrals'); };
     return c;
   }
   function questCard(q, i) {
@@ -265,6 +274,13 @@ const DailyArcade = (() => {
       <p class="da-note">New questions every day at 00:00 UTC. Your total this week counts toward the weekly championship.</p></div>`;
     const b = Object.assign(document.createElement('button'), { type: 'button', className: 'btn-primary btn-xl', textContent: 'Back to the Daily Arcade' });
     b.onclick = endQuiz; quiz.el.querySelector('.dz-res').appendChild(b);
+    const sh = Object.assign(document.createElement('button'), { type: 'button', className: 'btn-ghost', textContent: '📣 Share my score' });
+    sh.onclick = () => ShareKit.sheet({ what: 'trivia', ref: data && data.day, title: 'Share your quiz score',
+      text: `🧠 I got ${right}/5 on today's Zyforix trivia (${num(r.score)} points). Same questions for everyone. Can you beat it?`,
+      url: location.origin + '/?tab=daily', note: 'Your friends get the same five questions today.',
+      cardOpts: { kind: 'trivia', game: 'trivia', username: (data && data.profile && data.profile.username) || 'Player', avatar: data && data.profile && data.profile.avatar, score: r.score,
+                  headline: perfect ? 'PERFECT QUIZ!' : `${right}/5 CORRECT`, sub: 'DAILY TRIVIA · 5 QUESTIONS' } });
+    quiz.el.querySelector('.dz-res').appendChild(sh);
     paintIcons(quiz.el);
     FX.confetti(); FX.sfx(perfect ? 'win' : 'power'); FX.haptic('success');
     if (typeof S !== 'undefined' && r.rewards) { S.coins = (+S.coins || 0) + r.rewards.coins; if (typeof updateUI === 'function') updateUI(); }

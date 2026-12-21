@@ -2077,6 +2077,7 @@ async function getUserGameScore(game) {
 // Scramble timer only runs when scramble tab is active
 // ============================================================
 function switchTab(tab,btn){
+  if(tab==='referrals'&&typeof Referrals!=='undefined')setTimeout(()=>Referrals.load(),50);
   // Stop all active game loops
   if(snakeLoop){clearInterval(snakeLoop);snakeLoop=null;SN.running=false;}
   if(SN.stopDraw){SN.stopDraw();SN.stopDraw=null;}

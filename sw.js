@@ -3,8 +3,8 @@
  * - Page navigations: network first, cached page when offline.
  * - Never touches API calls (Supabase is another origin), wallet traffic or POST requests,
  *   so no account data, balances or transactions are ever cached. */
-const VERSION = 'zy-v4';
-const SHELL = ['/', '/css/zyforix.css', '/js/fx.js', '/js/config.js', '/js/engines/zy-engines.js', '/js/net.js', '/js/game.js', '/js/arena.js', '/js/daily.js', '/js/app.js',
+const VERSION = 'zy-v5';
+const SHELL = ['/', '/css/zyforix.css', '/js/fx.js', '/js/share.js', '/js/config.js', '/js/engines/zy-engines.js', '/js/net.js', '/js/game.js', '/js/arena.js', '/js/daily.js', '/js/app.js',
                '/android-chrome-192x192.png', '/favicon-32x32.png'];
 
 self.addEventListener('install', e => {

@@ -129,7 +129,9 @@ const Arena = (() => {
     const box = $('arena-duels'); if (!box) return;
     if (!Net.token) { box.innerHTML = ''; return; }
     if (!duels.length) { box.innerHTML = '<div class="arena-note">No duels yet. Press ⚔️ Duel on any game and send the link to a friend.</div>'; return; }
-    box.innerHTML = duels.map(d => {
+    const w = duels.filter(d => d.status === 'done' && d.you_won).length, l = duels.filter(d => d.status === 'done' && d.you_won === false && d.winner).length,
+          t = duels.filter(d => d.status === 'done' && !d.winner).length;
+    box.innerHTML = `<div class="arena-note">Record: <b>${w}W · ${l}L · ${t}T</b> (last ${duels.length})</div>` + duels.map(d => {
       const g = GAMES[d.game];
       const vs = d.you === 'creator' ? (d.opponent || 'waiting for a friend…') : d.creator;
       let status = d.status === 'done' ? (d.you_won ? '🏆 You won' : d.winner ? '💀 You lost' : '🤝 Tie')
@@ -137,7 +139,7 @@ const Arena = (() => {
       const mine = d[d.you + '_score'], theirs = d[(d.you === 'creator' ? 'opponent' : 'creator') + '_score'];
       return `<div class="duel-row" data-id="${esc(d.id)}"><span>${g.icon} vs ${esc(vs)}</span>
         <span class="sc">${mine ?? '–'} : ${theirs === 'played' ? '?' : theirs ?? '–'}</span><span>${status}</span>
-        ${d.status === 'open' ? '<button class="share">Share</button>' : ''}</div>`;
+        ${d.views ? `<small>${d.views} 👀</small>` : ''}<button class="share">${d.status === 'open' ? 'Send' : 'Share'}</button></div>`;
     }).join('');
     box.querySelectorAll('.duel-row').forEach(row => {
       const d = duels.find(x => x.id === row.dataset.id);
@@ -314,7 +316,13 @@ const Arena = (() => {
       <button class="action-btn secondary" id="res-again">${r.mode === 'daily' ? '🔁 Again' : '🎯 Practice again'}</button>
       <button class="action-btn secondary" onclick="Arena.close()">✕ Close</button></div>`;
     const game = cur.game, mode = r.mode;
-    $('res-share').onclick = () => shareScore(game, r);
+    if (r.mode === 'duel' && r.duel) {
+      const d = r.duel, waiting = d.status !== 'done';
+      $('res-share').textContent = waiting ? (d.you === 'creator' ? '📣 Send challenge' : '📣 Share') : d.you_won ? '🏆 Share your win' : '📣 Share result';
+      $('res-share').onclick = () => ShareKit.shareDuel(d, r.score);
+      if (d.status === 'done' && d.you_won) { FX.confetti(); FX.sfx('win'); FX.haptic('success'); }
+      if (waiting && d.you === 'creator') setTimeout(() => ShareKit.shareDuel(d, r.score), 700);
+    } else $('res-share').onclick = () => shareScore(game, r);
     if ($('res-duel')) $('res-duel').onclick = () => { close(); createDuel(game); };
     $('res-again').onclick = () => { close(); start(game, mode === 'daily' ? 'daily' : 'practice'); };
   }
@@ -340,19 +348,10 @@ const Arena = (() => {
   // ── duels ──────────────────────────────────────────────────────────
   async function createDuel(game) {
     if (!Net.requireLogin()) return;
-    try {
-      const d = await Net.post('/api/duel', { game });
-      await shareDuel(d, true);
-      start(game, 'duel', d.id);
-    } catch (e) { toast('❌ ' + e.message, 'err'); }
+    ShareKit.composer(game, d => { toast('⚔️ Challenge created — set your score, then send it!', 'info'); start(d.game, 'duel', d.id); });
   }
 
-  async function shareDuel(d, first) {
-    const g = GAMES[d.game];
-    const text = `⚔️ I challenge you to a ${g.name} duel on Zyforix! Same level, one try each.`;
-    await share(text, (inTg() && d.link_telegram) || d.link_web);
-    if (first) toast('Duel link ready — now set your score!', 'info');
-  }
+  async function shareDuel(d) { ShareKit.shareDuel(d); }
 
   async function openDuel(id) {
     let d;
@@ -367,7 +366,7 @@ const Arena = (() => {
       box.innerHTML = `<b>${g.icon} Duel ${esc(d.creator)} vs ${esc(d.opponent || '…')}</b> — ${d.status === 'done' ? `${d.creator_score} : ${d.opponent_score}` : d.status}`;
       return;
     }
-    box.innerHTML = `<b>⚔️ ${esc(d.creator)} challenged you to ${g.icon} ${g.name}!</b> Same level, one attempt each.
+    box.innerHTML = `<b>⚔️ ${esc(d.creator)} challenged you to ${g.icon} ${g.name}!</b> ${d.message ? `<i>“${esc(d.message)}”</i> ` : ''}Same level, one attempt each. Their score stays hidden until you play.
       <button class="action-btn" id="accept-duel">Accept duel</button>`;
     $('accept-duel').onclick = () => { box.style.display = 'none'; start(d.game, 'duel', d.id); };
   }

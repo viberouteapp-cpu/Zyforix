@@ -14,6 +14,7 @@ import { handleUpdate, setupWebhook } from "./bot.ts";
 import * as prog from "./progress.ts";
 import * as eng from "./engagement.ts";
 import * as adm from "./admin-engage.ts";
+import * as social from "./social.ts";
 
 const app = new Hono();
 
@@ -69,7 +70,11 @@ app.post("/api/auth/telegram", async (c) => {
   const b = await body(c);
   const tgUser = await auth.verifyTelegramInitData(str(b.init_data, 4096));
   const uid = String(tgUser.id);
-  const state = await tx(async (t) => { await eco.ensureUser(t, uid, tgUser.username || tgUser.first_name); await eco.markActive(t, uid); return eco.fullState(t, uid); });
+  const state = await tx(async (t) => {
+    await eco.ensureUser(t, uid, tgUser.username || tgUser.first_name); await eco.markActive(t, uid);
+    await social.noteLogin(t, uid, ip(c), { source: b.attribution?.source || "telegram", campaign: b.attribution?.campaign });
+    return eco.fullState(t, uid);
+  });
   return c.json({ token: await auth.makeToken(uid, "telegram"), state });
 });
 
@@ -85,6 +90,7 @@ app.post("/api/auth/wallet", async (c) => {
   const { uid, state } = await tx(async (t) => {
     const uid = await eco.userForWallet(t, address);
     await eco.markActive(t, uid);
+    await social.noteLogin(t, uid, ip(c), b.attribution);
     return { uid, state: await eco.fullState(t, uid) };
   });
   return c.json({ token: await auth.makeToken(uid, "wallet"), state });
@@ -137,7 +143,22 @@ app.post("/api/airdrop", async (c) => {
     return r;
   }));
 });
-app.post("/api/referral", async (c) => { const u = await user(c); const b = await body(c); return c.json(await tx((t) => eco.applyReferral(t, u.user_id, str(b.code, 40)))); });
+app.post("/api/referral", async (c) => {
+  const u = await user(c); await limit(`refapply:${u.user_id}`, 10); const b = await body(c);
+  return c.json(await tx((t) => eco.applyReferral(t, u.user_id, str(b.code, 40), b.source, b.campaign)));
+});
+app.get("/api/referrals", async (c) => { const u = await user(c); await limit(`refdash:${u.user_id}`, 30); return c.json(await tx((t) => social.referralDashboard(t, u.user_id))); });
+app.post("/api/ref/click", async (c) => {
+  await limit(`refclick:${ip(c)}`, 30);
+  const b = await body(c);
+  return c.json(await tx((t) => social.recordClick(t, str(b.code, 40), ip(c), (c.req.header("user-agent") || "").slice(0, 200), b.channel, b.campaign)));
+});
+app.post("/api/share", async (c) => {
+  const u = await auth.optionalUser(c.req.header("authorization"));
+  await limit(`share:${u?.user_id ?? ip(c)}`, 30);
+  const b = await body(c);
+  return c.json(await tx((t) => social.recordShare(t, u?.user_id ?? null, b.what, b.ref, b.channel)));
+});
 
 // ── withdrawals ──────────────────────────────────────────────────────
 app.post("/api/withdraw", async (c) => {
@@ -193,12 +214,17 @@ app.post("/api/duel", async (c) => {
   const u = await user(c);
   await limit(`duel:${u.user_id}`, 10);
   const b = await body(c);
-  return c.json(await tx((t) => arena.createDuel(t, u.user_id, String(b.game ?? ""))));
+  return c.json(await tx((t) => arena.createDuel(t, u.user_id, String(b.game ?? ""), typeof b.message === "string" ? b.message.slice(0, 200) : null)));
 });
 app.get("/api/duels", async (c) => { const u = await user(c); return c.json(await tx((t) => arena.myDuels(t, u.user_id))); });
 app.get("/api/duel/:id", async (c) => {
   const u = await auth.optionalUser(c.req.header("authorization"));
-  return c.json(await tx((t) => arena.duelView(t, c.req.param("id").slice(0, 20), u?.user_id ?? null)));
+  const id = c.req.param("id").slice(0, 20);
+  return c.json(await tx(async (t) => {
+    const v = await arena.duelView(t, id, u?.user_id ?? null);
+    if (v.you !== "creator") await social.recordDuelView(t, id, u?.user_id ?? null, ip(c), (c.req.header("user-agent") || "").slice(0, 200));
+    return v;
+  }));
 });
 app.get("/api/replay/:id", async (c) => c.json(await tx((t) => arena.getReplay(t, c.req.param("id").slice(0, 40)))));
 
@@ -287,6 +313,7 @@ app.post("/api/jobs/run", async (c) => {
   if (want("league")) out.league = await tx(arena.closeLeagueWeeks);
   if (want("trivia")) out.trivia = await tx(eng.closeTriviaWeeks);
   if (want("community")) out.community = await tx(eng.closeCommunityGoals);
+  if (want("referrals")) out.referrals = await tx(social.qualifyReferrals);
   if (want("housekeeping")) out.housekeeping = await tx(async (t) => {
     await t`UPDATE duels SET status = 'expired' WHERE status = 'open' AND expires_at < NOW()`;
     await t`DELETE FROM rate_limits WHERE window_start < NOW() - INTERVAL '1 hour'`;
@@ -321,6 +348,12 @@ app.post("/api/admin/users/:id/flag", async (c) => {
   requireAdmin(c); const b = await body(c);
   const id = c.req.param("id"); if (!/^-?\d{1,20}$/.test(id)) throw new GameError("Invalid user", 422);
   return c.json(await tx((t) => adm.flagUser(t, id, b.flag ? str(b.flag, 120) : null)));
+});
+app.get("/api/admin/referrals", async (c) => { requireAdmin(c); return c.json(await tx(social.referralCampaignStats)); });
+app.post("/api/admin/referrals/:id/review", async (c) => {
+  requireAdmin(c); const b = await body(c);
+  const id = c.req.param("id"); if (!/^-?\d{1,20}$/.test(id)) throw new GameError("Invalid user", 422);
+  return c.json(await tx((t) => social.reviewReferral(t, id, String(b.decision || ""), "admin")));
 });
 app.post("/api/admin/telegram/setup", async (c) => { requireAdmin(c); return c.json(await setupWebhook()); });
 

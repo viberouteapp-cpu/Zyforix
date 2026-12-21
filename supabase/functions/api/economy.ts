@@ -3,6 +3,7 @@
 //   $FORGE — users.balance: only from capped Arena prizes, Stripe bundles, referral cuts.
 import { config } from "./config.ts";
 import { D, Decimal, GameError, iso, num, q18, q4, type Tx } from "./db.ts";
+import { CUT_CAPS, screenReferral } from "./social.ts";
 
 export const UPGRADE_COSTS: Record<string, number[]> = {
   pickaxe: [100, 250, 500, 1000, 2000], drill: [200, 450, 900, 1800, 4000], laser: [500, 1100, 2200, 4400, 10000],
@@ -200,28 +201,36 @@ export async function earnBatch(t: Tx, uid: string, items: any[]) {
            coins_today: num(today), coin_cap: num(DAILY_COIN_CAP) };
 }
 
-async function referredBy(t: Tx, uid: string): Promise<string | null> {
-  const [r] = await t`SELECT referred_by FROM users WHERE user_id = ${uid}`;
-  return r?.referred_by ? String(r.referred_by) : null;
+async function qualifiedReferrer(t: Tx, uid: string): Promise<any | null> {
+  const [r] = await t`SELECT r.referrer_id, r.coins_earned, r.reward_earned FROM referrals r
+                      WHERE r.referred_id = ${uid} AND r.status = 'qualified' FOR UPDATE`;
+  return r || null;
 }
 
+/** One level only, and only once the referred player has qualified; capped per referred player. */
 async function referralCoinCut(t: Tx, uid: string, amount: Decimal) {
-  const ref = await referredBy(t, uid);
-  if (ref) { const cut = q4(amount.mul(config.REFERRAL_PERCENT)); if (cut.gt(0)) await creditCoins(t, ref, cut, `referral:${uid}`, false); }
+  const r = await qualifiedReferrer(t, uid);
+  if (!r) return;
+  const cut = q4(Decimal.min(amount.mul(config.REFERRAL_PERCENT), D(CUT_CAPS.coins_per_referral).minus(r.coins_earned)));
+  if (cut.gt(0)) {
+    await creditCoins(t, String(r.referrer_id), cut, `referral:${uid}`, false);
+    await t`UPDATE referrals SET coins_earned = coins_earned + ${cut.toString()} WHERE referred_id = ${uid}`;
+  }
 }
 
 export async function referralForgeCut(t: Tx, uid: string, amount: Decimal) {
-  const ref = await referredBy(t, uid);
-  if (!ref) return;
-  const cut = q18(amount.mul(config.REFERRAL_PERCENT));
+  const r = await qualifiedReferrer(t, uid);
+  if (!r) return;
+  const cut = q18(Decimal.min(amount.mul(config.REFERRAL_PERCENT), D(CUT_CAPS.forge_per_referral).minus(r.reward_earned || 0)));
   if (cut.gt(0)) {
-    await credit(t, ref, cut, `referral_prize:${uid}`);
+    await credit(t, String(r.referrer_id), cut, `referral_prize:${uid}`);
     await t`UPDATE referrals SET reward_earned = reward_earned + ${cut.toString()} WHERE referred_id = ${uid}`;
   }
 }
 
+/** Mining boost: +1% per qualified referral, up to +50%. */
 export async function referralBoost(t: Tx, uid: string): Promise<[number, Decimal]> {
-  const [r] = await t`SELECT COUNT(*)::int AS n FROM users WHERE referred_by = ${uid}`;
+  const [r] = await t`SELECT COUNT(*)::int AS n FROM referrals WHERE referrer_id = ${uid} AND status = 'qualified'`;
   return [r.n, D(1).plus(Decimal.min(D(r.n).mul("0.01"), "0.5"))];
 }
 
@@ -410,7 +419,7 @@ export async function myGameScore(t: Tx, uid: string, game: string): Promise<num
 }
 
 // ── referrals ────────────────────────────────────────────────────────
-export async function applyReferral(t: Tx, uid: string, code: string) {
+export async function applyReferral(t: Tx, uid: string, code: string, source?: unknown, campaign?: unknown) {
   code = (code || "").trim().toUpperCase();
   const [me] = await t`SELECT referred_by, created_at < (NOW() AT TIME ZONE 'utc') - INTERVAL '7 days' AS old FROM users WHERE user_id = ${uid} FOR UPDATE`;
   if (me.referred_by) return { ok: true, msg: "Already referred" };
@@ -420,7 +429,8 @@ export async function applyReferral(t: Tx, uid: string, code: string) {
   if (String(ref.user_id) === uid || String(ref.referred_by) === uid) throw new GameError("You can't use that code");
   await t`UPDATE users SET referred_by = ${ref.user_id} WHERE user_id = ${uid}`;
   await t`INSERT INTO referrals (referrer_id, referred_id) VALUES (${ref.user_id}, ${uid}) ON CONFLICT DO NOTHING`;
-  return { ok: true, referrer_id: String(ref.user_id) };
+  const flags = await screenReferral(t, String(ref.user_id), uid, source, campaign);
+  return { ok: true, referrer_id: String(ref.user_id), status: flags.length ? "under_review" : "pending" };
 }
 
 // ── views ────────────────────────────────────────────────────────────

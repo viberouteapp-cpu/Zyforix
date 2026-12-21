@@ -165,8 +165,12 @@ def test_referral(client):
     ben = tg_login(client, 102, "ben")
     assert client.post("/api/referral", headers=H(ben), json={"code": code}).json()["referrer_id"] == "101"
     assert client.post("/api/referral", headers=H(ana), json={"code": "NOPE"}).status_code == 404
+    # nothing is paid while the referral is still pending (the new player hasn't qualified yet)
     client.post("/api/earn", headers=H(ben), json={"items": [{"source": "snake", "amount": 0.1}]})
-    assert Decimal(str(client.get("/api/me", headers=H(ana)).json()["coins"])) == 50      # 5% of 1000
+    assert Decimal(str(client.get("/api/me", headers=H(ana)).json()["coins"])) == 0
+    sql("UPDATE referrals SET status = 'qualified' WHERE referred_id = 102")
+    client.post("/api/earn", headers=H(ben), json={"items": [{"source": "pong", "amount": 0.1}]})
+    assert Decimal(str(client.get("/api/me", headers=H(ana)).json()["coins"])) == 50      # 5% of 1000 once qualified
 
 
 # ── withdrawals ──────────────────────────────────────────────────────

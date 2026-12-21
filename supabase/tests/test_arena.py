@@ -101,7 +101,7 @@ def test_three_daily_attempts_then_practice_only(client, players):
 
 def test_daily_prizes_paid_once_with_referral_cut(client, players):
     sql("UPDATE users SET referred_by = 101 WHERE user_id = 103")
-    sql("INSERT INTO referrals (referrer_id, referred_id) VALUES (101, 103)")
+    sql("INSERT INTO referrals (referrer_id, referred_id, status) VALUES (101, 103, 'qualified')")
     for name in ["ana", "ben", "cy"]:
         full_run(client, players[name])
     sql("UPDATE daily_best SET day = CURRENT_DATE - 1")

@@ -60,7 +60,7 @@ async function start(c: Ctx) {
     return reply(c, "⚔️ *You've been challenged to a duel!*\nSame level, one attempt each — highest score wins.",
       kb([[app("⚔️ Accept duel", `?duel=${encodeURIComponent(arg.slice(5, 25))}`)]]));
   }
-  if (arg && arg !== "arena") { try { await run((t) => eco.applyReferral(t, c.uid, arg)); } catch { /* ignore */ } }
+  if (arg && arg !== "arena") { try { await run((t) => eco.applyReferral(t, c.uid, arg, "telegram")); } catch { /* ignore */ } }
   await reply(c, `⚒️ *Welcome to Zyforix, ${c.name}!*\n\n` +
     "🏆 *Arena:* one new level a day for Snake, Tetris and Shooter — same for everyone. " +
     "Top 10 win $FORGE, and weekly leagues move you from Bronze to Diamond.\n\n" +

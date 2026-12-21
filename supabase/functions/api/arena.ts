@@ -256,12 +256,13 @@ export async function closeLeagueWeeks(t: Tx) {
 }
 
 // ── duels ────────────────────────────────────────────────────────────
-export async function createDuel(t: Tx, uid: string, game: string) {
+export async function createDuel(t: Tx, uid: string, game: string, message?: string | null) {
   if (!GAMES[game]) throw new GameError("Unknown Arena game");
   const [r] = await t`SELECT COUNT(*)::int AS n FROM duels WHERE creator_id = ${uid} AND status = 'open'`;
   if (r.n >= 20) throw new GameError("You have 20 open duels — wait for some to finish", 429);
   const id = token(6);
-  await t`INSERT INTO duels (id, game, seed, creator_id, expires_at) VALUES (${id}, ${game}, ${randU32()}, ${uid}, NOW() + INTERVAL '48 hours')`;
+  const msg = typeof message === "string" ? message.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 80) || null : null;
+  await t`INSERT INTO duels (id, game, seed, creator_id, expires_at, message) VALUES (${id}, ${game}, ${randU32()}, ${uid}, NOW() + INTERVAL '48 hours', ${msg})`;
   return duelView(t, id, uid);
 }
 
@@ -296,7 +297,8 @@ async function recordDuel(t: Tx, uid: string, duelId: string, score: number) {
 }
 
 export async function duelView(t: Tx, duelId: string, uid: string | null) {
-  const [d] = await t`SELECT d.*, c.username AS creator_name, o.username AS opponent_name, d.expires_at < NOW() AS expired
+  const [d] = await t`SELECT d.*, c.username AS creator_name, o.username AS opponent_name, c.avatar AS creator_avatar, o.avatar AS opponent_avatar,
+                             (SELECT COUNT(*)::int FROM share_events e WHERE e.kind = 'duel_view' AND e.ref = d.id) AS views, d.expires_at < NOW() AS expired
                       FROM duels d JOIN users c ON c.user_id = d.creator_id LEFT JOIN users o ON o.user_id = d.opponent_id WHERE d.id = ${duelId}`;
   if (!d) throw new GameError("Duel not found", 404);
   const done = d.status === "done";
@@ -306,7 +308,8 @@ export async function duelView(t: Tx, duelId: string, uid: string | null) {
   const winner = d.winner_id === null ? null : String(d.winner_id);
   return {
     id: d.id, game: d.game, status: d.status === "open" && d.expired ? "expired" : d.status,
-    creator: d.creator_name, opponent: d.opponent_name, you,
+    creator: d.creator_name, opponent: d.opponent_name, creator_avatar: d.creator_avatar || "ship", opponent_avatar: d.opponent_avatar || null,
+    message: d.message || null, views: you === "creator" ? d.views : undefined, you,
     creator_score: show(d.creator_score, you === "creator"), opponent_score: show(d.opponent_score, you === "opponent"),
     winner: winner ? (winner === creator ? d.creator_name : d.opponent_name) : null,
     you_won: done ? (you !== null && winner === uid) : null,

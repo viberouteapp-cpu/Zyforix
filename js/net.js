@@ -113,7 +113,7 @@ async function loginTelegram() {
   const tg = window.Telegram && window.Telegram.WebApp;
   if (!tg || !tg.initData) return false;
   try { tg.ready(); tg.expand(); } catch (e) {}
-  const r = await api('/api/auth/telegram', { method: 'POST', body: { init_data: tg.initData }, auth: false });
+  const r = await api('/api/auth/telegram', { method: 'POST', body: { init_data: tg.initData, attribution: (window.Attribution && Attribution.get()) || null }, auth: false });
   Net.token = r.token; Net.kind = 'telegram';
   TG_USER_ID = r.state.user_id;
   applyServerState(r.state);
@@ -287,7 +287,7 @@ async function finishConnect(provider, name) {
     if (purpose === 'link') {
       applyServerState(await Net.post('/api/wallet/link', { address: lower, signature }));
     } else {
-      const r = await api('/api/auth/wallet', { method: 'POST', auth: false, body: { address: lower, signature } });
+      const r = await api('/api/auth/wallet', { method: 'POST', auth: false, body: { address: lower, signature, attribution: (window.Attribution && Attribution.get()) || null } });
       Net.token = r.token; Net.kind = 'wallet';
       applyServerState(r.state);
     }
@@ -486,8 +486,9 @@ Net.applyPendingReferral = async function () {
   } catch (e) {}
   if (!code || !Net.token) return;
   try {
-    const r = await Net.post('/api/referral', { code });
-    if (r.referrer_id) toast('🎉 Referral applied!', 'success');
+    const at = (window.Attribution && Attribution.get()) || {};
+    const r = await Net.post('/api/referral', { code, source: at.source || 'referral', campaign: at.campaign || null });
+    if (r.referrer_id) toast(r.status === 'under_review' ? '🔎 Invite received — it will be checked before it counts.' : '🎉 Invite applied! Play a few days to count as an active friend.', 'success');
     try { localStorage.removeItem('zyforix_ref'); } catch (e) {}
   } catch (e) {
     if (e.status && e.status < 500) try { localStorage.removeItem('zyforix_ref'); } catch (x) {}

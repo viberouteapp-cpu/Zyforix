@@ -1592,24 +1592,12 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
   <div class="game-topbar">
     <div class="game-topbar-title">👥 REFERRAL PROGRAM</div>
     <div class="game-topbar-stats">
-      <div class="stat-pill"><span class="label">REFERRALS</span><span class="val" id="ref-count">0</span></div>
+      <div class="stat-pill"><span class="label">ACTIVE FRIENDS</span><span class="val" id="ref-count">0</span></div>
       <div class="stat-pill"><span class="label">MINING BOOST</span><span class="val" id="ref-boost">1.00x</span></div>
     </div>
   </div>
-  <div class="game-body" style="text-align:center;">
-    <div style="background:linear-gradient(135deg,rgba(245,200,66,.08),rgba(230,168,0,.04));border-radius:20px;padding:20px;margin-bottom:20px;">
-      <div style="font-size:2.5rem;">👥</div>
-      <div style="font-family:var(--font-head);font-size:1rem;color:var(--gold);margin:8px 0;">Refer Friends, Mine Faster</div>
-      <p style="color:var(--text2);font-size:.86rem;max-width:400px;margin:0 auto;line-height:1.6;">Every friend you refer gives you a <strong style="color:var(--cyan)">+1% mining boost</strong> (up to 50%). Your current boost: <strong id="boost-percent" style="color:var(--green);">0%</strong>.</p>
-    </div>
-    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:20px;">
-      <div style="font-family:var(--font-mono);font-size:.7rem;color:var(--text3);letter-spacing:2px;">YOUR REFERRAL LINK</div>
-      <div style="font-family:var(--font-mono);font-size:.8rem;color:var(--cyan);word-break:break-all;background:rgba(0,0,0,.4);padding:12px;border-radius:8px;margin:12px 0;" id="ref-link">Loading...</div>
-      <button class="action-btn" onclick="copyReferralLink()">📋 Copy Link</button>
-    </div>
-    <div style="font-size:.8rem;color:var(--text2);line-height:1.6;">
-      💡 <strong>How it works:</strong> Share your unique link. When a friend joins via your link, you get a permanent +1% mining rate (stacks up to 50%). Your boost applies to all mining earnings – both manual taps and auto‑miner.
-    </div>
+  <div class="game-body">
+    <div id="ref-dash"><p class="da-note" style="text-align:center">Loading your invite stats…</p></div>
   </div>
 </div>
   </div><!-- end game-shell -->
@@ -1731,6 +1719,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
 <script src="/js/config.js"></script>
 <script src="/js/engines/zy-engines.js"></script>
 <script src="/js/fx.js"></script>
+<script src="/js/share.js"></script>
 <script src="/js/net.js"></script>
 <script src="/js/game.js"></script>
 <script src="/js/arena.js"></script>

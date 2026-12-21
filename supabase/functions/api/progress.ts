@@ -65,6 +65,10 @@ export const ACHIEVEMENTS = [
   { id: "trivia_perfect", title: "Perfect Quiz", desc: "Get all 5 trivia questions right in one day", icon: "star", key: "trivia_perfect_total", goal: 1, coins: 200, xp: 80 },
   { id: "trivia_genius", title: "Trivia Genius", desc: "Answer 100 trivia questions correctly", icon: "gem", key: "trivia_correct_total", goal: 100, coins: 800, xp: 250 },
   { id: "quest_hunter", title: "Quest Hunter", desc: "Claim 25 quests", icon: "coin", key: "quests_claimed_total", goal: 25, coins: 300, xp: 120 },
+  { id: "challenge_accepted", title: "Challenge Accepted", desc: "Finish a duel a friend sent you", icon: "ship", key: "duels_accepted", goal: 1, coins: 100, xp: 50 },
+  { id: "social_champion", title: "Social Champion", desc: "Complete 10 duels or friend challenges", icon: "trophy", key: "duels_done_total", goal: 10, coins: 600, xp: 200 },
+  { id: "referral_pioneer", title: "Referral Pioneer", desc: "3 friends you invited became active players", icon: "user", key: "qualified_referrals", goal: 3, coins: 0, xp: 150 },
+  { id: "community_builder", title: "Community Builder", desc: "25 friends you invited became active players", icon: "user", key: "qualified_referrals", goal: 25, coins: 0, xp: 500 },
   { id: "community_legend", title: "Community Legend", desc: "Help complete a community goal", icon: "gem", key: "community_goals_done", goal: 1, coins: 300, xp: 150 },
 ];
 
@@ -130,6 +134,9 @@ export async function facts(t: Tx, uid: string): Promise<{ f: Facts; streak: Ret
       (SELECT COUNT(*) FROM duels WHERE status = 'done' AND (creator_id = ${uid} OR opponent_id = ${uid}) AND created_at >= ${week}::date)::int AS duels_done_week,
       (SELECT COUNT(*) FROM mission_claims WHERE user_id = ${uid})::int AS quests_claimed_total,
       (SELECT COUNT(*) FROM community_rewards WHERE user_id = ${uid})::int AS community_goals_done,
+      (SELECT COUNT(*) FROM referrals WHERE referrer_id = ${uid} AND status = 'qualified')::int AS qualified_referrals,
+      (SELECT COUNT(*) FROM duels WHERE status = 'done' AND (creator_id = ${uid} OR opponent_id = ${uid}))::int AS duels_done_total,
+      (SELECT COUNT(*) FROM duels WHERE status = 'done' AND opponent_id = ${uid})::int AS duels_accepted,
       u.league_tier::int AS league_tier, u.best_streak::int AS best_streak
     FROM users u WHERE u.user_id = ${uid}`;
   if (!r) throw new GameError("User not found", 404);
