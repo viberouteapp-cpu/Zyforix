@@ -16,8 +16,10 @@ import * as eng from "./engagement.ts";
 import * as adm from "./admin-engage.ts";
 import * as social from "./social.ts";
 import * as camp from "./campaigns.ts";
+import * as mig from "./migration.ts";
+import * as treas from "./treasury.ts";
 
-const app = new Hono<{ Variables: { auditMe: boolean; actor: string } }>();
+const app = new Hono<{ Variables: { auditMe: boolean; actor: string; role: string } }>();
 
 app.use("*", cors({
   origin: (o) => (config.ALLOWED_ORIGINS.includes(o) || (config.ENV === "development" && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o)) ? o : null),
@@ -81,7 +83,7 @@ app.post("/api/auth/telegram", async (c) => {
 
 app.get("/api/auth/nonce", async (c) => {
   await limit(`nonce:${ip(c)}`, 30);
-  return c.json({ message: await auth.issueNonce(c.req.query("address") || "", c.req.query("purpose") === "link" ? "link" : "login") });
+  return c.json({ message: await auth.issueNonce(c.req.query("address") || "", ["link", "admin"].includes(c.req.query("purpose") || "") ? c.req.query("purpose")! : "login") });
 });
 
 app.post("/api/auth/wallet", async (c) => {
@@ -346,12 +348,22 @@ app.post("/api/jobs/run", async (c) => {
   return c.json(out);
 });
 
-// ── admin ────────────────────────────────────────────────────────────
-const requireAdmin = (c: any) => {
-  if (!admin.isAdmin(c.req.header("x-admin-token"))) throw new GameError("forbidden", 403);
+// ── admin (role-based; every write is audited) ───────────────────────
+async function requireAdmin(c: any, perm: string) {
+  const tok = c.req.header("x-admin-token");
+  let actor: string, role: string | null;
+  if (tok) {
+    if (!admin.isAdmin(tok)) throw new GameError("forbidden", 403);
+    actor = "admin-token"; role = "owner";                       // break-glass credential
+  } else {
+    actor = await auth.adminWallet(c.req.header("authorization"));
+    role = await tx((t) => admin.roleOf(t, actor));
+    if (!role) throw new GameError("This wallet has no admin role", 403);
+  }
+  if (!admin.can(role, perm)) throw new GameError(`Your role (${role}) can't do that`, 403);
+  c.set("actor", actor); c.set("role", role);
   if (c.req.method !== "GET") c.set("auditMe", true);
-};
-// every admin write is recorded (actor, action, target, request body) after it succeeds
+}
 app.use("/api/admin/*", async (c, next) => {
   await next();
   if (c.get("auditMe") && c.res.status < 400) {
@@ -361,55 +373,74 @@ app.use("/api/admin/*", async (c, next) => {
                                     ${c.req.param("id") || null}, ${details === null ? null : t.json(details as any)}, ${await social.ipHash(ip(c))})`).catch((e) => console.error("audit", e));
   }
 });
-app.get("/api/admin/metrics", async (c) => { requireAdmin(c); return c.json(await tx(admin.metrics)); });
-app.get("/api/admin/top-runs", async (c) => { requireAdmin(c); return c.json(await tx(admin.topRuns)); });
-app.post("/api/admin/runs/:id/reject", async (c) => {
-  requireAdmin(c);
+const adminRoute = (method: "get" | "post", path: string, perm: string, fn: (c: any, b: any) => Promise<unknown>) =>
+  app[method](path, async (c: any) => { await requireAdmin(c, perm); const b = method === "post" ? await body(c).catch(() => ({})) : {}; return c.json(await fn(c, b)); });
+const uidParam = (c: any) => { const id = c.req.param("id"); if (!/^-?\d{1,20}$/.test(id)) throw new GameError("Invalid user", 422); return id; };
+const plain = (fn: () => Promise<any>) => fn().catch((e: any) => { throw e instanceof GameError ? e : new GameError(e?.message || "Invalid request", 422); });
+
+app.post("/api/admin/login", async (c) => {
+  await limit(`adminlogin:${ip(c)}`, 10);
   const b = await body(c);
-  return c.json(await tx((t) => arena.rejectRun(t, c.req.param("id"), str(b.reason, 200))));
+  const wallet = await auth.verifyWalletSignature(str(b.address, 64), str(b.signature, 200));
+  const role = await tx((t) => admin.roleOf(t, wallet));
+  if (!role) throw new GameError("This wallet has no admin role", 403);
+  await tx((t) => t`INSERT INTO admin_audit (actor, action, ip_hash) VALUES (${wallet}, 'login', ${null})`);
+  return c.json({ token: await auth.makeToken(wallet, "admin", 8 * 3600), wallet, role, perms: admin.permsOf(role) });
 });
-app.get("/api/admin/quests", async (c) => { requireAdmin(c); return c.json(await tx(adm.listQuests)); });
-app.post("/api/admin/quests", async (c) => { requireAdmin(c); const b = await body(c); return c.json(await tx((t) => adm.upsertQuest(t, b))); });
-app.get("/api/admin/trivia", async (c) => {
-  requireAdmin(c);
-  return c.json(await tx((t) => adm.listTrivia(t, c.req.query("category") || undefined, Math.max(0, Math.trunc(Number(c.req.query("offset")) || 0)))));
+app.get("/api/admin/me", async (c) => { await requireAdmin(c, "view"); return c.json({ wallet: c.get("actor"), role: c.get("role"), perms: admin.permsOf(c.get("role")) }); });
+
+adminRoute("get", "/api/admin/metrics", "view", () => tx(admin.metrics));
+adminRoute("get", "/api/admin/growth", "view", () => tx(admin.growth));
+adminRoute("get", "/api/admin/top-runs", "runs", () => tx(admin.topRuns));
+adminRoute("post", "/api/admin/runs/:id/reject", "runs", (c, b) => tx((t) => arena.rejectRun(t, c.req.param("id"), str(b.reason, 200))));
+adminRoute("get", "/api/admin/quests", "view", () => tx(adm.listQuests));
+adminRoute("post", "/api/admin/quests", "content", (_c, b) => tx((t) => adm.upsertQuest(t, b)));
+adminRoute("get", "/api/admin/trivia", "view", (c) => tx((t) => adm.listTrivia(t, c.req.query("category") || undefined, Math.max(0, Math.trunc(Number(c.req.query("offset")) || 0)))));
+adminRoute("post", "/api/admin/trivia", "content", (_c, b) => tx((t) => adm.upsertTrivia(t, b)));
+adminRoute("post", "/api/admin/trivia/schedule", "content", (_c, b) => tx((t) => adm.scheduleTrivia(t, b)));
+adminRoute("get", "/api/admin/goals", "view", () => tx(adm.listGoals));
+adminRoute("post", "/api/admin/goals", "content", (_c, b) => tx((t) => adm.upsertGoal(t, b)));
+adminRoute("get", "/api/admin/pools", "view", () => tx(adm.pools));
+adminRoute("post", "/api/admin/pools", "content", (_c, b) => tx((t) => adm.upsertPool(t, b)));
+adminRoute("get", "/api/admin/users", "users", (c) => tx((t) => adm.searchUsers(t, String(c.req.query("q") || ""))));
+adminRoute("post", "/api/admin/users/:id/flag", "users", (c, b) => tx((t) => adm.flagUser(t, uidParam(c), b.flag ? str(b.flag, 120) : null)));
+adminRoute("get", "/api/admin/referrals", "view", () => tx(social.referralCampaignStats));
+adminRoute("post", "/api/admin/referrals/:id/review", "referrals", (c, b) => tx((t) => social.reviewReferral(t, uidParam(c), String(b.decision || ""), c.get("actor"))));
+adminRoute("get", "/api/admin/campaigns", "view", () => tx(camp.listCampaigns));
+adminRoute("post", "/api/admin/campaigns", "campaigns", (_c, b) => tx((t) => camp.upsertCampaign(t, b)));
+adminRoute("get", "/api/admin/campaigns/:id/report", "reports", (c) => tx((t) => camp.campaignReport(t, c.req.param("id").slice(0, 40))));
+adminRoute("get", "/api/admin/purchases", "purchases", () => tx((t) => pay.listPurchases(t)));
+adminRoute("post", "/api/admin/purchases/:id/refund", "purchases", (c) => {
+  const id = Math.trunc(Number(c.req.param("id"))); if (!(id > 0)) throw new GameError("Invalid purchase", 422);
+  return tx((t) => pay.refundPurchase(t, id));
 });
-app.post("/api/admin/trivia", async (c) => { requireAdmin(c); const b = await body(c); return c.json(await tx((t) => adm.upsertTrivia(t, b))); });
-app.post("/api/admin/trivia/schedule", async (c) => { requireAdmin(c); const b = await body(c); return c.json(await tx((t) => adm.scheduleTrivia(t, b))); });
-app.get("/api/admin/goals", async (c) => { requireAdmin(c); return c.json(await tx(adm.listGoals)); });
-app.post("/api/admin/goals", async (c) => { requireAdmin(c); const b = await body(c); return c.json(await tx((t) => adm.upsertGoal(t, b))); });
-app.get("/api/admin/pools", async (c) => { requireAdmin(c); return c.json(await tx(adm.pools)); });
-app.post("/api/admin/pools", async (c) => { requireAdmin(c); const b = await body(c); return c.json(await tx((t) => adm.upsertPool(t, b))); });
-app.post("/api/admin/users/:id/flag", async (c) => {
-  requireAdmin(c); const b = await body(c);
-  const id = c.req.param("id"); if (!/^-?\d{1,20}$/.test(id)) throw new GameError("Invalid user", 422);
-  return c.json(await tx((t) => adm.flagUser(t, id, b.flag ? str(b.flag, 120) : null)));
-});
-app.get("/api/admin/referrals", async (c) => { requireAdmin(c); return c.json(await tx(social.referralCampaignStats)); });
-app.post("/api/admin/referrals/:id/review", async (c) => {
-  requireAdmin(c); const b = await body(c);
-  const id = c.req.param("id"); if (!/^-?\d{1,20}$/.test(id)) throw new GameError("Invalid user", 422);
-  return c.json(await tx((t) => social.reviewReferral(t, id, String(b.decision || ""), "admin")));
-});
-app.get("/api/admin/campaigns", async (c) => { requireAdmin(c); return c.json(await tx(camp.listCampaigns)); });
-app.post("/api/admin/campaigns", async (c) => { requireAdmin(c); const b = await body(c); return c.json(await tx((t) => camp.upsertCampaign(t, b))); });
-app.get("/api/admin/campaigns/:id/report", async (c) => { requireAdmin(c); return c.json(await tx((t) => camp.campaignReport(t, c.req.param("id").slice(0, 40)))); });
-app.get("/api/admin/purchases", async (c) => { requireAdmin(c); return c.json(await tx((t) => pay.listPurchases(t))); });
-app.post("/api/admin/purchases/:id/refund", async (c) => {
-  requireAdmin(c); const id = Math.trunc(Number(c.req.param("id")));
-  if (!(id > 0)) throw new GameError("Invalid purchase", 422);
-  return c.json(await tx((t) => pay.refundPurchase(t, id)));
-});
-app.post("/api/admin/memberships", async (c) => {
-  requireAdmin(c); const b = await body(c);
+adminRoute("post", "/api/admin/memberships", "memberships", (_c, b) => {
   if (!/^-?\d{1,20}$/.test(String(b.user_id ?? ""))) throw new GameError("Invalid user", 422);
-  return c.json(await tx((t) => pay.grantMembership(t, String(b.user_id), String(b.tier ?? ""), Math.trunc(Number(b.days)))));
+  return tx((t) => pay.grantMembership(t, String(b.user_id), String(b.tier ?? ""), Math.trunc(Number(b.days))));
 });
-app.get("/api/admin/audit", async (c) => {
-  requireAdmin(c);
-  return c.json(await tx((t) => t`SELECT id, actor, action, target, details, created_at FROM admin_audit ORDER BY id DESC LIMIT 200`));
-});
-app.post("/api/admin/telegram/setup", async (c) => { requireAdmin(c); return c.json(await setupWebhook()); });
+adminRoute("get", "/api/admin/treasury", "treasury", (c) => tx((t) => treas.summary(t, Math.min(36, Math.max(1, Math.trunc(Number(c.req.query("months")) || 12))))));
+adminRoute("post", "/api/admin/treasury/entries", "treasury", (c, b) => tx((t) => treas.createEntry(t, b, c.get("actor"))));
+adminRoute("post", "/api/admin/treasury/entries/:id/decide", "treasury", (c, b) => tx((t) => treas.decide(t, Math.trunc(Number(c.req.param("id"))), String(b.decision || ""), c.get("actor"))));
+adminRoute("post", "/api/admin/treasury/targets", "treasury", (_c, b) => tx((t) => treas.setTargets(t, b)));
+adminRoute("get", "/api/admin/treasury/report", "treasury", (c) => tx((t) => treas.monthlyReport(t, c.req.query("month"))));
+adminRoute("get", "/api/admin/migration", "migration.view", () => tx(mig.overview));
+adminRoute("post", "/api/admin/migration/config", "migration", (c, b) => tx((t) => mig.updateConfig(t, b, c.get("actor"))));
+adminRoute("post", "/api/admin/migration/snapshot", "migration", (c, b) => tx((t) => mig.createSnapshot(t, c.get("actor"), b.final === true)));
+adminRoute("get", "/api/admin/migration/snapshots/:sid", "migration.view", (c) => tx((t) => mig.allocations(t, Math.trunc(Number(c.req.param("sid"))), c.req.query("status") || undefined)));
+adminRoute("post", "/api/admin/migration/snapshots/:sid/review/:id", "migration", (c, b) =>
+  tx((t) => mig.review(t, Math.trunc(Number(c.req.param("sid"))), uidParam(c), String(b.decision || ""), b.note, c.get("actor"))));
+adminRoute("post", "/api/admin/migration/appeals/:id", "migration", (c, b) =>
+  tx((t) => mig.resolveAppeal(t, Math.trunc(Number(c.req.param("id"))), String(b.decision || ""), b.response, c.get("actor"))));
+adminRoute("get", "/api/admin/roles", "roles", () => tx(admin.listRoles));
+adminRoute("post", "/api/admin/roles", "roles", (c, b) => plain(() => tx((t) => admin.setRole(t, b.wallet, b.role, b.note, c.get("actor")))));
+adminRoute("get", "/api/admin/audit", "audit", () => tx((t) => t`SELECT id, actor, action, target, details, created_at FROM admin_audit ORDER BY id DESC LIMIT 200`));
+adminRoute("post", "/api/admin/telegram/setup", "telegram", () => setupWebhook());
+
+// ── migration programme (public + player) ────────────────────────────
+app.get("/api/migration/status", async (c) => c.json(await tx(mig.publicStatus)));
+app.get("/api/migration/me", async (c) => { const u = await user(c); await limit(`mig:${u.user_id}`, 30); return c.json(await tx((t) => mig.myEligibility(t, u.user_id))); });
+app.post("/api/migration/appeal", async (c) => { const u = await user(c); await limit(`migap:${u.user_id}`, 5); const b = await body(c); return c.json(await tx((t) => mig.appeal(t, u.user_id, b.message))); });
+app.get("/api/migration/proof", async (c) => { const u = await user(c); return c.json(await tx((t) => mig.proof(t, u.user_id))); });
 
 // Supabase serves the function at /functions/v1/api/*; the request path inside starts with /api.
 const port = Deno.env.get("PORT");

@@ -177,3 +177,13 @@ export async function flagUser(t: Tx, uid: string, flag: string | null) {
   if (!r.length) throw new GameError("User not found", 404);
   return { user_id: uid, risk_flag: flag };
 }
+
+export async function searchUsers(t: Tx, q: string) {
+  q = q.trim().slice(0, 64);
+  const like = "%" + q.toLowerCase().replace(/[%_]/g, "") + "%";
+  const rows = /^-?\d{1,20}$/.test(q)
+    ? await t`SELECT user_id::text, username, wallet_address, level, coins, balance, risk_flag, acq_source, created_at FROM users WHERE user_id = ${q}`
+    : await t`SELECT user_id::text, username, wallet_address, level, coins, balance, risk_flag, acq_source, created_at FROM users
+              WHERE LOWER(username) LIKE ${like} OR wallet_address LIKE ${like} OR UPPER(referral_code) = ${q.toUpperCase()} ORDER BY created_at DESC LIMIT 50`;
+  return rows.map((r: any) => ({ ...r, coins: num(r.coins), balance: num(r.balance) }));
+}

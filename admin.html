@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Zyforix Admin</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/zyforix.css">
+<style>
+body{margin:0;background:#070818;color:var(--z-text);font-family:Inter,system-ui,sans-serif;font-size:14px;}
+header{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--z-line2);position:sticky;top:0;background:#070818;z-index:5;flex-wrap:wrap;}
+header b{font-family:var(--z-pixel);font-size:.7rem;color:var(--z-gold);}
+#who{margin-left:auto;color:var(--z-text2);font-size:.8rem;}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap;padding:8px 18px;border-bottom:1px solid var(--z-line);}
+nav.tabs button{background:none;border:1px solid transparent;color:var(--z-text2);padding:8px 12px;border-radius:10px;cursor:pointer;font-weight:700;}
+nav.tabs button.on{background:var(--z-surface2);color:var(--z-text);border-color:var(--z-line2);}
+main{padding:18px;max-width:1300px;margin:0 auto;}
+.card{background:var(--z-surface);border:1px solid var(--z-line2);border-radius:14px;padding:14px;margin-bottom:14px;}
+.card h3{margin:0 0 10px;font-size:.95rem;}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;}
+.kpi{background:rgba(0,0,0,.25);border-radius:10px;padding:10px;} .kpi b{display:block;font-family:var(--z-mono,monospace);font-size:1.2rem;color:var(--z-gold);} .kpi small{color:var(--z-text3);}
+table{width:100%;border-collapse:collapse;font-size:.82rem;} th,td{padding:6px 8px;border-bottom:1px solid var(--z-line);text-align:left;vertical-align:top;} th{color:var(--z-text3);font-weight:700;position:sticky;top:0;background:#0d0f2a;}
+.tw{max-height:420px;overflow:auto;border-radius:10px;border:1px solid var(--z-line);}
+form.f{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;align-items:end;}
+form.f label{display:flex;flex-direction:column;gap:4px;font-size:.75rem;color:var(--z-text2);}
+input,select,textarea{background:var(--z-bg3);color:var(--z-text);border:1px solid var(--z-line2);border-radius:8px;padding:8px;font:inherit;min-height:36px;}
+button.b{background:linear-gradient(180deg,#ffd76a,#ffb21f);color:#1a1200;border:none;border-radius:8px;padding:8px 14px;font-weight:800;cursor:pointer;min-height:36px;}
+button.g{background:var(--z-surface2);color:var(--z-text);border:1px solid var(--z-line2);border-radius:8px;padding:6px 10px;cursor:pointer;}
+.err{color:#ff6b9a;} .ok{color:var(--z-green);} .muted{color:var(--z-text3);}
+pre{white-space:pre-wrap;word-break:break-word;font-size:.75rem;background:rgba(0,0,0,.3);padding:10px;border-radius:8px;max-height:300px;overflow:auto;}
+#login{max-width:460px;margin:60px auto;}
+</style>
+</head>
+<body>
+<header><b>ZYFORIX ADMIN</b><span id="who"></span><button class="g" id="logout" hidden>Sign out</button></header>
+<nav class="tabs" id="tabs" hidden></nav>
+<main id="main">
+  <div id="login" class="card">
+    <h3>Sign in</h3>
+    <p class="muted">Sign a message with an admin wallet (MetaMask or another browser wallet). Signing is free and moves no funds. Your role decides what you can see and change; every change is recorded.</p>
+    <button class="b" id="wallet-login">Sign in with wallet</button>
+    <details style="margin-top:14px"><summary class="muted">Break-glass token</summary>
+      <p class="muted">Only for emergencies. The token is kept for this tab only.</p>
+      <input id="tok" type="password" autocomplete="off" placeholder="ADMIN_TOKEN" style="width:100%"><button class="g" id="tok-login" style="margin-top:8px">Use token</button></details>
+    <p id="login-msg" class="err"></p>
+  </div>
+</main>
+<script src="/js/config.js"></script>
+<script>
+const API = (() => { try { return localStorage.getItem('zyforix_api') || window.ZYFORIX_API; } catch (e) { return window.ZYFORIX_API; } })();
+let S = { token: sessionStorage.getItem('zy_admin') || null, brk: sessionStorage.getItem('zy_admin_brk') || null, role: null, perms: [], wallet: null };
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = c => '$' + ((+c || 0) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+async function api(path, method = 'GET', body) {
+  const h = { 'Content-Type': 'application/json' };
+  if (S.brk) h['X-Admin-Token'] = S.brk; else if (S.token) h.Authorization = 'Bearer ' + S.token;
+  const r = await fetch(API + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { if (r.status === 401) logout(); throw new Error(j.error || r.status); }
+  return j;
+}
+const can = p => S.perms.includes('*') || S.perms.includes(p);
+function table(rows, cols) {
+  if (!rows || !rows.length) return '<p class="muted">Nothing here yet.</p>';
+  cols = cols || Object.keys(rows[0]);
+  return `<div class="tw"><table><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map(c => {
+    const v = r[c]; return `<td>${v !== null && typeof v === 'object' ? `<code>${esc(JSON.stringify(v))}</code>` : esc(v)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function form(id, fields, label) {
+  return `<form class="f" id="${id}">${fields.map(([name, type, opts]) => `<label>${esc(name)}${type === 'select'
+    ? `<select name="${name}">${opts.map(o => `<option>${esc(o)}</option>`).join('')}</select>`
+    : type === 'textarea' ? `<textarea name="${name}" rows="2"></textarea>` : type === 'checkbox' ? `<input type="checkbox" name="${name}">` : `<input name="${name}" type="${type || 'text'}" ${opts || ''}>`}</label>`).join('')}
+    <button class="b" type="submit">${esc(label || 'Save')}</button></form><p class="msg"></p>`;
+}
+function bindForm(id, fn, after) {
+  const f = document.getElementById(id); if (!f) return;
+  f.onsubmit = async e => {
+    e.preventDefault(); const m = f.nextElementSibling; m.className = 'msg'; m.textContent = '…';
+    const d = {}; new FormData(f).forEach((v, k) => { d[k] = v; });
+    f.querySelectorAll('input[type=checkbox]').forEach(c => d[c.name] = c.checked);
+    try { const r = await fn(d); m.className = 'msg ok'; m.textContent = '✓ Saved' + (r && r.id ? ' (#' + r.id + ')' : ''); if (after) after(r); }
+    catch (er) { m.className = 'msg err'; m.textContent = '✗ ' + er.message; }
+  };
+}
+const clean = d => { const o = {}; for (const [k, v] of Object.entries(d)) if (v !== '') o[k] = v; return o; };
+
+// ── sign in ──
+$('#wallet-login').onclick = async () => {
+  const m = $('#login-msg'); m.textContent = '';
+  try {
+    if (!window.ethereum) throw new Error('No browser wallet found. Use MetaMask or a similar wallet.');
+    const [addr] = await ethereum.request({ method: 'eth_requestAccounts' });
+    const { message } = await fetch(`${API}/api/auth/nonce?address=${addr}&purpose=admin`).then(r => r.json());
+    const sig = await ethereum.request({ method: 'personal_sign', params: [message, addr] });
+    const r = await fetch(API + '/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ address: addr, signature: sig }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Sign-in failed');
+    S.token = j.token; sessionStorage.setItem('zy_admin', j.token); start();
+  } catch (e) { m.textContent = e.message; }
+};
+$('#tok-login').onclick = () => { S.brk = $('#tok').value.trim(); sessionStorage.setItem('zy_admin_brk', S.brk); start(); };
+function logout() { sessionStorage.removeItem('zy_admin'); sessionStorage.removeItem('zy_admin_brk'); location.reload(); }
+$('#logout').onclick = logout;
+
+const TABS = [
+  ['overview', 'Overview', 'view'], ['content', 'Quests & trivia', 'view'], ['goals', 'Goals & pools', 'view'], ['campaigns', 'Campaigns', 'view'],
+  ['players', 'Players', 'users'], ['referrals', 'Referrals', 'view'], ['purchases', 'Purchases', 'purchases'], ['treasury', 'Treasury', 'treasury'],
+  ['migration', 'Migration', 'migration.view'], ['roles', 'Roles', 'roles'], ['audit', 'Audit log', 'audit']];
+async function start() {
+  try { const me = await api('/api/admin/me'); S.role = me.role; S.perms = me.perms; S.wallet = me.wallet; }
+  catch (e) { $('#login-msg').textContent = e.message; return; }
+  $('#who').textContent = `${S.wallet} · ${S.role}`; $('#logout').hidden = false;
+  const nav = $('#tabs'); nav.hidden = false;
+  nav.innerHTML = TABS.filter(t => can(t[2])).map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join('');
+  nav.querySelectorAll('button').forEach(b => b.onclick = () => show(b.dataset.t));
+  show(location.hash.slice(1) || 'overview');
+}
+async function show(t) {
+  location.hash = t;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  const m = $('#main'); m.innerHTML = '<p class="muted">Loading…</p>';
+  try { await (VIEWS[t] || VIEWS.overview)(m); } catch (e) { m.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+
+const VIEWS = {
+  async overview(m) {
+    const g = await api('/api/admin/growth');
+    const k = (v, l) => `<div class="kpi"><b>${esc(v)}</b><small>${esc(l)}</small></div>`;
+    const pc = v => v === null || v === undefined ? '—' : (v * 100).toFixed(1) + '%';
+    m.innerHTML = `<div class="card"><h3>Players</h3><div class="grid">${k(g.activity.total_users, 'total players')}${k(g.activity.dau, 'DAU')}${k(g.activity.wau, 'WAU')}${k(g.activity.mau, 'MAU')}
+        ${k(pc(g.retention.d1), 'D1 retention')}${k(pc(g.retention.d7), 'D7 retention')}${k(pc(g.retention.d30), 'D30 retention')}${k((+g.games_per_player_7d).toFixed(1), 'games / player (7d)')}</div></div>
+      <div class="card"><h3>Engagement (7 days)</h3><div class="grid">${k(g.quests_7d.claims, 'quests claimed')}${k(g.quests_7d.players, 'players claiming')}${k(g.trivia_7d.finished, 'trivia finished')}
+        ${k(pc(g.trivia_7d.participation_of_wau), 'trivia participation')}${k((+g.trivia_7d.avg_correct).toFixed(2), 'avg correct / 5')}</div></div>
+      <div class="card"><h3>Growth (30 days)</h3><div class="grid">${k(g.referrals_30d.clicks, 'invite clicks')}${k(g.referrals_30d.registrations, 'referred sign-ups')}
+        ${k(pc(g.referrals_30d.click_to_signup), 'click → sign-up')}${k(pc(g.referrals_30d.qualified_rate), 'qualified rate')}
+        ${k(g.acquisition_cost_30d.cpa_cents === null ? '—' : money(g.acquisition_cost_30d.cpa_cents), 'cost per new player')}</div>${table(g.shares_30d)}</div>
+      <div class="card"><h3>Revenue (30 days)</h3><div class="grid">${k(money(g.revenue_30d.cents), 'net revenue')}${k(g.revenue_30d.payers, 'paying players')}
+        ${k(pc(g.revenue_30d.premium_conversion), 'paying / MAU')}${k(money(g.revenue_30d.arppu_cents), 'ARPPU')}${k(money(g.revenue_30d.arpu_cents), 'ARPU')}
+        ${k(g.revenue_30d.active_members, 'active members')}${k(pc(g.revenue_30d.subscription_renewal_ratio), 'renewals / subs')}</div></div>
+      <div class="card"><h3>Acquisition by source</h3>${table(g.attribution)}</div>
+      <div class="card"><h3>Reward issuance (30 days)</h3>${table(g.reward_issuance_30d)}</div>`;
+  },
+  async content(m) {
+    const [q, tv] = await Promise.all([api('/api/admin/quests'), api('/api/admin/trivia')]);
+    m.innerHTML = `<div class="card"><h3>Quests</h3>${table(q.quests, ['id', 'period', 'title', 'metric', 'goal', 'coins', 'xp', 'forge', 'pool_id', 'active', 'campaign_id'])}
+      ${can('content') ? `<h3 style="margin-top:14px">Add / edit quest</h3>${form('fq', [['id'], ['period', 'select', ['daily', 'weekly']], ['title'], ['descr'], ['metric', 'select', Object.keys(q.metrics)],
+        ['goal', 'number'], ['coins', 'number'], ['xp', 'number'], ['forge', 'number', 'step="0.01"'], ['pool_id'], ['cosmetic', 'select', ['', ...q.cosmetics]], ['badge', 'select', ['', ...q.badges]],
+        ['sort', 'number'], ['starts_on', 'date'], ['ends_on', 'date'], ['campaign_id'], ['active', 'checkbox']])}` : ''}</div>
+      <div class="card"><h3>Trivia bank</h3>${table(tv.counts)}<h3 style="margin-top:12px">Schedule</h3>${table(tv.schedule)}
+      ${can('content') ? `<h3 style="margin-top:14px">Add question</h3>${form('ft', [['category', 'select', tv.categories], ['difficulty', 'select', ['1', '2', '3']], ['question'], ['choice A (correct)'], ['choice B'], ['choice C'], ['choice D'], ['campaign_id']], 'Add')}
+        <h3 style="margin-top:14px">Schedule a day</h3>${form('fs', [['day', 'date'], ['question_ids', 'text', 'placeholder="5 ids, comma separated"'], ['campaign_id']], 'Schedule')}` : ''}
+      <h3 style="margin-top:14px">Questions</h3>${table(tv.questions.map(x => ({ id: x.id, category: x.category, difficulty: x.difficulty, question: x.question, answer: x.choices[x.answer], active: x.active, last_used: x.last_used })))}</div>`;
+    bindForm('fq', d => api('/api/admin/quests', 'POST', { ...clean(d), active: d.active, goal: +d.goal, coins: +d.coins || 0, xp: +d.xp || 0, forge: +d.forge || 0, sort: +d.sort || 100 }), () => show('content'));
+    bindForm('ft', d => api('/api/admin/trivia', 'POST', { category: d.category, difficulty: +d.difficulty, question: d.question,
+      choices: [d['choice A (correct)'], d['choice B'], d['choice C'], d['choice D']], answer: 0, campaign_id: d.campaign_id || null }));
+    bindForm('fs', d => api('/api/admin/trivia/schedule', 'POST', { day: d.day, question_ids: d.question_ids.split(',').map(x => +x.trim()), campaign_id: d.campaign_id || null }));
+  },
+  async goals(m) {
+    const [g, p] = await Promise.all([api('/api/admin/goals'), api('/api/admin/pools')]);
+    m.innerHTML = `<div class="card"><h3>Community goals</h3>${table(g.goals, ['id', 'title', 'metric', 'target', 'starts_at', 'ends_at', 'pool_id', 'forge_total', 'per_user_cap', 'coins', 'xp', 'status', 'result'])}
+      ${can('content') ? form('fg', [['id'], ['title'], ['descr'], ['metric', 'select', Object.keys(g.metrics)], ['target', 'number'], ['starts_at', 'datetime-local'], ['ends_at', 'datetime-local'],
+        ['pool_id'], ['forge_total', 'number', 'step="0.01"'], ['per_user_cap', 'number', 'step="0.01"'], ['coins', 'number'], ['xp', 'number'], ['min_contribution', 'number'], ['daily_cap', 'number'], ['campaign_id']]) : ''}</div>
+      <div class="card"><h3>Reward pools (test $FORGE budgets)</h3>${table(p.pools, ['id', 'name', 'kind', 'budget', 'spent', 'remaining', 'per_user_cap', 'campaign_id', 'active'])}
+      ${can('content') ? form('fp', [['id'], ['name'], ['kind', 'select', p.kinds], ['budget', 'number', 'step="0.01"'], ['per_user_cap', 'number', 'step="0.01"'], ['active', 'checkbox']]) : ''}</div>`;
+    const iso = v => v ? new Date(v).toISOString() : undefined;
+    bindForm('fg', d => api('/api/admin/goals', 'POST', { ...clean(d), starts_at: iso(d.starts_at), ends_at: iso(d.ends_at), target: +d.target, forge_total: +d.forge_total || 0,
+      per_user_cap: +d.per_user_cap || 0, coins: +d.coins || 0, xp: +d.xp || 0, min_contribution: +d.min_contribution || 1, daily_cap: +d.daily_cap || 50 }), () => show('goals'));
+    bindForm('fp', d => api('/api/admin/pools', 'POST', { ...clean(d), active: d.active, budget: +d.budget || 0, per_user_cap: +d.per_user_cap || 0 }), () => show('goals'));
+  },
+  async campaigns(m) {
+    const c = await api('/api/admin/campaigns');
+    m.innerHTML = `<div class="card"><h3>Campaigns</h3>${table(c, ['id', 'sponsor_name', 'title', 'status', 'starts_at', 'ends_at', 'budget_usd', 'pool_id', 'prizes_approved', 'featured_game'])}
+      <p class="muted">Sponsored prizes are paid only from the campaign's own sponsor pool, and only once "prizes approved" is ticked.</p>
+      ${can('campaigns') ? form('fc', [['id'], ['sponsor_name'], ['title'], ['descr', 'textarea'], ['starts_at', 'datetime-local'], ['ends_at', 'datetime-local'], ['budget_usd', 'number'],
+        ['pool_id'], ['brand_color', 'text', 'placeholder="#ff8800"'], ['logo_url'], ['link_url'], ['featured_game'], ['rules', 'textarea'], ['min_level', 'number'],
+        ['platform', 'select', ['any', 'telegram', 'web']], ['status', 'select', ['draft', 'active', 'ended']], ['prizes_approved', 'checkbox']]) : ''}</div>
+      <div class="card"><h3>Sponsor report</h3><select id="rep">${c.map(x => `<option>${esc(x.id)}</option>`).join('')}</select> <button class="g" id="repgo">Show report</button><div id="repout"></div></div>`;
+    const iso = v => v ? new Date(v).toISOString() : undefined;
+    bindForm('fc', d => api('/api/admin/campaigns', 'POST', { ...clean(d), starts_at: iso(d.starts_at), ends_at: iso(d.ends_at), budget_usd: +d.budget_usd || 0,
+      prizes_approved: d.prizes_approved, audience: { min_level: +d.min_level || 0, platform: d.platform } }), () => show('campaigns'));
+    $('#repgo').onclick = async () => { const r = await api(`/api/admin/campaigns/${encodeURIComponent($('#rep').value)}/report`);
+      $('#repout').innerHTML = `<div class="grid" style="margin-top:10px">${[['impressions', r.impressions], ['reach', r.reach], ['clicks', r.clicks], ['CTR', (r.ctr * 100).toFixed(2) + '%'],
+        ['participants', r.participants], ['completed tasks', r.completed_tasks], ['test $FORGE paid', r.rewards.test_forge_paid]].map(([l, v]) => `<div class="kpi"><b>${esc(v)}</b><small>${l}</small></div>`).join('')}</div>
+        ${table(r.quests)}${table(r.trivia_days)}${table(r.by_day)}`; };
+  },
+  async players(m) {
+    m.innerHTML = `<div class="card"><h3>Find a player</h3><form class="f" id="fu"><label>Name, wallet, id or referral code<input name="q"></label><button class="b">Search</button></form><div id="uout"></div></div>
+      <div class="card"><h3>Flag / unflag</h3><p class="muted">Flagged accounts get no pooled test $FORGE and are held for review in referrals and the migration snapshot.</p>${form('ff', [['user_id'], ['flag', 'text', 'placeholder="reason (empty = remove)"']])}</div>
+      ${can('memberships') ? `<div class="card"><h3>Grant membership</h3>${form('fm', [['user_id'], ['tier', 'select', ['plus', 'vip']], ['days', 'number']], 'Grant')}</div>` : ''}`;
+    $('#fu').onsubmit = async e => { e.preventDefault(); $('#uout').innerHTML = table(await api('/api/admin/users?q=' + encodeURIComponent(new FormData(e.target).get('q')))); };
+    bindForm('ff', d => api(`/api/admin/users/${encodeURIComponent(d.user_id)}/flag`, 'POST', { flag: d.flag || null }));
+    bindForm('fm', d => api('/api/admin/memberships', 'POST', { user_id: d.user_id, tier: d.tier, days: +d.days }));
+  },
+  async referrals(m) {
+    const r = await api('/api/admin/referrals');
+    m.innerHTML = `<div class="card"><h3>Held for review</h3>${table(r.held_for_review)}
+      ${can('referrals') ? form('fr', [['referred_id'], ['decision', 'select', ['approve', 'reject']]], 'Decide') : ''}</div>
+      <div class="card"><h3>Registrations by campaign / source</h3>${table(r.registrations)}</div>
+      <div class="card"><h3>Clicks</h3>${table(r.clicks)}</div><div class="card"><h3>Shares (30 days)</h3>${table(r.shares)}</div>`;
+    bindForm('fr', d => api(`/api/admin/referrals/${encodeURIComponent(d.referred_id)}/review`, 'POST', { decision: d.decision }), () => show('referrals'));
+  },
+  async purchases(m) {
+    const p = await api('/api/admin/purchases');
+    m.innerHTML = `<div class="card"><h3>Purchases</h3>${table(p.map(x => ({ ...x, gross: money(x.usd_cents), fee: money(x.fee_cents), refunded: money(x.refunded_cents) })),
+      ['id', 'created_at', 'provider', 'username', 'sku', 'kind', 'gross', 'fee', 'refunded', 'status'])}
+      ${form('fx', [['purchase id', 'number']], 'Refund')}<p class="muted">Stars refunds go back through Telegram; card refunds go through Stripe and complete when Stripe confirms. What was bought is removed.</p></div>`;
+    bindForm('fx', d => { if (!confirm('Refund purchase #' + d['purchase id'] + '?')) throw new Error('cancelled'); return api(`/api/admin/purchases/${+d['purchase id']}/refund`, 'POST', {}); }, () => show('purchases'));
+  },
+  async treasury(m) {
+    const t = await api('/api/admin/treasury');
+    m.innerHTML = `<div class="card"><h3>Revenue (last 12 months)</h3><div class="grid">${[['gross', t.totals.gross], ['fees', t.totals.fees], ['refunds', t.totals.refunds], ['net', t.totals.net], ['unallocated', t.unallocated_cents]]
+        .map(([l, v]) => `<div class="kpi"><b>${money(v)}</b><small>${l}</small></div>`).join('')}</div>
+      <h3 style="margin-top:12px">By month</h3>${table(t.monthly.map(x => ({ month: x.month, gross: money(x.gross), fees: money(x.fees), refunds: money(x.refunds), net: money(x.net), by_source: x.by_source })))}
+      <h3 style="margin-top:12px">By source</h3>${table(Object.entries(t.by_source).map(([k, v]) => ({ source: k, gross: money(v) })))}
+      <ul class="muted">${t.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>
+      <div class="card"><h3>Categories</h3>${table(t.categories.map(c => ({ category: c.name, target: c.target_pct + '%', target_amount: money(c.target_cents), allocated: money(c.allocated_cents), spent: money(c.spent_cents), balance: money(c.balance_cents) })))}</div>
+      <div class="card"><h3>Waiting for approval</h3>${table(t.pending.map(e => ({ id: e.id, kind: e.kind, what: e.source || e.category, amount: money(e.amount_cents), memo: e.memo, by: e.created_by, approvals: `${e.approvals.length}/${e.required_approvals}`, onchain: e.onchain, safe: e.safe_tx_url })))}
+        ${form('fd', [['entry id', 'number'], ['decision', 'select', ['approve', 'reject']]], 'Decide')}<p class="muted">You can't approve your own entries. ${money(t.two_approver_threshold_cents)}+ or on-chain moves need two approvers.</p></div>
+      <div class="card"><h3>Record income, allocation or expense</h3>${form('fe', [['kind', 'select', ['income', 'allocation', 'expense']], ['source', 'select', ['', 'sponsorship', 'advertising', 'b2b', 'developer', 'other']],
+        ['category', 'select', ['', ...t.categories.map(c => c.id)]], ['amount_usd', 'number', 'step="0.01"'], ['memo'], ['occurred_on', 'date'], ['campaign_id'], ['onchain', 'checkbox'], ['safe_tx_url'], ['tx_hash']], 'Record')}</div>
+      <div class="card"><h3>Monthly report</h3><input type="month" id="mon"> <button class="g" id="mongo">Download CSV</button></div>`;
+    bindForm('fd', d => api(`/api/admin/treasury/entries/${+d['entry id']}/decide`, 'POST', { decision: d.decision }), () => show('treasury'));
+    bindForm('fe', d => api('/api/admin/treasury/entries', 'POST', { ...clean(d), onchain: d.onchain, amount_usd: +d.amount_usd }), () => show('treasury'));
+    $('#mongo').onclick = async () => { const r = await api('/api/admin/treasury/report?month=' + $('#mon').value);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([r.csv], { type: 'text/csv' })); a.download = `zyforix-treasury-${r.month}.csv`; a.click(); };
+  },
+  async migration(m) {
+    const o = await api('/api/admin/migration'), c = o.config, own = can('migration');
+    const appr = k => c.approvals && c.approvals[k] ? `${c.approvals[k].value ? '✓' : '✗'} by ${esc(c.approvals[k].by)} ${new Date(c.approvals[k].at).toLocaleString()}` : '—';
+    m.innerHTML = `<div class="card"><h3>Programme: ${esc(c.status)}</h3>
+      <p class="muted">Stays inactive until legal, supply and security approvals are recorded, the ratio, cutoff, mainnet allocation and public announcement are set, and the claim contract has been independently reviewed.</p>
+      <div class="grid">${[['ratio', c.ratio_num ? `${c.ratio_num} : ${c.ratio_den}` : 'not set'], ['cutoff', c.cutoff_at || 'not set'], ['mainnet allocation', c.mainnet_cap ?? 'not set'],
+        ['per-wallet cap', c.per_wallet_cap ?? '—'], ['legal', appr('legal_ok')], ['supply', appr('supply_ok')], ['security', appr('security_ok')], ['claim contract', c.claim_contract || '—']]
+        .map(([l, v]) => `<div class="kpi"><b style="font-size:.85rem">${esc(v)}</b><small>${l}</small></div>`).join('')}</div>
+      ${own ? `<h3 style="margin-top:12px">Terms &amp; approvals</h3>${form('fmc', [['ratio_num', 'number', 'step="any"'], ['ratio_den', 'number', 'step="any"'], ['cutoff_at', 'datetime-local'], ['mainnet_cap', 'number', 'step="any"'],
+        ['per_wallet_cap', 'number', 'step="any"'], ['announcement_url'], ['claim_contract'], ['claim_chain_id', 'number'], ['legal_ok', 'checkbox'], ['legal_ok_note'], ['supply_ok', 'checkbox'], ['supply_ok_note'],
+        ['security_ok', 'checkbox'], ['security_ok_note'], ['status', 'select', ['', 'approved', 'claims_open', 'paused', 'snapshot', 'proposed', 'closed']]])}
+        <p><button class="g" id="snapd">Draft snapshot (modelling)</button> <button class="b" id="snapf">Final snapshot + Merkle root</button> <span id="snapmsg"></span></p>` : ''}</div>
+      <div class="card"><h3>Supply modelling</h3><p>${(+o.simulation.eligible_test_forge).toLocaleString()} eligible test $FORGE across ${o.simulation.players} players.</p>
+        ${table(o.simulation.ratios.map(r => ({ ratio: r.label, mainnet_needed: r.mainnet_needed, fits_allocation: r.fits_cap === null ? 'set an allocation' : r.fits_cap ? 'yes' : 'no' })))}</div>
+      <div class="card"><h3>Snapshots</h3>${table(o.snapshots.map(s => ({ id: s.id, final: s.final, cutoff: s.cutoff_at, root: s.merkle_root, by: s.created_by, ...s.totals })), ['id', 'final', 'cutoff', 'players', 'eligible', 'excluded', 'mainnet', 'scaled', 'in_review', 'leaves', 'root', 'by'])}
+        <p><input id="sid" type="number" placeholder="snapshot id"> <select id="sst"><option value="">all</option><option>review</option><option>ok</option><option>approved</option><option>rejected</option></select> <button class="g" id="sgo">Show allocations</button></p><div id="sout"></div>
+        ${own ? `<h3>Review decision</h3>${form('frv', [['snapshot id', 'number'], ['user id'], ['decision', 'select', ['approved', 'rejected']], ['note']], 'Record')}` : ''}</div>
+      <div class="card"><h3>Open appeals</h3>${table(o.open_appeals, ['id', 'username', 'user_id', 'message', 'created_at'])}
+        ${own ? form('fap', [['appeal id', 'number'], ['decision', 'select', ['accepted', 'rejected']], ['response', 'textarea']], 'Reply') : ''}</div>
+      <div class="card"><h3>Categories</h3>${table(Object.entries(o.categories).map(([k, v]) => ({ category: k, ...v })))}</div>`;
+    ['legal_ok', 'supply_ok', 'security_ok'].forEach(k => { const el = document.querySelector(`#fmc input[name=${k}]`); if (el) el.checked = !!c[k]; });
+    bindForm('fmc', d => { const b = {}; for (const k of ['ratio_num', 'ratio_den', 'mainnet_cap', 'per_wallet_cap', 'claim_chain_id']) if (d[k] !== '') b[k] = +d[k];
+      for (const k of ['announcement_url', 'claim_contract', 'legal_ok_note', 'supply_ok_note', 'security_ok_note', 'status']) if (d[k]) b[k] = d[k];
+      if (d.cutoff_at) b.cutoff_at = new Date(d.cutoff_at).toISOString();
+      for (const k of ['legal_ok', 'supply_ok', 'security_ok']) if (d[k] !== !!c[k]) b[k] = d[k];   // only send approvals that changed
+      if (b.status && !confirm('Change programme status to ' + b.status + '?')) throw new Error('cancelled');
+      return api('/api/admin/migration/config', 'POST', b); }, () => show('migration'));
+    const snap = async final => { if (final && !confirm('Create a FINAL snapshot and Merkle root?')) return;
+      try { const r = await api('/api/admin/migration/snapshot', 'POST', { final }); $('#snapmsg').textContent = `✓ snapshot #${r.id} · ${r.totals.players} players · root ${r.merkle_root || '—'}`; setTimeout(() => show('migration'), 1200); }
+      catch (e) { $('#snapmsg').textContent = '✗ ' + e.message; } };
+    if ($('#snapd')) { $('#snapd').onclick = () => snap(false); $('#snapf').onclick = () => snap(true); }
+    $('#sgo').onclick = async () => { $('#sout').innerHTML = table(await api(`/api/admin/migration/snapshots/${+$('#sid').value}${$('#sst').value ? '?status=' + $('#sst').value : ''}`),
+      ['user_id', 'username', 'wallet_address', 'eligible_amount', 'excluded_amount', 'mainnet_amount', 'review_status', 'fraud', 'breakdown', 'review_note']); };
+    bindForm('frv', d => api(`/api/admin/migration/snapshots/${+d['snapshot id']}/review/${encodeURIComponent(d['user id'])}`, 'POST', { decision: d.decision, note: d.note }));
+    bindForm('fap', d => api(`/api/admin/migration/appeals/${+d['appeal id']}`, 'POST', { decision: d.decision, response: d.response }), () => show('migration'));
+  },
+  async roles(m) {
+    m.innerHTML = `<div class="card"><h3>Admin roles</h3>${table(await api('/api/admin/roles'))}
+      <ul class="muted"><li><b>owner</b>: everything, including roles and the migration programme</li><li><b>admin</b>: content, campaigns, players, referrals, runs, audit</li>
+      <li><b>moderator</b>: players, referrals, Arena runs</li><li><b>finance</b>: purchases, refunds, memberships, treasury, migration (read-only)</li></ul>
+      ${form('fro', [['wallet'], ['role', 'select', ['admin', 'moderator', 'finance', 'owner', 'none']], ['note']])}</div>`;
+    bindForm('fro', d => api('/api/admin/roles', 'POST', d), () => show('roles'));
+  },
+  async audit(m) { m.innerHTML = `<div class="card"><h3>Audit log (latest 200)</h3>${table(await api('/api/admin/audit'), ['id', 'created_at', 'actor', 'action', 'target', 'details'])}</div>`; },
+};
+if (S.token || S.brk) start();
+</script>
+</body>
+</html>

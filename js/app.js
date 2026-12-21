@@ -271,6 +271,7 @@ const Progress = (() => {
       <div class="pf-h">AVATAR</div><div class="av-pick"></div>
       <div class="pf-theme"></div>
       <div class="pf-h">TITLE</div><select class="pf-select" aria-label="Choose a title"></select>
+      <div class="pf-h">EARLY PLAYER PROGRAMME <small>proposed</small></div><div class="pf-early"><small class="da-note">Loading…</small></div>
       <div class="pf-h">MY STATS HISTORY</div><div class="pf-stats-box"><button type="button" class="btn-ghost pf-stats-btn">📈 Show my stats</button></div>
       <div class="pf-h">RECENT ARENA RUNS</div><div class="m-recent"></div>`;
     p.querySelector('.pf-av').appendChild(iconCanvas(pr.avatar, 64));
@@ -290,6 +291,12 @@ const Progress = (() => {
       b.textContent = x.unlocked ? (pr.theme === x.id ? '✓ Synthwave Sunset theme (on)' : 'Synthwave Sunset theme') : '🔒 Synthwave Sunset theme · VIP';
       b.onclick = () => x.unlocked ? save({ theme: pr.theme === x.id ? null : x.id }) : (close(), openGame('premium')); th.appendChild(b); });
     p.querySelector('.pf-stats-btn').onclick = () => Premium.stats(p.querySelector('.pf-stats-box'), 7);
+    Net.get('/api/migration/me').then(m => {
+      const e = p.querySelector('.pf-early'); if (!e) return;
+      e.innerHTML = `<div class="streak" style="background:rgba(124,92,255,.12);border-color:rgba(124,92,255,.4)"><span class="fire">💎</span><div><b>${(+m.eligible).toLocaleString('en-US', { maximumFractionDigits: 2 })} ELIGIBLE TEST $FORGE</b>
+        <small>Earned through verified play under the proposed rules (${(+m.excluded).toLocaleString('en-US', { maximumFractionDigits: 2 })} excluded). ${m.ratio ? 'Terms approved.' : 'Not a guaranteed entitlement; terms not yet approved.'}${m.wallet_needed ? ' Link a wallet to be eligible.' : ''}</small>
+        <small><a href="/early-players.html" target="_blank" rel="noopener">How the programme works →</a></small></div></div>`;
+    }).catch(() => { const e = p.querySelector('.pf-early'); if (e) e.innerHTML = ''; });
     const sel = p.querySelector('.pf-select');
     sel.innerHTML = '<option value="">No title</option>' + data.achievements.filter(a => a.unlocked).map(a => `<option ${a.title === pr.title ? 'selected' : ''}>${esc2(a.title)}</option>`).join('');
     sel.onchange = () => save({ title: sel.value || null });

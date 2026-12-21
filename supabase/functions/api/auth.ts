@@ -53,7 +53,7 @@ export async function issueNonce(address: string, purpose = "login"): Promise<st
   address = normalizeAddress(address);
   const nonce = hex(crypto.getRandomValues(new Uint8Array(16)).buffer);
   const issued = new Date().toISOString().replace(/\.\d+Z$/, "Z");
-  const action = purpose === "link" ? "link this wallet to your Telegram account" : "sign in";
+  const action = purpose === "link" ? "link this wallet to your Telegram account" : purpose === "admin" ? "sign in to the admin console" : "sign in";
   const message = `Zyforix wants you to ${action}.\n\nAddress: ${address}\nChain ID: ${config.CHAIN_ID}\nNonce: ${nonce}\n` +
     `Issued At: ${issued}\n\nSigning only proves you own this wallet. It is free and does not move any funds.`;
   await tx((t) => t`
@@ -85,9 +85,9 @@ const key = () => {
   return enc.encode(config.SESSION_SECRET);
 };
 
-export async function makeToken(userId: string, kind: string): Promise<string> {
+export async function makeToken(userId: string, kind: string, ttl = config.SESSION_TTL_SECONDS): Promise<string> {
   return await new jose.SignJWT({ kind }).setProtectedHeader({ alg: "HS256" }).setSubject(String(userId))
-    .setIssuedAt().setExpirationTime(Math.floor(Date.now() / 1000) + config.SESSION_TTL_SECONDS).sign(key());
+    .setIssuedAt().setExpirationTime(Math.floor(Date.now() / 1000) + ttl).sign(key());
 }
 
 export type User = { user_id: string; kind: string };
@@ -103,7 +103,17 @@ export async function readToken(token: string): Promise<User> {
 
 export async function currentUser(authorization: string | undefined): Promise<User> {
   if (!authorization || !authorization.toLowerCase().startsWith("bearer ")) throw new GameError("Sign in first", 401);
-  return readToken(authorization.slice(7).trim());
+  const u = await readToken(authorization.slice(7).trim());
+  if (u.kind === "admin") throw new GameError("Admin sessions can't play — sign in as a player", 401);
+  return u;
+}
+
+/** Admin session (wallet-signed, 8 hours). Returns the lower-case wallet. */
+export async function adminWallet(authorization: string | undefined): Promise<string> {
+  if (!authorization || !authorization.toLowerCase().startsWith("bearer ")) throw new GameError("forbidden", 403);
+  const u = await readToken(authorization.slice(7).trim()).catch(() => { throw new GameError("Admin session expired, sign in again", 401); });
+  if (u.kind !== "admin") throw new GameError("forbidden", 403);
+  return u.user_id;
 }
 
 export async function optionalUser(authorization: string | undefined): Promise<User | null> {

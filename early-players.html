@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Early Player Programme · Zyforix</title>
+<meta name="description" content="How the proposed Zyforix Early Player Rewards Migration works: eligible test $FORGE, the snapshot, excluded balances, fraud checks and appeals.">
+<link rel="canonical" href="https://zyforix.com/early-players.html">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#06071a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/zyforix.css">
+<style>
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#2a1a6b 0%,#0b0c2a 45%,#05061a 100%) fixed;color:var(--z-text);font-family:var(--z-body,Inter,system-ui,sans-serif);line-height:1.6;}
+.ep-nav{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;max-width:960px;margin:0 auto;}
+.ep-nav a{color:var(--z-text2);text-decoration:none;font-weight:600;}
+.ep-nav .brand{font-family:var(--z-pixel);color:var(--z-gold);font-size:.8rem;}
+main{max-width:960px;margin:0 auto;padding:0 20px 60px;}
+h1{font-family:var(--z-pixel);font-size:clamp(1.1rem,4vw,1.8rem);line-height:1.5;margin:20px 0 8px;}
+h2{font-family:var(--z-display,Inter);font-size:1.2rem;margin:32px 0 8px;}
+.ep-banner{padding:14px 16px;border-radius:14px;border:1px solid rgba(255,201,74,.5);background:rgba(255,201,74,.08);margin:16px 0;}
+.ep-status{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:16px 0;}
+.ep-status div{padding:12px;border-radius:14px;background:var(--z-surface);border:1px solid var(--z-line2);}
+.ep-status b{display:block;font-family:var(--z-pixel);font-size:.7rem;color:var(--z-cyan);margin-bottom:6px;}
+.ep-steps{counter-reset:s;list-style:none;padding:0;display:grid;gap:10px;}
+.ep-steps li{counter-increment:s;padding:12px 14px 12px 52px;position:relative;border-radius:14px;background:var(--z-surface);border:1px solid var(--z-line);}
+.ep-steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:26px;height:26px;border-radius:8px;background:var(--z-purple);display:flex;align-items:center;justify-content:center;font-weight:800;}
+table{width:100%;border-collapse:collapse;margin:8px 0;font-size:.9rem;}
+td,th{padding:8px 10px;border-bottom:1px solid var(--z-line);text-align:left;vertical-align:top;}
+.yes{color:var(--z-green);font-weight:800;} .no{color:#ff6b9a;font-weight:800;}
+.me-card{padding:16px;border-radius:18px;background:linear-gradient(135deg,rgba(124,92,255,.22),rgba(46,242,255,.06));border:1px solid rgba(124,92,255,.5);}
+.me-card .big{font-family:var(--z-pixel);font-size:1.4rem;color:var(--z-gold);}
+textarea{width:100%;min-height:90px;border-radius:12px;background:var(--z-bg3);color:var(--z-text);border:1px solid var(--z-line2);padding:10px;font:inherit;box-sizing:border-box;}
+small,.muted{color:var(--z-text2);}
+a{color:var(--z-cyan);}
+footer{max-width:960px;margin:0 auto;padding:20px;color:var(--z-text3);font-size:.8rem;}
+</style>
+</head>
+<body>
+<header class="ep-nav"><a class="brand" href="/">ZYFORIX</a><a href="/">← Back to the arcade</a></header>
+<main>
+  <h1>Early Player Programme</h1>
+  <p class="muted">A proposed way to recognise players who earned test $FORGE during the testnet phase.</p>
+  <div class="ep-banner" id="ep-banner"><b>Proposed programme — not a guaranteed entitlement.</b> Test $FORGE has no monetary value. Nothing here is confirmed until the final terms are approved and publicly announced. No mainnet date is confirmed.</div>
+
+  <div class="ep-status" id="ep-status" aria-live="polite">
+    <div><b>STATUS</b><span id="st-status">Loading…</span></div>
+    <div><b>CONVERSION RATIO</b><span id="st-ratio">—</span></div>
+    <div><b>SNAPSHOT CUTOFF</b><span id="st-cutoff">—</span></div>
+    <div><b>MAINNET ALLOCATION</b><span id="st-cap">—</span></div>
+  </div>
+
+  <section id="me"></section>
+
+  <h2>Why this programme exists</h2>
+  <p>Zyforix runs on the Polygon Amoy testnet, where rewards are test tokens. Early players helped test the games, the Arena and the reward system. The programme proposes that test $FORGE <em>earned through play</em> before a published cutoff may qualify for mainnet $FORGE, if and when a mainnet launch happens.</p>
+
+  <h2>How it would work</h2>
+  <ol class="ep-steps">
+    <li><b>Earn through play.</b> Test $FORGE from verified Arena prizes, the weekly trivia championship, community goals and server-validated quests is recorded in your reward history.</li>
+    <li><b>Published cutoff.</b> A cutoff date is announced in advance. Rewards earned after it don't count.</li>
+    <li><b>Snapshot from reward history.</b> Eligibility is calculated from each account's recorded rewards, not from wallet balances, so transferred or bought test tokens aren't treated as earned.</li>
+    <li><b>Checks and review.</b> Accounts with signs of duplicates, bots or rule-breaking are held for manual review before anything is allocated.</li>
+    <li><b>Conversion.</b> Eligible amounts convert at the approved ratio. The preferred design is 1:1; 10:1, 100:1 and 1,000:1 have also been modelled. The final ratio depends on supply modelling, legal approval and the mainnet allocation, and is set only when the terms are announced.</li>
+    <li><b>Claim.</b> Allocations would be claimed from an independently reviewed Merkle-proof contract on mainnet, to the wallet verified on your account. The claim contract can be paused if a security issue is found.</li>
+  </ol>
+
+  <h2>What counts</h2>
+  <table id="ep-cats"><thead><tr><th>Reward source</th><th>Counts?</th><th>Why</th></tr></thead><tbody><tr><td colspan="3">Loading…</td></tr></tbody></table>
+
+  <h2>Limits</h2>
+  <p>The programme has a fixed mainnet allocation. If eligible amounts at the approved ratio add up to more than that allocation, every allocation is reduced by the same percentage. A per-wallet cap may also apply. Both are published with the final terms.</p>
+
+  <h2>Fraud checks and appeals</h2>
+  <p>We look for duplicate accounts, accounts sharing a network with other rewarded accounts, rejected Arena runs and held referrals. These are reasons for a human to review, not automatic rejections. If your allocation is held or you think it's wrong, you can appeal once a snapshot exists. We reply to every appeal, and the decision is recorded.</p>
+
+  <h2>What this isn't</h2>
+  <ul>
+    <li>It isn't an investment or a promise of value. Test $FORGE has no monetary value and mainnet $FORGE may never trade or may lose value.</li>
+    <li>Purchases never count. Coins, memberships and skins don't add to eligibility, and earlier bundles that included test $FORGE are excluded.</li>
+    <li>Nothing is final until the approved terms are announced on this page.</li>
+  </ul>
+  <p class="muted">Questions: <a href="mailto:zyforix@gmail.com">zyforix@gmail.com</a> · <a href="terms.html">Terms</a></p>
+</main>
+<footer>© Swapplee Technologies Ltd. · Zyforix is a testnet product and not financial advice.</footer>
+<script src="/js/config.js"></script>
+<script>
+const API_URL = (function () { try { return localStorage.getItem('zyforix_api') || window.ZYFORIX_API; } catch (e) { return window.ZYFORIX_API; } })();
+(async function () {
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const n = v => (+v || 0).toLocaleString('en-US', { maximumFractionDigits: 4 });
+  const LABEL = { proposed: 'Proposed — terms not approved', approved: 'Terms approved', snapshot: 'Snapshot taken', claims_open: 'Claims open', paused: 'Paused', closed: 'Closed' };
+  let st;
+  try { st = await fetch(API_URL + '/api/migration/status').then(r => r.json()); } catch (e) { document.getElementById('st-status').textContent = 'Unavailable right now'; return; }
+  document.getElementById('st-status').textContent = LABEL[st.status] || st.status;
+  document.getElementById('st-ratio').textContent = st.ratio ? `${n(st.ratio.num)} mainnet : ${n(st.ratio.den)} test` : 'Not set — proposed options 1:1, 10:1, 100:1, 1,000:1';
+  document.getElementById('st-cutoff').textContent = st.cutoff_at ? new Date(st.cutoff_at).toUTCString() : 'Not announced';
+  document.getElementById('st-cap').textContent = st.mainnet_cap ? `${n(st.mainnet_cap)} $FORGE` : 'Not announced';
+  if (st.approved && st.announcement_url) document.getElementById('ep-banner').innerHTML = `<b>Terms approved.</b> Read the announcement: <a href="${esc(st.announcement_url)}" rel="noopener">${esc(st.announcement_url)}</a>. Test $FORGE still has no monetary value.`;
+  document.querySelector('#ep-cats tbody').innerHTML = Object.values(st.categories).map(c => `<tr><td>${esc(c.label)}</td><td class="${c.eligible ? 'yes' : 'no'}">${c.eligible ? 'Yes' : 'No'}</td><td>${esc(c.why)}</td></tr>`).join('');
+  let token = null;
+  try { token = (JSON.parse(localStorage.getItem('zyforix_session') || 'null') || {}).token || null; } catch (e) {}
+  const box = document.getElementById('me');
+  if (!token) { box.innerHTML = '<p class="muted">Sign in on the <a href="/">arcade</a> to see your own eligible rewards here.</p>'; return; }
+  let me;
+  try { const r = await fetch(API_URL + '/api/migration/me', { headers: { Authorization: 'Bearer ' + token } }); if (!r.ok) throw 0; me = await r.json(); }
+  catch (e) { box.innerHTML = '<p class="muted">Sign in again on the <a href="/">arcade</a> to see your eligibility.</p>'; return; }
+  const rows = Object.entries(me.breakdown).map(([k, v]) => `<tr><td>${esc((st.categories[k] || {}).label || k)}</td><td>${n(v.amount)}</td><td class="${v.eligible ? 'yes' : 'no'}">${v.eligible ? 'Counts' : 'Excluded'}</td></tr>`).join('');
+  box.innerHTML = `<div class="me-card"><b>Your reward history</b> <small>as of ${new Date(me.as_of).toUTCString()}</small>
+    <div class="big">${n(me.eligible)} test $FORGE</div><small>eligible under the proposed rules · ${n(me.excluded)} excluded${me.estimated_mainnet !== null ? ` · ≈ ${n(me.estimated_mainnet)} mainnet $FORGE at the approved ratio, before any scaling` : ''}</small>
+    ${rows ? `<table><thead><tr><th>Source</th><th>Amount</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="muted">No test $FORGE rewards on this account yet. Win Arena prizes or the weekly trivia championship to start.</p>'}
+    ${me.wallet_needed ? '<p>⚠️ Link and verify a wallet on your account so an allocation could be sent to it.</p>' : ''}
+    ${me.needs_review.length ? '<p>🔎 Your account would be reviewed by a person before any allocation. That isn\'t a decision.</p>' : ''}
+    ${me.snapshot ? `<p>Snapshot #${me.snapshot.id}: <b>${esc(me.snapshot.status)}</b>${me.snapshot.note ? ' — ' + esc(me.snapshot.note) : ''}${me.snapshot.mainnet_amount ? ` · allocation ${n(me.snapshot.mainnet_amount)} $FORGE` : ''}</p>` : ''}
+    ${me.appeals.map(a => `<p><small>Appeal ${new Date(a.created_at).toLocaleDateString()}: <b>${esc(a.status)}</b>${a.response ? ' — ' + esc(a.response) : ''}</small></p>`).join('')}
+    ${me.snapshot && !me.appeals.some(a => a.status === 'open') ? `<details><summary>Appeal this result</summary><form id="appeal"><textarea maxlength="2000" required minlength="10" placeholder="Tell us what's wrong and anything that helps us check it."></textarea><button class="btn-primary" type="submit">Send appeal</button></form></details>` : ''}
+    <p><small>${esc(me.disclaimer)}</small></p></div>`;
+  const f = document.getElementById('appeal');
+  if (f) f.onsubmit = async e => {
+    e.preventDefault();
+    const r = await fetch(API_URL + '/api/migration/appeal', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ message: f.querySelector('textarea').value }) });
+    const j = await r.json().catch(() => ({}));
+    f.outerHTML = r.ok ? '<p>✅ Appeal sent. We reply to every appeal.</p>' : `<p>❌ ${esc(j.error || 'Could not send')}</p>`;
+  };
+})();
+</script>
+</body>
+</html>

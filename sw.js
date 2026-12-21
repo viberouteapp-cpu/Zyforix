@@ -3,7 +3,7 @@
  * - Page navigations: network first, cached page when offline.
  * - Never touches API calls (Supabase is another origin), wallet traffic or POST requests,
  *   so no account data, balances or transactions are ever cached. */
-const VERSION = 'zy-v6';
+const VERSION = 'zy-v7';
 const SHELL = ['/', '/css/zyforix.css', '/js/fx.js', '/js/share.js', '/js/config.js', '/js/engines/zy-engines.js', '/js/net.js', '/js/game.js', '/js/arena.js', '/js/daily.js', '/js/premium.js', '/js/app.js',
                '/android-chrome-192x192.png', '/favicon-32x32.png'];
 
@@ -16,9 +16,9 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api')) return;
+  if (url.pathname.startsWith('/api') || url.pathname.startsWith('/admin')) return;   // never cache the admin console
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(res => { const copy = res.clone(); caches.open(VERSION).then(c => c.put('/', copy)); return res; })
+    e.respondWith(fetch(req).then(res => { if (res.ok && url.pathname === '/') { const copy = res.clone(); caches.open(VERSION).then(c => c.put('/', copy)); } return res; })
       .catch(() => caches.match(req).then(r => r || caches.match('/'))));
     return;
   }
