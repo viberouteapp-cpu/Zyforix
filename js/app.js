@@ -249,7 +249,7 @@ const Progress = (() => {
     if (!data) { p.innerHTML = '<p style="color:var(--z-text2)">Loading your profile…</p>'; return; }
     const pr = data.profile, st = data.stats, sk = data.streak, xpPct = Math.min(100, Math.round(pr.xp / pr.xp_next * 100));
     p.innerHTML = `
-      <div class="pf-head"><div class="pf-av"></div><div style="min-width:0"><div class="pf-name">${esc2(pr.username || 'Player')}</div>
+      <div class="pf-head"><div class="pf-av"></div><div style="min-width:0"><div class="pf-name">${esc2(pr.username || 'Player')} ${pr.membership && pr.membership.tier ? Premium.badge(pr.membership.tier) : ''}</div>
         <div class="pf-title">${pr.title ? '« ' + esc2(pr.title) + ' »' : '<span style="color:var(--z-text3)">No title yet</span>'}</div>
         <div style="font-size:.8rem;color:var(--z-text2)">Level ${pr.level} · <span class="tier t${pr.league_tier}">${esc2(pr.league_name)}</span></div></div></div>
       <div class="pf-xp" role="progressbar" aria-valuenow="${pr.xp}" aria-valuemax="${pr.xp_next}"><i style="width:${xpPct}%"></i></div>
@@ -269,15 +269,27 @@ const Progress = (() => {
       <div class="pf-h">WEEKLY QUESTS <small>resets in ${fmtT(data.missions.weekly_resets_in)}</small></div><div class="m-weekly"></div>
       <div class="pf-h">ACHIEVEMENTS <small>${data.achievements.filter(a => a.unlocked).length}/${data.achievements.length}</small></div><div class="ach-grid m-ach"></div>
       <div class="pf-h">AVATAR</div><div class="av-pick"></div>
+      <div class="pf-theme"></div>
       <div class="pf-h">TITLE</div><select class="pf-select" aria-label="Choose a title"></select>
+      <div class="pf-h">MY STATS HISTORY</div><div class="pf-stats-box"><button type="button" class="btn-ghost pf-stats-btn">📈 Show my stats</button></div>
       <div class="pf-h">RECENT ARENA RUNS</div><div class="m-recent"></div>`;
     p.querySelector('.pf-av').appendChild(iconCanvas(pr.avatar, 64));
+    p.querySelector('.pf-av').classList.toggle('vip', !!(pr.membership && pr.membership.tier === 'vip'));
     p.querySelector('.pf-da').onclick = () => { close(); DailyArcade.open(); };
     data.missions.daily.forEach(m => p.querySelector('.m-daily').appendChild(mission(m)));
     data.missions.weekly.forEach(m => p.querySelector('.m-weekly').appendChild(mission(m)));
     data.achievements.forEach(a => p.querySelector('.m-ach').appendChild(achCard(a)));
     const av = p.querySelector('.av-pick');
     pr.avatars.forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.className = k === pr.avatar ? 'on' : ''; b.setAttribute('aria-label', 'Avatar ' + k); b.appendChild(iconCanvas(k, 48)); b.onclick = () => save({ avatar: k }); av.appendChild(b); });
+    (pr.premium_avatars || []).forEach(a => { const b = document.createElement('button'); b.type = 'button'; b.className = (a.id === pr.avatar ? 'on ' : '') + (a.unlocked ? 'prem' : 'locked');
+      b.setAttribute('aria-label', `Avatar ${a.id}${a.unlocked ? '' : ' (' + (a.tier === 'vip' ? 'VIP' : 'Arcade Plus') + ')'}`); b.appendChild(iconCanvas(a.id, 48));
+      if (!a.unlocked) b.insertAdjacentHTML('beforeend', `<i>${a.tier === 'vip' ? '👑' : '✦'}</i>`);
+      b.onclick = () => a.unlocked ? save({ avatar: a.id }) : (close(), openGame('premium')); av.appendChild(b); });
+    const th = p.querySelector('.pf-theme');
+    (pr.themes || []).forEach(x => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn-ghost';
+      b.textContent = x.unlocked ? (pr.theme === x.id ? '✓ Synthwave Sunset theme (on)' : 'Synthwave Sunset theme') : '🔒 Synthwave Sunset theme · VIP';
+      b.onclick = () => x.unlocked ? save({ theme: pr.theme === x.id ? null : x.id }) : (close(), openGame('premium')); th.appendChild(b); });
+    p.querySelector('.pf-stats-btn').onclick = () => Premium.stats(p.querySelector('.pf-stats-box'), 7);
     const sel = p.querySelector('.pf-select');
     sel.innerHTML = '<option value="">No title</option>' + data.achievements.filter(a => a.unlocked).map(a => `<option ${a.title === pr.title ? 'selected' : ''}>${esc2(a.title)}</option>`).join('');
     sel.onchange = () => save({ title: sel.value || null });
@@ -326,7 +338,7 @@ const Progress = (() => {
     } catch (e) { btn.disabled = false; if (typeof toast === 'function') toast('❌ ' + e.message, 'err'); }
   }
   async function save(body) {
-    try { await Net.post('/api/profile', body); if (typeof S !== 'undefined') Object.assign(S, body); await load(true); FX.sfx('tick'); }
+    try { await Net.post('/api/profile', body); if (typeof S !== 'undefined') Object.assign(S, body); if (typeof applyTheme === 'function') applyTheme(); await load(true); FX.sfx('tick'); }
     catch (e) { if (typeof toast === 'function') toast('❌ ' + e.message, 'err'); }
   }
   function ensure() {
@@ -380,7 +392,7 @@ function hubLeague() { const e = document.getElementById('hub-league'); if (e &&
 })();
 
 document.addEventListener('DOMContentLoaded', () => {
-  paintIcons(); buildChrome(); Hero.init(); TG.init(); Install.init(); Progress.renderPreview(); loadHub(); loadDailyTeaser();
+  paintIcons(); buildChrome(); Hero.init(); TG.init(); Install.init(); Progress.renderPreview(); loadHub(); loadDailyTeaser(); Premium.campaigns();
   if (/[?&]tab=daily\b/.test(location.search) || location.hash === '#daily-arcade') setTimeout(() => DailyArcade.open(), 400);
   if (Net.ready) Net.ready.then(() => { hubLeague(); Progress.load(true); if (Net.token) DailyArcade.load(); });
   setInterval(hubLeague, 5000);

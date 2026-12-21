@@ -710,6 +710,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
     <div class="da-card" role="button" tabindex="0" onclick="DailyArcade.open()"><div class="da-kicker">QUESTS &amp; GOALS</div><b class="da-tri-title" id="da-home-ready">Daily &amp; weekly quests</b><small>Play, beat your best, finish the challenge, then claim Coins, XP and skins.</small></div>
     <div class="da-card da-comm" role="button" tabindex="0" onclick="DailyArcade.open()"><div class="da-kicker">COMMUNITY GOAL</div><b class="da-tri-title" id="da-home-goal">Play together</b><div class="dc-bar"><i id="da-home-bar" style="width:0%"></i><span id="da-home-pct">—</span></div><small id="da-home-goal-sub">Everyone's games count toward one shared target.</small></div>
   </div>
+  <div class="camp-slot"></div>
   <div style="text-align:center;margin-top:18px"><button class="btn-primary btn-xl" onclick="DailyArcade.open()">▶ Open the Daily Arcade</button></div>
 </section>
 
@@ -1328,40 +1329,11 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
       <div class="game-topbar">
         <div class="game-topbar-title">💎 PREMIUM STORE</div>
         <div class="game-topbar-stats">
-          <div class="stat-pill"><span class="label">CURRENCY</span><span class="val" style="color:var(--green)">USD</span></div>
+          <div class="stat-pill"><span class="label">PLANS</span><span class="val" style="color:var(--green)">Free · Plus · VIP</span></div>
         </div>
       </div>
-      <div class="game-body" style="overflow-y:auto;max-height:460px;padding-top:8px;">
-        <div style="text-align:center;margin-bottom:16px;font-family:var(--font-mono);font-size:.7rem;color:var(--text2);">Paid in USD via Stripe · $FORGE in bundles is a testnet token with no monetary value · Items are cosmetic or convenience only</div>
-        <div class="shop-grid" style="max-width:800px;">
-          <div class="shop-item" style="border-color:rgba(245,200,66,.4);background:rgba(245,200,66,.05);">
-            <div class="si-icon">⚡</div><div class="si-name">FORGE STARTER PACK</div>
-            <div style="display:inline-block;background:rgba(0,255,157,.15);color:var(--green);padding:2px 8px;border-radius:4px;font-family:var(--font-mono);font-size:.6rem;margin-bottom:8px;">BEST VALUE</div>
-            <div class="si-desc">50 $FORGE + 3× Auto-Miner (1hr each) + 5× Streak Shields.</div>
-            <div class="si-cost" style="font-size:.9rem;">$4.99 USD</div>
-            <button class="action-btn" style="width:100%;margin-top:6px;background:linear-gradient(135deg,#00c853,#007c33);color:#fff;" onclick="premiumBuy('starter','4.99')">Buy Now $4.99</button>
-          </div>
-          <div class="shop-item" style="border-color:rgba(180,79,255,.4);background:rgba(180,79,255,.05);">
-            <div class="si-icon">🤖</div><div class="si-name">MEGA MINER BUNDLE</div>
-            <div class="si-desc">200 $FORGE + 24hr Auto-Miner + 2× XP Booster.</div>
-            <div class="si-cost" style="font-size:.9rem;">$9.99 USD</div>
-            <button class="action-btn purple" style="width:100%;margin-top:6px;" onclick="premiumBuy('mega_miner','9.99')">Buy Now $9.99</button>
-          </div>
-          <div class="shop-item" style="border-color:rgba(0,229,255,.4);background:rgba(0,229,255,.05);">
-            <div class="si-icon">🐋</div><div class="si-name">WHALE PACK</div>
-            <div class="si-desc">500 $FORGE + 7-day Auto-Miner + 3× 2.5× Earnings Multiplier + Whale NFT Badge.</div>
-            <div class="si-cost" style="font-size:.9rem;">$29.99 USD</div>
-            <button class="action-btn secondary" style="width:100%;margin-top:6px;border-color:var(--cyan);color:var(--cyan);" onclick="premiumBuy('whale','29.99')">Buy Now $29.99</button>
-          </div>
-          <div class="shop-item">
-            <div class="si-icon">👑</div><div class="si-name">VIP SEASON PASS</div>
-            <div style="display:inline-block;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;padding:2px 8px;border-radius:4px;font-family:var(--font-mono);font-size:.6rem;font-weight:700;margin-bottom:8px;">LIMITED</div>
-            <div class="si-desc">1000 $FORGE + 30-day Auto-Miner + VIP badge + mainnet whitelist spot.</div>
-            <div class="si-cost" style="font-size:.9rem;">$49.99 USD</div>
-            <button class="action-btn" style="width:100%;margin-top:6px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;font-weight:700;" onclick="premiumBuy('vip','49.99')">Buy Now $49.99</button>
-          </div>
-        </div>
-        <div class="premium-notice" style="margin-top:16px;">🔒 Payments via Stripe · 📧 Issues? <a href="mailto:zyforix@gmail.com" style="color:var(--cyan)">hello@zyforix.com</a></div>
+      <div class="game-body" style="padding-top:8px;">
+        <div id="premium-store"><p class="da-note" style="text-align:center">Loading the store…</p></div>
       </div>
     </div>
 
@@ -1724,6 +1696,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
 <script src="/js/game.js"></script>
 <script src="/js/arena.js"></script>
 <script src="/js/daily.js"></script>
+<script src="/js/premium.js"></script>
 <script src="/js/app.js"></script>
 <div id="arena-overlay" class="arena-overlay" style="display:none">
   <div class="ao-top"><span id="ao-mode"></span><button class="ao-x" onclick="Arena.close()" aria-label="Close">✕</button></div>

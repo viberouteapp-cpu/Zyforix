@@ -4,6 +4,7 @@
 import { config } from "./config.ts";
 import { D, Decimal, GameError, iso, num, q18, q4, type Tx } from "./db.ts";
 import { CUT_CAPS, screenReferral } from "./social.ts";
+import { activeTier, tierRank } from "./payments.ts";
 
 export const UPGRADE_COSTS: Record<string, number[]> = {
   pickaxe: [100, 250, 500, 1000, 2000], drill: [200, 450, 900, 1800, 4000], laser: [500, 1100, 2200, 4400, 10000],
@@ -22,7 +23,7 @@ export const WEAPON_COSTS: Record<number, number> = { 1: 3000, 2: 6000, 3: 12000
 export const WEAPON_NAMES: Record<number, string> = { 0: "Single", 1: "Double", 2: "Spread", 3: "Laser", 4: "Plasma" };
 const AIRDROP_COSTS: Record<string, number> = { spin: 100, wave: 0, champion: 0, tester: 0 };
 
-export const SKINS: Record<string, { game: string; name: string; coins?: number; stars?: number; pass?: boolean }> = {
+export const SKINS: Record<string, { game: string; name: string; coins?: number; stars?: number; pass?: boolean; tier?: string }> = {
   snake_classic: { game: "snake", name: "Classic", coins: 0 },
   snake_neon: { game: "snake", name: "Neon Viper", coins: 3000 },
   snake_gold: { game: "snake", name: "Golden Python", stars: 50 },
@@ -35,6 +36,13 @@ export const SKINS: Record<string, { game: string; name: string; coins?: number;
   tetris_pastel: { game: "tetris", name: "Pastel", coins: 3000 },
   tetris_retro: { game: "tetris", name: "Handheld Green", stars: 50 },
   tetris_galaxy: { game: "tetris", name: "Galaxy", pass: true },
+  // membership collections (cosmetic only)
+  snake_plasma: { game: "snake", name: "Plasma Trail", tier: "plus" },
+  ship_nova: { game: "shooter", name: "Nova", tier: "plus" },
+  tetris_neon: { game: "tetris", name: "Neon Grid", tier: "plus" },
+  snake_royal: { game: "snake", name: "Royal Serpent", tier: "vip" },
+  ship_phoenix: { game: "shooter", name: "Phoenix", tier: "vip" },
+  tetris_sunset: { game: "tetris", name: "Synthwave Sunset", tier: "vip" },
 };
 
 export const GAMES = new Set(["shooter", "snake", "tetris", "pong", "breakout", "minesweeper", "memory", "reaction",
@@ -323,6 +331,8 @@ export async function ownedSkins(t: Tx, uid: string): Promise<Set<string>> {
   const owned = new Set<string>(rows.map((r: any) => r.sku));
   for (const [k, v] of Object.entries(SKINS)) if (v.coins === 0) owned.add(k);
   if (await passActive(t, uid)) for (const [k, v] of Object.entries(SKINS)) if (v.pass) owned.add(k);
+  const rank = tierRank((await activeTier(t, uid)).tier);
+  for (const [k, v] of Object.entries(SKINS)) if (v.tier && rank >= tierRank(v.tier)) owned.add(k);
   return owned;
 }
 
@@ -460,7 +470,8 @@ export async function fullState(t: Tx, uid: string) {
     coins_today: num(today), coin_cap: num(DAILY_COIN_CAP),
     league_tier: r.league_tier, league_name: TIER_NAMES[r.league_tier],
     pass_until: utcIso(r.pass_until), skins_owned: [...(await ownedSkins(t, uid))].sort(), equipped: r.equipped || {},
-    avatar: r.avatar || 'ship', title: r.title || null,
+    avatar: r.avatar || 'ship', title: r.title || null, theme: r.theme || null,
+    membership: await activeTier(t, uid),
   };
 }
 

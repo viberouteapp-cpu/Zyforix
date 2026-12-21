@@ -63,7 +63,8 @@ function applyServerState(st) {
   S.passUntil = st.pass_until ? Date.parse(st.pass_until) : 0;
   S.skinsOwned = st.skins_owned || []; S.equipped = st.equipped || {};
   S.username = st.username || '';
-  S.avatar = st.avatar || 'ship'; S.title = st.title || null;
+  S.avatar = st.avatar || 'ship'; S.title = st.title || null; S.theme = st.theme || null; S.membership = st.membership || null;
+  if (typeof applyTheme === 'function') applyTheme();
   S.xp = st.xp; S.level = st.level;
   S.upgrades = { pickaxe: 0, drill: 0, laser: 0, ...(st.upgrades || {}) };
   const sh = st.shop || {};

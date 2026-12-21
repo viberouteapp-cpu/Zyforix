@@ -5,6 +5,7 @@
 import { D, GameError, num, type Tx } from "./db.ts";
 import { addXp, creditCoins, grantItem, SKINS, TIER_NAMES, weekStart } from "./economy.ts";
 import { payFromPool } from "./pools.ts";
+import { activeTier, tierRank } from "./payments.ts";
 
 const PUZZLES = ["minesweeper", "memory", "scramble", "numguess", "mathblitz", "simon"];
 
@@ -73,6 +74,8 @@ export const ACHIEVEMENTS = [
 ];
 
 export const AVATARS = ["ship", "squid", "crab", "saucer", "tank", "star", "gem", "coin", "apple", "rock"];
+export const PREMIUM_AVATARS: Record<string, string> = { heart: "plus", bolt: "plus", pick: "plus", trophy: "vip", mine: "vip", die: "vip" };
+export const THEMES: Record<string, string> = { sunset: "vip" };
 
 function addDays(day: string, n: number) { return new Date(Date.parse(day + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10); }
 
@@ -189,12 +192,16 @@ export async function progress(t: Tx, uid: string) {
   const mission = (m: any, period: string) => ({ id: m.id, metric: m.metric, title: m.title, desc: m.descr, goal: m.goal, progress: Math.min(m.goal, f[m.metric] || 0),
     done: (f[m.metric] || 0) >= m.goal, claimed: claims.has(m.id + "|" + period), coins: m.coins, xp: m.xp, forge: num(m.forge),
     cosmetic: m.cosmetic || null, sponsored: !!m.campaign_id });
-  const [u] = await t`SELECT username, level, xp, coins, balance, league_tier, avatar, title, best_streak FROM users WHERE user_id = ${uid}`;
+  const [u] = await t`SELECT username, level, xp, coins, balance, league_tier, avatar, title, theme, best_streak FROM users WHERE user_id = ${uid}`;
+  const member = await activeTier(t, uid), rank = tierRank(member.tier);
   const recent = await t`SELECT game, mode, score, day::text AS day FROM runs WHERE user_id = ${uid} AND status = 'verified' ORDER BY finished_at DESC NULLS LAST LIMIT 8`;
   const nextReset = Math.floor((Date.parse(addDays(today, 1) + "T00:00:00Z") - Date.now()) / 1000);
   return {
     profile: { username: u.username, level: u.level, xp: u.xp, xp_next: u.level * 100, coins: num(u.coins), forge: num(u.balance),
-               league_tier: u.league_tier, league_name: TIER_NAMES[u.league_tier], avatar: u.avatar, title: u.title, avatars: AVATARS },
+               league_tier: u.league_tier, league_name: TIER_NAMES[u.league_tier], avatar: u.avatar, title: u.title, theme: u.theme,
+               membership: member, avatars: AVATARS,
+               premium_avatars: Object.entries(PREMIUM_AVATARS).map(([id, tier]) => ({ id, tier, unlocked: rank >= tierRank(tier) })),
+               themes: Object.entries(THEMES).map(([id, tier]) => ({ id, tier, unlocked: rank >= tierRank(tier) })) },
     stats: { plays: f.plays_total, distinct_games: f.distinct_games, best: { snake: f.best_snake, tetris: f.best_tetris, shooter: f.best_shooter },
              duel_wins: f.duel_wins, daily_days: f.daily_days, top10: f.top10_finishes },
     streak: { current: streak.current, best: Math.max(f.best_streak, streak.current), played_today: !!streak.played_today, bridged: streak.bridged },
@@ -232,9 +239,19 @@ export async function claimMission(t: Tx, uid: string, id: string) {
            reward: { coins: m.coins, xp: m.xp, forge: forge.toNumber(), cosmetic } };
 }
 
-export async function updateProfile(t: Tx, uid: string, avatar?: unknown, title?: unknown) {
+export async function updateProfile(t: Tx, uid: string, avatar?: unknown, title?: unknown, theme?: unknown) {
+  const rank = tierRank((await activeTier(t, uid)).tier);
+  if (theme !== undefined) {
+    if (theme === null || theme === "") await t`UPDATE users SET theme = NULL WHERE user_id = ${uid}`;
+    else {
+      if (typeof theme !== "string" || !THEMES[theme]) throw new GameError("Unknown theme");
+      if (rank < tierRank(THEMES[theme])) throw new GameError("That theme is part of VIP", 403);
+      await t`UPDATE users SET theme = ${theme} WHERE user_id = ${uid}`;
+    }
+  }
   if (avatar !== undefined) {
-    if (typeof avatar !== "string" || !AVATARS.includes(avatar)) throw new GameError("Unknown avatar");
+    if (typeof avatar !== "string" || !(AVATARS.includes(avatar) || PREMIUM_AVATARS[avatar])) throw new GameError("Unknown avatar");
+    if (PREMIUM_AVATARS[avatar] && rank < tierRank(PREMIUM_AVATARS[avatar])) throw new GameError(`That avatar is part of ${PREMIUM_AVATARS[avatar] === "vip" ? "VIP" : "Arcade Plus"}`, 403);
     await t`UPDATE users SET avatar = ${avatar} WHERE user_id = ${uid}`;
   }
   if (title !== undefined) {
@@ -247,6 +264,6 @@ export async function updateProfile(t: Tx, uid: string, avatar?: unknown, title?
       await t`UPDATE users SET title = ${a.title} WHERE user_id = ${uid}`;
     }
   }
-  const [u] = await t`SELECT avatar, title FROM users WHERE user_id = ${uid}`;
+  const [u] = await t`SELECT avatar, title, theme FROM users WHERE user_id = ${uid}`;
   return u;
 }

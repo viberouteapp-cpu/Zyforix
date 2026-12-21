@@ -244,5 +244,6 @@ def test_stripe_webhook_is_idempotent(client):
         return client.post("/api/stripe-webhook", content=body, headers={"Stripe-Signature": f"t={t},v1={sig}"})
     assert post().status_code == 200
     assert post().status_code == 200
-    assert Decimal(str(client.get("/api/me", headers=H(tg)).json()["balance"])) == 20
+    me = client.get("/api/me", headers=H(tg)).json()
+    assert Decimal(str(me["balance"])) == 0 and Decimal(str(me["coins"])) == 4000      # legacy $FORGE bundles now deliver Coins only
     assert client.post("/api/stripe-webhook", content=body, headers={"Stripe-Signature": "t=1,v1=00"}).status_code == 400

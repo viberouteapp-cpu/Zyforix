@@ -15,8 +15,9 @@ import * as prog from "./progress.ts";
 import * as eng from "./engagement.ts";
 import * as adm from "./admin-engage.ts";
 import * as social from "./social.ts";
+import * as camp from "./campaigns.ts";
 
-const app = new Hono();
+const app = new Hono<{ Variables: { auditMe: boolean; actor: string } }>();
 
 app.use("*", cors({
   origin: (o) => (config.ALLOWED_ORIGINS.includes(o) || (config.ENV === "development" && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o)) ? o : null),
@@ -186,6 +187,28 @@ app.post("/api/checkout", async (c) => {
   const b = await body(c);
   return c.json(await pay.createCheckout(u.user_id, String(b.item_key ?? "")));
 });
+app.get("/api/membership", async (c) => { const u = await user(c); return c.json(await tx((t) => pay.membershipView(t, u.user_id))); });
+app.get("/api/store", async (c) => c.json({ tiers: pay.TIERS, free: pay.FREE_PERKS, items: pay.PREMIUM_ITEMS, web_payments: pay.paymentsEnabled(),
+  star_products: pay.STAR_PRODUCTS }));
+app.post("/api/membership/checkout", async (c) => {
+  const u = await user(c); await limit(`checkout:${u.user_id}`, 10); const b = await body(c);
+  return c.json(await tx((t) => pay.createSubscriptionCheckout(t, u.user_id, String(b.tier ?? ""), String(b.interval ?? "month"))));
+});
+app.post("/api/membership/portal", async (c) => { const u = await user(c); await limit(`checkout:${u.user_id}`, 10); return c.json(await tx((t) => pay.billingPortal(t, u.user_id))); });
+app.post("/api/membership/cancel", async (c) => { const u = await user(c); await limit(`checkout:${u.user_id}`, 10); return c.json(await tx((t) => pay.cancelSubscription(t, u.user_id))); });
+app.get("/api/stats/me", async (c) => {
+  const u = await user(c); await limit(`stats:${u.user_id}`, 30);
+  return c.json(await tx((t) => camp.playerStats(t, u.user_id, Number(c.req.query("days") || 7))));
+});
+app.get("/api/campaigns", async (c) => {
+  const u = await auth.optionalUser(c.req.header("authorization"));
+  return c.json(await tx((t) => camp.activeCampaigns(t, u?.user_id ?? null, c.req.query("platform") === "telegram" ? "telegram" : "web")));
+});
+app.post("/api/campaigns/:id/event", async (c) => {
+  await limit(`cevent:${ip(c)}`, 60);
+  const u = await auth.optionalUser(c.req.header("authorization")); const b = await body(c);
+  return c.json(await tx((t) => camp.campaignEvent(t, c.req.param("id").slice(0, 40), String(b.kind || ""), u?.user_id ?? null, ip(c), (c.req.header("user-agent") || "").slice(0, 200))));
+});
 app.post("/api/stripe-webhook", async (c) => {
   await pay.handleStripeWebhook(await c.req.text(), c.req.header("stripe-signature") || "");
   return c.json({ received: true });
@@ -253,7 +276,7 @@ app.post("/api/missions/claim", async (c) => {
 app.post("/api/profile", async (c) => {
   const u = await user(c); await limit(`profile:${u.user_id}`, 20);
   const b = await body(c);
-  return c.json(await tx((t) => prog.updateProfile(t, u.user_id, b.avatar, b.title)));
+  return c.json(await tx((t) => prog.updateProfile(t, u.user_id, b.avatar, b.title, b.theme)));
 });
 
 // ── Daily Arcade: trivia, quests, personal goals, community goals ─────────
@@ -324,7 +347,20 @@ app.post("/api/jobs/run", async (c) => {
 });
 
 // ── admin ────────────────────────────────────────────────────────────
-const requireAdmin = (c: any) => { if (!admin.isAdmin(c.req.header("x-admin-token"))) throw new GameError("forbidden", 403); };
+const requireAdmin = (c: any) => {
+  if (!admin.isAdmin(c.req.header("x-admin-token"))) throw new GameError("forbidden", 403);
+  if (c.req.method !== "GET") c.set("auditMe", true);
+};
+// every admin write is recorded (actor, action, target, request body) after it succeeds
+app.use("/api/admin/*", async (c, next) => {
+  await next();
+  if (c.get("auditMe") && c.res.status < 400) {
+    let details: unknown = null;
+    try { details = await c.req.json(); } catch { /* no body */ }
+    await tx(async (t) => t`INSERT INTO admin_audit (actor, action, target, details, ip_hash) VALUES (${c.get("actor") || "admin-token"}, ${c.req.method + " " + c.req.path},
+                                    ${c.req.param("id") || null}, ${details === null ? null : t.json(details as any)}, ${await social.ipHash(ip(c))})`).catch((e) => console.error("audit", e));
+  }
+});
 app.get("/api/admin/metrics", async (c) => { requireAdmin(c); return c.json(await tx(admin.metrics)); });
 app.get("/api/admin/top-runs", async (c) => { requireAdmin(c); return c.json(await tx(admin.topRuns)); });
 app.post("/api/admin/runs/:id/reject", async (c) => {
@@ -354,6 +390,24 @@ app.post("/api/admin/referrals/:id/review", async (c) => {
   requireAdmin(c); const b = await body(c);
   const id = c.req.param("id"); if (!/^-?\d{1,20}$/.test(id)) throw new GameError("Invalid user", 422);
   return c.json(await tx((t) => social.reviewReferral(t, id, String(b.decision || ""), "admin")));
+});
+app.get("/api/admin/campaigns", async (c) => { requireAdmin(c); return c.json(await tx(camp.listCampaigns)); });
+app.post("/api/admin/campaigns", async (c) => { requireAdmin(c); const b = await body(c); return c.json(await tx((t) => camp.upsertCampaign(t, b))); });
+app.get("/api/admin/campaigns/:id/report", async (c) => { requireAdmin(c); return c.json(await tx((t) => camp.campaignReport(t, c.req.param("id").slice(0, 40)))); });
+app.get("/api/admin/purchases", async (c) => { requireAdmin(c); return c.json(await tx((t) => pay.listPurchases(t))); });
+app.post("/api/admin/purchases/:id/refund", async (c) => {
+  requireAdmin(c); const id = Math.trunc(Number(c.req.param("id")));
+  if (!(id > 0)) throw new GameError("Invalid purchase", 422);
+  return c.json(await tx((t) => pay.refundPurchase(t, id)));
+});
+app.post("/api/admin/memberships", async (c) => {
+  requireAdmin(c); const b = await body(c);
+  if (!/^-?\d{1,20}$/.test(String(b.user_id ?? ""))) throw new GameError("Invalid user", 422);
+  return c.json(await tx((t) => pay.grantMembership(t, String(b.user_id), String(b.tier ?? ""), Math.trunc(Number(b.days)))));
+});
+app.get("/api/admin/audit", async (c) => {
+  requireAdmin(c);
+  return c.json(await tx((t) => t`SELECT id, actor, action, target, details, created_at FROM admin_audit ORDER BY id DESC LIMIT 200`));
 });
 app.post("/api/admin/telegram/setup", async (c) => { requireAdmin(c); return c.json(await setupWebhook()); });
 

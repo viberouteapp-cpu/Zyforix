@@ -6,6 +6,7 @@ import { addXp, creditCoins, markActive, weekStart } from "./economy.ts";
 import { BANK, TRIVIA_CATEGORIES } from "./trivia-bank.ts";
 import { ensurePools, payFromPool } from "./pools.ts";
 import { facts, progress } from "./progress.ts";
+import { activeTier, tierRank } from "./payments.ts";
 
 export const TRIVIA = {
   questions: 5,
@@ -67,13 +68,14 @@ async function permutation(uid: string, day: string, qid: number): Promise<numbe
 
 async function triviaLeaderboards(t: Tx, day: string, uid: string | null) {
   const week = weekStart(day);
-  const daily = await t`SELECT a.user_id, u.username, u.avatar, a.score, a.correct FROM trivia_attempts a JOIN users u USING (user_id)
+  const tierSql = t`(SELECT m.tier FROM memberships m WHERE m.user_id = a.user_id AND m.period_end > NOW() AND m.status <> 'refunded' ORDER BY (m.tier = 'vip') DESC LIMIT 1)`;
+  const daily = await t`SELECT a.user_id, u.username, u.avatar, ${tierSql} AS tier, a.score, a.correct FROM trivia_attempts a JOIN users u USING (user_id)
                         WHERE a.day = ${day} AND a.finished_at IS NOT NULL AND u.risk_flag IS NULL
                         ORDER BY a.score DESC, a.finished_at LIMIT 10`;
-  const weekly = await t`SELECT a.user_id, u.username, u.avatar, SUM(a.score)::int AS score, COUNT(*)::int AS days FROM trivia_attempts a JOIN users u USING (user_id)
+  const weekly = await t`SELECT a.user_id, u.username, u.avatar, ${tierSql} AS tier, SUM(a.score)::int AS score, COUNT(*)::int AS days FROM trivia_attempts a JOIN users u USING (user_id)
                          WHERE a.day >= ${week} AND a.day <= ${day} AND a.finished_at IS NOT NULL AND u.risk_flag IS NULL
                          GROUP BY a.user_id, u.username, u.avatar ORDER BY score DESC, MIN(a.finished_at) LIMIT 10`;
-  const strip = (r: any) => ({ username: r.username, avatar: r.avatar, score: r.score, correct: r.correct, days: r.days, me: uid !== null && String(r.user_id) === uid });
+  const strip = (r: any) => ({ username: r.username, avatar: r.avatar, tier: r.tier || null, score: r.score, correct: r.correct, days: r.days, me: uid !== null && String(r.user_id) === uid });
   return { daily: daily.map(strip), weekly: weekly.map(strip), week, prizes: TRIVIA.weekly_prizes, min_players: TRIVIA.weekly_min_players };
 }
 
@@ -213,7 +215,8 @@ export const GOAL_TEMPLATES: Record<string, { label: string; metric: string; min
   tetris_score: { label: "Score {n}+ in a verified Tetris run", metric: "best_tetris", min: 100, max: 1000000, beat: "best_tetris" },
   shooter_score: { label: "Score {n}+ in a verified Shooter run", metric: "best_shooter", min: 100, max: 1000000, beat: "best_shooter" },
 };
-const GOAL_XP = 40, GOAL_SLOTS = 3;
+const GOAL_XP = 40, GOAL_SLOTS = 3, GOAL_SLOTS_MEMBER = 5;
+const goalSlots = async (t: Tx, uid: string) => (tierRank((await activeTier(t, uid)).tier) >= 1 ? GOAL_SLOTS_MEMBER : GOAL_SLOTS);
 
 async function goalsView(t: Tx, uid: string, f: Record<string, number>, week: string) {
   const rows = await t`SELECT * FROM personal_goals WHERE user_id = ${uid} AND week = ${week} ORDER BY id`;
@@ -230,7 +233,8 @@ async function goalsView(t: Tx, uid: string, f: Record<string, number>, week: st
     items.push({ id: Number(g.id), template: g.template, title: tpl.label.replace("{n}", Number(g.target).toLocaleString("en-US")), target: g.target,
                  progress: Math.min(g.target, value), completed, just_completed: justDone, xp: GOAL_XP });
   }
-  return { items, slots_left: Math.max(0, GOAL_SLOTS - rows.length), xp_each: GOAL_XP,
+  const slots = await goalSlots(t, uid);
+  return { items, slots, slots_left: Math.max(0, slots - rows.length), xp_each: GOAL_XP,
            templates: Object.entries(GOAL_TEMPLATES).map(([id, v]) => ({ id, label: v.label, min: v.beat ? Math.max(v.min, (f[v.beat] || 0) + 1) : v.min, max: v.max })) };
 }
 
@@ -242,7 +246,8 @@ export async function setGoal(t: Tx, uid: string, template: string, target: numb
   const min = tpl.beat ? Math.max(tpl.min, (f[tpl.beat] || 0) + 1) : tpl.min;
   if (!(target >= min && target <= tpl.max)) throw new GameError(`Pick a target between ${min.toLocaleString("en-US")} and ${tpl.max.toLocaleString("en-US")}`, 422);
   const [{ n }] = await t`SELECT COUNT(*)::int AS n FROM personal_goals WHERE user_id = ${uid} AND week = ${week}`;
-  if (n >= GOAL_SLOTS) throw new GameError(`You can set ${GOAL_SLOTS} goals a week`, 409);
+  const slots = await goalSlots(t, uid);
+  if (n >= slots) throw new GameError(`You can set ${slots} goals a week${slots === GOAL_SLOTS ? " (5 with Arcade Plus)" : ""}`, 409);
   const ins = await t`INSERT INTO personal_goals (user_id, template, target, week) VALUES (${uid}, ${template}, ${target}, ${week})
                       ON CONFLICT DO NOTHING RETURNING id`;
   if (!ins.length) throw new GameError("You already have that goal this week", 409);

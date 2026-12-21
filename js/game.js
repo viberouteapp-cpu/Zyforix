@@ -1965,7 +1965,7 @@ async function submitGameScore(game, score) {
 // ============================================================
 // PREMIUM
 // ============================================================
-const PREMIUM_ITEMS={starter:{name:'Forge Starter Pack',price:'4.99'},mega_miner:{name:'Mega Miner Bundle',price:'9.99'},whale:{name:'Whale Pack',price:'29.99'},vip:{name:'VIP Season Pass',price:'49.99'}};
+const PREMIUM_ITEMS={coins_10k:{name:'10,000 Coins'},coins_35k:{name:'35,000 Coins'},coins_100k:{name:'100,000 Coins'},retro_collection:{name:'Retro Skin Collection'}};
 async function premiumBuy(itemKey,price){
   const item=PREMIUM_ITEMS[itemKey];if(!item)return toast('Unknown item','err');
   if(!Net.requireLogin())return;
@@ -2078,6 +2078,7 @@ async function getUserGameScore(game) {
 // ============================================================
 function switchTab(tab,btn){
   if(tab==='referrals'&&typeof Referrals!=='undefined')setTimeout(()=>Referrals.load(),50);
+  if(tab==='premium'&&typeof Premium!=='undefined')setTimeout(()=>Premium.load(),50);
   // Stop all active game loops
   if(snakeLoop){clearInterval(snakeLoop);snakeLoop=null;SN.running=false;}
   if(SN.stopDraw){SN.stopDraw();SN.stopDraw=null;}
@@ -2195,7 +2196,7 @@ function init() {
 // Back from Stripe checkout
 (function(){
   const p=new URLSearchParams(location.search).get('purchase');
-  if(p==='success'){toast('✅ Payment received — your items arrive within a minute.','success');Net.ready.then(()=>setTimeout(()=>Net.refresh(),4000));}
+  if(p==='success'){toast('✅ Thanks! Your purchase appears as soon as the payment is confirmed (usually under a minute).','success');Net.ready.then(()=>setTimeout(()=>{Net.refresh();if(typeof Premium!=='undefined')Premium.load();},4000));}
   else if(p==='cancelled')toast('Checkout cancelled','info');
 })();
 

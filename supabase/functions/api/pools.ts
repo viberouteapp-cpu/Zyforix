@@ -2,6 +2,7 @@
 // and its per-user cap, recorded once per (pool, user, reason), and refused for risk-flagged accounts.
 import { D, Decimal, q18, type Tx } from "./db.ts";
 import { credit } from "./economy.ts";
+import { sponsorPoolOpen } from "./campaigns.ts";
 
 export const DEFAULT_POOLS = [
   { id: "trivia", name: "Weekly trivia championship", kind: "trivia", budget: "100", per_user_cap: "0" },
@@ -25,6 +26,7 @@ export async function payFromPool(t: Tx, poolId: string | null | undefined, uid:
   if (!poolId || want.lte(0)) return D(0);
   const [p] = await t`SELECT * FROM reward_pools WHERE id = ${poolId} FOR UPDATE`;
   if (!p || !p.active) return D(0);
+  if (p.kind === "sponsor" && !(await sponsorPoolOpen(t, p.campaign_id))) return D(0);   // unapproved sponsor prizes are never paid
   const [u] = await t`SELECT risk_flag FROM users WHERE user_id = ${uid}`;
   if (!u || u.risk_flag) return D(0);
   let amt = Decimal.min(want, D(p.budget).minus(p.spent));

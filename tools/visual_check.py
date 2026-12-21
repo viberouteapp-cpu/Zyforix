@@ -109,6 +109,10 @@ with sync_playwright() as p:
         page.evaluate("Progress.open()"); page.wait_for_timeout(1500)
         check(f"{tag} profile drawer opens", page.locator(".drawer.open").is_visible())
         page.screenshot(path=f"{OUT}/{tag}-profile.png")
+        if page.locator(".pf-stats-btn").count():
+            page.locator(".pf-stats-btn").click(); page.wait_for_timeout(1200)
+            check(f"{tag} stats history renders", page.locator(".pf-stats-box .st-chart").count() == 1)
+            page.locator(".drawer-panel").screenshot(path=f"{OUT}/{tag}-profile-stats.png")
         page.evaluate("Progress.close()")
         # Daily Arcade: opens, fits, and (when signed in) a full trivia round can be played through the UI
         page.evaluate("DailyArcade.open()"); page.wait_for_timeout(1500)
@@ -135,6 +139,11 @@ with sync_playwright() as p:
         ov = page.evaluate("document.documentElement.scrollWidth - innerWidth")
         check(f"{tag} referrals no overflow", ov <= 1, ov)
         page.locator("#tab-referrals").screenshot(path=f"{OUT}/{tag}-referrals.png")
+        page.evaluate("openGame('premium')"); page.wait_for_timeout(1500)
+        check(f"{tag} premium store renders", page.locator("#premium-store .pm-plan").count() == 3)
+        ov = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+        check(f"{tag} premium no overflow", ov <= 1, ov)
+        page.locator("#tab-premium").screenshot(path=f"{OUT}/{tag}-premium.png")
         page.evaluate("ShareKit.composer('tetris', () => {})"); page.wait_for_timeout(500)
         check(f"{tag} challenge composer opens", page.locator(".share-sheet .cc-games").is_visible())
         page.screenshot(path=f"{OUT}/{tag}-composer.png")

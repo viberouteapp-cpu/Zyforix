@@ -24,6 +24,12 @@ const Arena = (() => {
     tetris_pastel:  { bg: '#0d0b12', grid: '#1a1724', cells: ['#9ad7ff', '#ffe59a', '#d4a5ff', '#a5ffcf', '#ffa5b8', '#a5b8ff', '#ffc89a'] },
     tetris_retro:   { bg: '#0f380f', grid: '#1e4d1e', cells: ['#9bbc0f', '#8bac0f', '#9bbc0f', '#8bac0f', '#9bbc0f', '#8bac0f', '#9bbc0f'] },
     tetris_galaxy:  { bg: '#030212', grid: '#0f0c2a', cells: ['#7df9ff', '#fff27d', '#c77dff', '#7dffb0', '#ff7da8', '#7d9dff', '#ffb37d'] },
+    snake_plasma:  { bg: '#020414', grid: '#0a1030', head: '#7df9ff', body: ['#2ef2ff', '#7c5cff'], food: '#ff3fb4', gold: '#ffc94a', wall: '#26306a' },
+    snake_royal:   { bg: '#0b0516', grid: '#1a0c2c', head: '#ffd76a', body: ['#b44fff', '#ffc94a'], food: '#3dffa8', gold: '#ffffff', wall: '#4a2a66' },
+    ship_nova:     { bg: '#02030f', ship: '#7df9ff', trim: '#ffffff', bullet: '#c77dff', star: '#1a1f44' },
+    ship_phoenix:  { bg: '#0f0402', ship: '#ff8a3d', trim: '#ffd76a', bullet: '#ff3fb4', star: '#2a1408' },
+    tetris_neon:   { bg: '#04020c', grid: '#120a26', cells: ['#2ef2ff', '#ff3fb4', '#3dffa8', '#ffc94a', '#7c5cff', '#ff8a3d', '#7df9ff'] },
+    tetris_sunset: { bg: '#120418', grid: '#24092e', cells: ['#ff6b9a', '#ffb86b', '#ffe66b', '#c77dff', '#ff8a3d', '#ff3fb4', '#7c5cff'] },
   };
   const DEFAULT_SKIN = { snake: 'snake_classic', shooter: 'ship_classic', tetris: 'tetris_classic' };
 
@@ -94,7 +100,7 @@ const Arena = (() => {
       `<button class="lb-tab ${g === tab ? 'on' : ''}" data-g="${g}">${m.icon} ${m.name}</button>`).join('');
     const rows = (daily.games[tab].top || []).map((r, i) => `
       <tr class="${r.me ? 'me' : ''}"><td>${['🥇', '🥈', '🥉'][i] || '#' + (i + 1)}</td>
-        <td>${esc(r.username)}</td><td class="sc">${r.score.toLocaleString()}</td>
+        <td>${esc(r.username)} ${typeof Premium !== "undefined" ? Premium.badge(r.tier) : ""}</td><td class="sc">${r.score.toLocaleString()}</td>
         <td class="pz">${daily.prizes[i] ? daily.prizes[i] + ' 💎' : ''}</td>
         <td><button class="watch" data-run="${esc(r.run_id)}">▶ watch</button></td></tr>`).join('');
     box.innerHTML = `<div class="lb-tabs">${tabs}</div>
@@ -160,10 +166,11 @@ const Arena = (() => {
       else if (owned.has(sku)) btn = `<button data-act="equip" data-sku="${sku}">Equip</button>`;
       else if (s.coins) btn = `<button data-act="buy" data-sku="${sku}">🪙 ${s.coins.toLocaleString()}</button>`;
       else if (s.stars) btn = inTg() ? `<button data-act="stars" data-sku="skin:${sku}">⭐ ${s.stars}</button>` : '<span class="sk-lock">⭐ in Telegram</span>';
+      else if (s.tier) btn = `<button data-act="tier" data-sku="${sku}">${s.tier === 'vip' ? '👑 VIP' : '✦ Plus'}</button>`;
       else btn = '<span class="sk-lock">⭐ Forge Pass</span>';
       return `<div class="skin"><div class="sw">${swatch}</div><div class="sk-name">${GAMES[s.game].icon} ${esc(s.name)}</div>${btn}</div>`;
     }).join('');
-    box.querySelectorAll('button').forEach(b => b.onclick = () => skinAction(b.dataset.act, b.dataset.sku));
+    box.querySelectorAll('button').forEach(b => b.onclick = () => b.dataset.act === 'tier' ? (typeof openGame === 'function' && openGame('premium')) : skinAction(b.dataset.act, b.dataset.sku));
   }
 
   function renderStore() {
