@@ -265,6 +265,8 @@ function utf8ToHex(s) {
 function friendly(err) {
   const code = err && (err.code || (err.error && err.error.code));
   const msg = (err && (err.reason || (err.data && err.data.message) || err.message)) || 'Failed';
+  if (code === 4100 || /not been authorized/i.test(msg))
+    return 'Your wallet hasn\'t allowed this site to use that account on Polygon Amoy. In MetaMask, open the zyforix.com connection, allow Polygon Amoy (or disconnect and connect again), then press Finish withdrawal';
   if (code === 4001 || code === 'ACTION_REJECTED' || /reject|denied|cancel/i.test(msg)) return 'Cancelled in wallet';
   if (/insufficient funds/i.test(msg)) return 'Not enough test POL for gas — use a faucet below';
   return msg.slice(0, 140);
@@ -372,9 +374,11 @@ async function finishConnect(provider, name) {
   Net.applyPendingReferral();
 }
 
-async function ensureChain(provider) {
+async function ensureChain(provider, force) {
   const current = await provider.request({ method: 'eth_chainId' }).catch(() => null);
-  if (current && (current.toLowerCase() === AMOY_CHAIN_ID || Number(current) === 80002)) return;
+  // MetaMask grants networks per site: eth_chainId can say Amoy while this site isn't allowed to use it, so before a
+  // transaction we always ask to switch (a no-op when allowed, a permission prompt when not).
+  if (!force && current && (current.toLowerCase() === AMOY_CHAIN_ID || Number(current) === 80002)) return;
   if (provider === _wcProvider) nudgeWallet(provider);
   try {
     await provider.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: AMOY_CHAIN_ID }] });
@@ -486,7 +490,9 @@ Net.withdraw = async function (amount) {
       v = await Net.post('/api/withdraw', { amount: String(amount) });
       Net.refresh();
     }
-    await ensureChain(Net.provider);
+    // Make sure this site may use the verified account and Polygon Amoy (asks only if it's missing).
+    await Net.provider.request({ method: 'eth_requestAccounts' }).catch(() => {});
+    await ensureChain(Net.provider, true);
     const web3 = new ethers.providers.Web3Provider(Net.provider, 'any');
     const signer = web3.getSigner();
     const contract = new ethers.Contract(v.contract, REWARDS_ABI, signer);
@@ -496,7 +502,17 @@ Net.withdraw = async function (amount) {
     const overrides = { maxPriorityFeePerGas: tip, maxFeePerGas: block.baseFeePerGas.mul(2).add(tip) };
     toast('🦊 Confirm the claim in your wallet…', 'info');
     if (Net.provider === _wcProvider) nudgeWallet(Net.provider);
-    const tx = await contract.claim(v.amount_wei, v.claim_id, v.deadline, v.signature, overrides);
+    let tx;
+    try { tx = await contract.claim(v.amount_wei, v.claim_id, v.deadline, v.signature, overrides); }
+    catch (e) {
+      const c = e && (e.code || (e.error && e.error.code));
+      if (!(c === 4100 || /not been authorized/i.test((e && e.message) || ''))) throw e;
+      // Ask the wallet to (re)grant this site the account and network, then try once more.
+      toast('🔐 Allow zyforix.com to use your account on Polygon Amoy…', 'info');
+      await Net.provider.request({ method: 'wallet_requestPermissions', params: [{ eth_accounts: {} }] });
+      await ensureChain(Net.provider, true);
+      tx = await contract.claim(v.amount_wei, v.claim_id, v.deadline, v.signature, overrides);
+    }
     Net.post('/api/withdraw/submitted', { claim_id: v.claim_id, tx_hash: tx.hash }).catch(() => {});
     toast('⏳ Waiting for confirmation…', 'info');
     await tx.wait();

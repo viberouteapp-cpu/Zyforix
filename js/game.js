@@ -110,7 +110,8 @@ window.process=window.process||{env:{NODE_ENV:'production'}};
 function toast(msg,type=''){
   const c=document.getElementById('toast-container');
   const t=document.createElement('div');t.className='toast-msg '+type;t.textContent=msg;c.appendChild(t);
-  setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),350);},3500);
+  const ms=type==='err'?Math.min(12000,Math.max(3500,msg.length*55)):3500;   // long error instructions stay readable
+  setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),350);},ms);
 }
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function coinsOf(v){return Math.floor((parseFloat(v)||0)*10000).toLocaleString();}
