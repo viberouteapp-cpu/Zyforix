@@ -22,7 +22,8 @@ export const config = {
   TELEGRAM_API: env("TELEGRAM_API", "https://api.telegram.org"),
 
   CHAIN_ID: Number(env("CHAIN_ID", "80002")),
-  RPC_URL: env("RPC_URL", "https://rpc-amoy.polygon.technology"),
+  // first http(s) URL in the value, so stray text pasted alongside it doesn't break on-chain checks
+  RPC_URL: (env("RPC_URL", "https://rpc-amoy.polygon.technology").match(/https?:\/\/[^\s,;"']+/) || ["https://rpc-amoy.polygon.technology"])[0],
   REWARDS_CONTRACT_ADDRESS: env("REWARDS_CONTRACT_ADDRESS"),
   SIGNING_PRIVATE_KEY: env("SIGNING_PRIVATE_KEY"),
   CLAIM_TTL_SECONDS: Number(env("CLAIM_TTL_SECONDS", "1800")),
