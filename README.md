@@ -77,7 +77,7 @@ on-chain move need two approvers. `ADMIN_TOKEN` is a break-glass owner credentia
 **Season 1** had critical security holes: the API trusted whatever `user_id` it was sent, `/api/sign-claim` would sign
 any amount and the client could send its own balance. Someone used this to mint about 10⁴⁰ $FORGE.
 **Season 2** (December 2026) rebuilt the money path on a fresh database: verified Telegram and wallet logins,
-server-owned balances, a new rewards contract and a new signing key. Season 1 data is kept in `season1_snapshot`.
+server-owned balances, a new rewards contract and a new signing key.
 Release notes: [`docs/SEASON2_PLUS.md`](docs/SEASON2_PLUS.md), [`docs/ARCADE_UPGRADE.md`](docs/ARCADE_UPGRADE.md).
 
 ## Contracts (Polygon Amoy, chain 80002)
