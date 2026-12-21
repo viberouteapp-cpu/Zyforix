@@ -167,7 +167,7 @@ To rebuild the WalletConnect bundle: `cd tools/wallet-vendor && npm i && npm run
 | Team (2yr Vesting) | 10% |
 
 **Total Supply:** 100,000,000 $FORGE  
-**Network:** Polygon Amoy → Mainnet (planned Q2 2027)
+**Network:** Polygon Amoy testnet. Test $FORGE has no monetary value; there is no confirmed mainnet date.
 
 | Contract (Amoy) | Address |
 |---|---|
@@ -178,10 +178,18 @@ To rebuild the WalletConnect bundle: `cd tools/wallet-vendor && npm i && npm run
 
 ## Roadmap
 
-- ✅ **Q1 2026** — 14 games, smart contract, MetaMask, Telegram bot
-- 🔄 **Q1 2027** — NFT badges, staking, PvP multiplayer
-- 📅 **Q2 2027** — Polygon mainnet, QuickSwap listing, CertiK audit
-- 📅 **Q3 2027** — DAO governance, cross-chain bridges, tournaments
+- ✅ **2026, Season 1** — 14 games, $FORGE token and rewards vault on Amoy, wallet sign-in, Telegram bot
+- ✅ **Dec 2026, Season 2** — verified Arena, leagues, duels, Daily Arcade, community goals, Referrals 2.0, memberships
+- 🔄 **Target Q1 2027** — more verified games, sponsored tournaments, guilds
+- 📅 **Before any mainnet (no date)** — independent audit, multisig, legal review, final Early Player Programme terms
+
+See [roadmap](https://zyforix.com/roadmap).
+
+## Supporting pages
+
+The leaderboard, how-it-works, $FORGE, roadmap, whitepaper, terms, studio and Early Player Programme pages are built from
+`tools/pages/*.html` with one shared nav and footer. Edit the source there, then run `python3 tools/build_pages.py`
+(`--check` fails if a built page is out of date).
 
 ---
 

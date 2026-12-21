@@ -1,0 +1,92 @@
+<!--meta {"title": "$FORGE and Coins · Zyforix token economy", "description": "How Zyforix rewards work in Season 2: Coins for play, test $FORGE only for competition prizes, capped prize budgets, withdrawals on Polygon Amoy, the fixed 100M supply and the proposed early player programme.", "nav": "tokenomics"} -->
+<section class="zp-hero">
+  <span class="zp-kicker">Token economy · Season 2</span>
+  <h1><em>$FORGE</em> &amp; Coins</h1>
+  <p class="zp-lede">Coins reward everyday play. Test $FORGE is a small, budgeted prize for winning competitions, and it can never be bought.</p>
+</section>
+
+<div class="zp-stats" aria-label="Live totals">
+  <div class="zp-stat"><b data-stat="totalForgeEarned">—</b><span>Test $FORGE won this season</span></div>
+  <div class="zp-stat"><b data-stat="totalForgeWithdrawn">—</b><span>Test $FORGE withdrawn</span></div>
+  <div class="zp-stat"><b data-stat="totalPlayers">—</b><span>Players</span></div>
+  <div class="zp-stat"><b>100M</b><span>Fixed $FORGE supply</span></div>
+</div>
+
+<div class="zp-note warn"><b>Testnet token.</b> $FORGE currently exists only on the Polygon Amoy test network. Test $FORGE has no monetary value, isn't listed on any exchange and isn't sold by us. We make no promise that it will gain value or be converted. Nothing on this page is financial advice.</div>
+
+<span class="zp-eyebrow">The split</span>
+<h2>Two currencies, two jobs</h2>
+<div class="zp-table-wrap"><table>
+  <thead><tr><th></th><th>🪙 Coins</th><th>💠 Test $FORGE</th></tr></thead>
+  <tbody>
+    <tr><td><b>How you get it</b></td><td>Playing any of the 14 games, quests, goals, trivia answers, achievements, referrals, or buying a Coin pack</td><td>Only by placing in competitions, or from capped community and quest pools</td></tr>
+    <tr><td><b>What it's for</b></td><td>Boosts, power-ups, weapons, skins and other items in the shop</td><td>Bragging rights and withdrawal to your wallet on the testnet</td></tr>
+    <tr><td><b>Limits</b></td><td>Arcade play earns up to 20,000 Coins a day</td><td>Every prize source has a fixed budget; withdrawals are capped per day</td></tr>
+    <tr><td><b>Leaves Zyforix?</b></td><td>No. No cash value, can't be withdrawn or transferred</td><td>Yes, to your own wallet on Polygon Amoy</td></tr>
+    <tr><td><b>Can be bought?</b></td><td>Yes, in Coin packs (cosmetic and convenience only)</td><td>No. Never sold, never included in any purchase</td></tr>
+  </tbody>
+</table></div>
+
+<span class="zp-eyebrow">Where test $FORGE comes from</span>
+<h2>Prize sources in Season 2</h2>
+<p class="muted">These are the only ways test $FORGE enters the game. Playing, logging in and buying things never create it.</p>
+<div class="zp-table-wrap"><table>
+  <thead><tr><th>Source</th><th>Who wins</th><th>Prizes (test $FORGE)</th><th>Limits</th></tr></thead>
+  <tbody>
+    <tr><td>🏆 Daily Arena</td><td>Top 10 in each of Snake, Tetris and Shooter, every day</td><td>10, 6, 4, 3, 2, then 1 for 6th–10th</td><td>Paid only if at least 3 players entered that game; 3 attempts each</td></tr>
+    <tr><td>⚔️ Weekly leagues</td><td>Top 3 in each league group</td><td>Bronze 3/2/1 · Silver 6/4/2 · Gold 12/8/4 · Platinum 25/15/8 · Diamond 50/30/15</td><td>All league prizes in a week are scaled down to stay inside the weekly limit (<span id="tk-league-cap">set by the team</span>)</td></tr>
+    <tr><td>🧠 Trivia championship</td><td>Top 3 weekly trivia scores</td><td>5 / 3 / 2</td><td>Needs at least 5 players that week; paid from the trivia pool</td></tr>
+    <tr><td>🌍 Community goals</td><td>Everyone who contributed enough to a goal the community completes</td><td>Set per goal (e.g. 5 each)</td><td>Fixed total budget per goal and per-player cap</td></tr>
+    <tr><td>🎯 Quest pools</td><td>Selected quests, when a pool is funded</td><td>Set per quest</td><td>Fixed pool budget and per-player cap</td></tr>
+  </tbody>
+</table></div>
+<p class="muted">Accounts flagged for fair-play review are held from all pooled prizes until the review is done.</p>
+
+<span class="zp-eyebrow">Withdrawals</span>
+<h2>Claiming test $FORGE on-chain</h2>
+<div class="zp-grid">
+  <div class="zp-card"><h3>Limits</h3><p>Minimum 0.01 per withdrawal and up to 100 a day per player. The contract also enforces a per-claim maximum and a global daily cap.</p></div>
+  <div class="zp-card"><h3>Vouchers</h3><p>Each withdrawal is an EIP-712 voucher bound to your wallet, the amount, a one-time ID, the chain and the contract. It expires after 30 minutes and is refunded to your balance if unused.</p></div>
+  <div class="zp-card"><h3>Gas</h3><p>You pay a tiny amount of test POL for the claim transaction. Test POL is free from the Polygon faucet.</p></div>
+</div>
+
+<span class="zp-eyebrow">The token</span>
+<h2>Token facts</h2>
+<div class="zp-table-wrap"><table>
+  <tbody>
+    <tr><td>Name / symbol</td><td>Forge / FORGE</td></tr>
+    <tr><td>Standard</td><td>ERC-20, 18 decimals</td></tr>
+    <tr><td>Supply</td><td>100,000,000, minted once at deployment. The contract has no mint function, so supply can't grow.</td></tr>
+    <tr><td>Network today</td><td>Polygon Amoy testnet (chain ID 80002)</td></tr>
+    <tr><td>Token contract</td><td><a href="https://amoy.polygonscan.com/address/0x7D6dFe3C74279dc204051c0DE569581ff38471CD"><code>0x7D6dFe3C74279dc204051c0DE569581ff38471CD</code></a></td></tr>
+    <tr><td>Rewards contract</td><td><a href="https://amoy.polygonscan.com/address/0x6c2a3239e60cDdcBe58a8e0cE96757F4666D8D11"><code>0x6c2a3239e60cDdcBe58a8e0cE96757F4666D8D11</code></a> (ForgeRewards v2: prize vault, signed claims, pause and daily cap)</td></tr>
+    <tr><td>Audit</td><td>Not yet audited. An independent audit is required before any mainnet deployment.</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Proposed supply split</h3>
+<p>This is our planning split for a future mainnet token. It is a proposal, not a commitment: no mainnet token exists, and no vesting or liquidity contracts have been deployed.</p>
+<div class="zp-table-wrap"><table>
+  <thead><tr><th>Allocation</th><th class="num">Share</th><th class="num">Tokens</th><th>Intended use</th></tr></thead>
+  <tbody>
+    <tr><td>Player rewards</td><td class="num">50%</td><td class="num">50,000,000</td><td>Competition prizes, paid out over many seasons from capped budgets</td></tr>
+    <tr><td>Liquidity</td><td class="num">25%</td><td class="num">25,000,000</td><td>Reserved. Any use would need multisig approval and a public announcement first</td></tr>
+    <tr><td>Development</td><td class="num">15%</td><td class="num">15,000,000</td><td>Audits, infrastructure and new games, held in a multisig</td></tr>
+    <tr><td>Team</td><td class="num">10%</td><td class="num">10,000,000</td><td>Planned vesting with a cliff, to be enforced by a vesting contract before any release</td></tr>
+  </tbody>
+</table></div>
+
+<span class="zp-eyebrow">Spending money</span>
+<h2>What purchases pay for</h2>
+<p>Arcade Plus and VIP memberships, Coin packs and cosmetic collections fund servers, development and prize operations. They never include $FORGE, never improve ranked results and never count towards any token programme. Treasury spending above set limits needs two approvers, and any on-chain treasury move goes through a multisig. Nothing moves into liquidity automatically.</p>
+
+<span class="zp-eyebrow">Testnet to mainnet</span>
+<h2>Early Player Programme (proposed)</h2>
+<p>We've published a proposal for recognising players who won test $FORGE through play. If it goes ahead, a snapshot would record eligible balances, a published ratio would convert them, and players would claim with a Merkle proof. Promotional, purchased, referral and manually adjusted balances would be excluded. The ratio, snapshot date and any mainnet date are not set, and the programme stays inactive until it is approved and announced.</p>
+<div class="zp-actions"><a class="zp-btn cyan" href="/early-players">Read the programme and check your status</a><a class="zp-btn" href="/whitepaper">Whitepaper</a></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  try { const L = await ZP.api('/api/league/top', { retries: 1 }); if (L.pool_cap) document.getElementById('tk-league-cap').textContent = 'currently ' + ZP.fmt(L.pool_cap, 0) + ' a week'; } catch (e) {}
+});
+</script>

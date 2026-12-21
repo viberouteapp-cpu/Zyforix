@@ -1,499 +1,117 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Leaderboard · Zyforix</title>
+<meta name="description" content="Live Zyforix rankings: today&#x27;s Arena challenges, weekly leagues, the trivia championship and all-time standings. Every Arena run is replayed and verified by the server.">
+<link rel="canonical" href="https://zyforix.com/leaderboard">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Zyforix">
+<meta property="og:title" content="Leaderboard · Zyforix">
+<meta property="og:description" content="Live Zyforix rankings: today&#x27;s Arena challenges, weekly leagues, the trivia championship and all-time standings. Every Arena run is replayed and verified by the server.">
+<meta property="og:url" content="https://zyforix.com/leaderboard">
+<meta property="og:image" content="https://zyforix.com/android-chrome-512x512.png">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#06071a">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="canonical" href="https://zyforix.com/leaderboard.html">
-<meta name="description" content="Zyforix Leaderboard – Top players ranked by $FORGE earned, game scores, and mining performance on Polygon Amoy Testnet.">
-<meta name="keywords" content="Zyforix, Leaderboard, Top Players, Play-to-Earn, Polygon, $FORGE">
-<meta name="author" content="Swapplee Technologies Ltd.">
-<meta name="robots" content="index, follow">
-<meta property="og:title" content="Zyforix Leaderboard – Top Earners">
-<meta property="og:description" content="See who leads the Zyforix Play-to-Earn arena. Rankings based on $FORGE earned and game scores.">
-<meta property="og:image" content="https://zyforix.com/Zyforix%20Logo.png">
-<meta property="og:image:width" content="512">
-<meta property="og:image:height" content="512">
-<meta property="og:url" content="https://zyforix.com/leaderboard.html">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Zyforix Leaderboard – Top Earners">
-<meta name="twitter:description" content="Check the top Zyforix players and their $FORGE earnings.">
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<style>
-/* ========== YOUR EXISTING STYLES (unchanged) ========== */
-:root{
-  --gold:#f5c842;--gold2:#e6a800;--cyan:#00e5ff;--cyan2:#0099bb;
-  --green:#00ff9d;--red:#ff4466;--purple:#b44fff;--orange:#ff8c00;
-  --bg:#030609;--bg2:#080d14;--bg3:#0d1520;
-  --surface:rgba(255,255,255,0.03);--surface2:rgba(255,255,255,0.06);
-  --border:rgba(0,229,255,0.15);--border2:rgba(0,229,255,0.30);
-  --gold-border:rgba(245,200,66,0.25);
-  --text:#e2e8f0;--text2:#94a3b8;--text3:#4a5568;
-  --font-head:'Orbitron',monospace;--font-body:'Rajdhani',sans-serif;--font-mono:'JetBrains Mono',monospace;
-  --radius:12px;--radius2:20px;--shadow:0 20px 60px rgba(0,0,0,0.6);
-}
-*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
-html{scroll-behavior:smooth;}
-body{background:var(--bg);color:var(--text);font-family:var(--font-body);overflow-x:hidden;min-height:100vh;}
-::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:var(--bg2);}::-webkit-scrollbar-thumb{background:var(--cyan2);border-radius:2px;}
-
-.bg-grid{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(0,229,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.025) 1px,transparent 1px);background-size:60px 60px;}
-.bg-radial{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(0,80,120,.3) 0%,transparent 70%);}
-.scanlines{position:fixed;inset:0;z-index:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,.06) 3px,rgba(0,0,0,.06) 4px);}
-
-/* NAV */
-nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 30px;background:rgba(3,6,9,.93);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
-.nav-logo{display:flex;align-items:center;gap:10px;font-family:var(--font-head);font-size:1rem;font-weight:900;color:var(--gold);letter-spacing:3px;text-decoration:none;}
-.logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;box-shadow:0 0 18px rgba(245,200,66,.4);}
-.nav-links{display:flex;align-items:center;gap:22px;}
-.nav-links a{color:var(--text2);font-size:.76rem;font-weight:600;text-decoration:none;letter-spacing:1.5px;text-transform:uppercase;transition:color .2s;}
-.nav-links a:hover{color:var(--gold);}
-.nav-links a.active{color:var(--gold);}
-.back-btn{background:transparent;color:var(--cyan);font-family:var(--font-head);font-size:.66rem;font-weight:700;letter-spacing:1px;border:1px solid var(--border2);border-radius:8px;padding:9px 16px;text-transform:uppercase;text-decoration:none;display:inline-flex;align-items:center;gap:6px;transition:all .2s;}
-.back-btn:hover{background:rgba(0,229,255,.08);transform:translateY(-1px);}
-
-/* PAGE */
-.page-wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:110px 40px 80px;}
-
-/* HERO */
-.lb-hero{text-align:center;margin-bottom:52px;}
-.lb-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(245,200,66,.08);border:1px solid rgba(245,200,66,.25);color:var(--gold);padding:5px 16px;border-radius:50px;font-size:.7rem;font-family:var(--font-mono);letter-spacing:1px;margin-bottom:20px;animation:pulseBorder 2s infinite;}
-@keyframes pulseBorder{0%,100%{box-shadow:0 0 0 0 rgba(245,200,66,.2);}50%{box-shadow:0 0 0 6px rgba(245,200,66,0);}}
-.live-dot{width:7px;height:7px;background:var(--green);border-radius:50%;animation:blink 1.2s infinite;}
-@keyframes blink{0%,100%{opacity:1;}50%{opacity:.3;}}
-.lb-title{font-family:var(--font-head);font-size:clamp(2rem,5vw,3.5rem);font-weight:900;color:#fff;margin-bottom:10px;}
-.lb-title span{background:linear-gradient(135deg,var(--gold),var(--orange));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
-.lb-sub{color:var(--text2);font-size:.95rem;max-width:500px;margin:0 auto 32px;}
-
-/* RESET TIMER */
-.reset-card{display:inline-flex;align-items:center;gap:16px;background:rgba(180,79,255,.08);border:1px solid rgba(180,79,255,.25);border-radius:12px;padding:14px 24px;margin-bottom:40px;flex-wrap:wrap;justify-content:center;}
-.reset-label{font-family:var(--font-mono);font-size:.65rem;color:var(--purple);letter-spacing:2px;text-transform:uppercase;}
-.countdown{display:flex;gap:10px;}
-.cd-unit{text-align:center;}
-.cd-num{font-family:var(--font-head);font-size:1.4rem;font-weight:900;color:var(--gold);display:block;line-height:1;}
-.cd-lbl{font-family:var(--font-mono);font-size:.55rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px;}
-.cd-sep{font-family:var(--font-head);font-size:1.2rem;color:var(--text3);align-self:flex-start;padding-top:2px;}
-
-/* PODIUM */
-.podium{display:flex;gap:16px;align-items:flex-end;justify-content:center;margin-bottom:48px;flex-wrap:wrap;}
-.podium-slot{text-align:center;position:relative;}
-.podium-card{border-radius:var(--radius2);padding:20px 16px;min-width:160px;position:relative;overflow:hidden;transition:transform .3s;}
-.podium-card:hover{transform:translateY(-4px);}
-.podium-card.first{background:linear-gradient(160deg,rgba(245,200,66,.15),rgba(230,168,0,.05));border:1px solid rgba(245,200,66,.4);padding-top:28px;}
-.podium-card.second{background:linear-gradient(160deg,rgba(148,163,184,.1),rgba(148,163,184,.03));border:1px solid rgba(148,163,184,.3);}
-.podium-card.third{background:linear-gradient(160deg,rgba(205,127,50,.1),rgba(205,127,50,.03));border:1px solid rgba(205,127,50,.3);}
-.podium-crown{position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:1.6rem;}
-.podium-rank{font-family:var(--font-head);font-size:1.6rem;font-weight:900;margin-bottom:6px;}
-.podium-rank.gold{color:var(--gold);}
-.podium-rank.silver{color:#94a3b8;}
-.podium-rank.bronze{color:#cd7f32;}
-.podium-avatar{width:56px;height:56px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:1.8rem;border:2px solid rgba(255,255,255,.1);}
-.podium-name{font-family:var(--font-head);font-size:.72rem;color:#fff;letter-spacing:1px;margin-bottom:4px;}
-.podium-score{font-family:var(--font-mono);font-size:.68rem;color:var(--gold);}
-.podium-earned{font-family:var(--font-mono);font-size:.62rem;color:var(--green);margin-top:3px;}
-.podium-bar{position:absolute;bottom:0;left:0;right:0;height:3px;}
-.podium-bar.gold{background:linear-gradient(90deg,transparent,var(--gold),transparent);}
-.podium-bar.silver{background:linear-gradient(90deg,transparent,#94a3b8,transparent);}
-.podium-bar.bronze{background:linear-gradient(90deg,transparent,#cd7f32,transparent);}
-
-/* FILTER TABS */
-.filter-tabs{display:flex;gap:6px;margin-bottom:20px;flex-wrap:wrap;}
-.filter-btn{background:var(--surface);border:1px solid var(--border);color:var(--text2);padding:7px 16px;border-radius:7px;cursor:pointer;font-family:var(--font-body);font-size:.8rem;font-weight:600;transition:all .2s;white-space:nowrap;}
-.filter-btn:hover{border-color:var(--border2);color:var(--text);}
-.filter-btn.active{background:linear-gradient(135deg,var(--gold),var(--gold2));border-color:transparent;color:#000;font-weight:700;}
-
-/* MAIN TABLE */
-.lb-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);overflow:hidden;margin-bottom:28px;}
-.lb-table-header{display:grid;grid-template-columns:60px 1fr 120px 140px 120px 100px;gap:0;padding:12px 20px;border-bottom:1px solid var(--border);background:rgba(0,0,0,.3);}
-.lb-th{font-family:var(--font-mono);font-size:.6rem;color:var(--text3);text-transform:uppercase;letter-spacing:1.5px;}
-.lb-row{display:grid;grid-template-columns:60px 1fr 120px 140px 120px 100px;gap:0;padding:14px 20px;border-bottom:1px solid rgba(255,255,255,.03);align-items:center;transition:background .15s;cursor:default;}
-.lb-row:last-child{border-bottom:none;}
-.lb-row:hover{background:var(--surface2);}
-.lb-row.top3{background:rgba(245,200,66,.03);}
-.lb-row.top3:hover{background:rgba(245,200,66,.06);}
-.lb-row.me{background:rgba(0,229,255,.04);border-left:3px solid var(--cyan);}
-
-.rank-cell{font-family:var(--font-head);font-size:.85rem;font-weight:700;}
-.rank-cell.r1{color:var(--gold);}
-.rank-cell.r2{color:#94a3b8;}
-.rank-cell.r3{color:#cd7f32;}
-.rank-cell.rn{color:var(--text3);}
-
-.player-cell{display:flex;align-items:center;gap:10px;}
-.player-avatar{width:34px;height:34px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;}
-.player-name{font-family:var(--font-head);font-size:.76rem;font-weight:700;color:#fff;letter-spacing:.5px;}
-.player-level{font-family:var(--font-mono);font-size:.6rem;color:var(--purple);margin-top:2px;}
-
-.game-cell{font-family:var(--font-body);font-size:.82rem;color:var(--text2);}
-.score-cell{font-family:var(--font-mono);font-size:.78rem;color:var(--gold);font-weight:700;}
-.earned-cell{font-family:var(--font-mono);font-size:.78rem;color:var(--green);}
-.streak-cell{font-family:var(--font-mono);font-size:.76rem;color:var(--orange);}
-
-/* STATS ROW */
-.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:32px;}
-.stat-box{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:18px;text-align:center;position:relative;overflow:hidden;}
-.stat-box::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;}
-.stat-box.gold-box::after{background:linear-gradient(90deg,transparent,var(--gold),transparent);}
-.stat-box.cyan-box::after{background:linear-gradient(90deg,transparent,var(--cyan),transparent);}
-.stat-box.green-box::after{background:linear-gradient(90deg,transparent,var(--green),transparent);}
-.stat-box.purple-box::after{background:linear-gradient(90deg,transparent,var(--purple),transparent);}
-.stat-num{font-family:var(--font-head);font-size:1.7rem;font-weight:900;display:block;margin-bottom:4px;}
-.stat-lbl{font-size:.7rem;color:var(--text3);letter-spacing:1px;text-transform:uppercase;font-family:var(--font-mono);}
-
-/* PRIZE POOL BANNER */
-.prize-banner{background:linear-gradient(135deg,rgba(180,79,255,.12),rgba(245,200,66,.08));border:1px solid rgba(180,79,255,.3);border-radius:var(--radius2);padding:24px 28px;margin-bottom:32px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;}
-.prize-info h3{font-family:var(--font-head);font-size:.85rem;color:var(--purple);margin-bottom:6px;letter-spacing:1px;}
-.prize-info p{font-size:.86rem;color:var(--text2);line-height:1.6;}
-.prize-amount{text-align:center;}
-.prize-num{font-family:var(--font-head);font-size:2rem;font-weight:900;color:var(--gold);display:block;}
-.prize-sub{font-family:var(--font-mono);font-size:.65rem;color:var(--text3);}
-
-/* YOUR RANK */
-.your-rank-card{background:rgba(0,229,255,.04);border:1px solid rgba(0,229,255,.2);border-radius:var(--radius2);padding:20px 24px;margin-bottom:28px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;}
-.yr-icon{font-size:2rem;}
-.yr-info h4{font-family:var(--font-head);font-size:.8rem;color:var(--cyan);margin-bottom:4px;letter-spacing:1px;}
-.yr-info p{font-size:.86rem;color:var(--text2);}
-.yr-stats{display:flex;gap:20px;margin-left:auto;flex-wrap:wrap;}
-.yr-stat{text-align:center;}
-.yr-stat .num{font-family:var(--font-head);font-size:1.1rem;font-weight:700;color:var(--gold);display:block;}
-.yr-stat .lbl{font-family:var(--font-mono);font-size:.58rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px;}
-
-/* MOBILE */
-@media(max-width:900px){
-  .lb-table-header{grid-template-columns:50px 1fr 100px 100px;}.lb-row{grid-template-columns:50px 1fr 100px 100px;}
-  .game-cell,.streak-cell{display:none;}
-}
-@media(max-width:600px){
-  .lb-table-header{grid-template-columns:44px 1fr 90px;}.lb-row{grid-template-columns:44px 1fr 90px;}
-  .earned-cell{display:none;}
-  nav{padding:0 14px;}.nav-links{display:none;}.page-wrap{padding:90px 16px 60px;}
-  .podium-card{min-width:120px;}
-}
-
-/* FOOTER */
-footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid var(--border);padding:40px;text-align:center;}
-footer p{font-family:var(--font-mono);font-size:.7rem;color:var(--text3);}
-footer strong{color:var(--cyan);}
-.footer-links{display:flex;gap:20px;justify-content:center;margin-top:14px;flex-wrap:wrap;}
-.footer-links a{color:var(--text3);text-decoration:none;font-family:var(--font-mono);font-size:.68rem;transition:color .2s;}
-.footer-links a:hover{color:var(--gold);}
-
-/* LOADING SHIMMER */
-@keyframes shimmer{0%{background-position:-400px 0;}100%{background-position:400px 0;}}
-.shimmer{background:linear-gradient(90deg,var(--surface) 25%,var(--surface2) 50%,var(--surface) 75%);background-size:400px 100%;animation:shimmer 1.4s infinite;}
-.row-placeholder{height:58px;border-radius:6px;margin-bottom:2px;}
-</style>
-<script src="/js/config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/zyforix.css">
-<meta name="theme-color" content="#06071a">
+<link rel="stylesheet" href="/css/pages.css">
+<script src="/js/config.js"></script>
+<script src="/js/pages.js" defer></script>
+<script src="/js/fx.js" defer></script>
+<script src="/js/leaderboard.js" defer></script>
 </head>
-<body>
-<div class="bg-grid"></div><div class="bg-radial"></div><div class="scanlines"></div>
-
-<nav>
-  <a href="index.html" class="nav-logo" style="gap:0;">
-    <img src="Zyforix%20Logo.png" alt="Zyforix Logo" style="height:52px; width:52px; object-fit:cover; border-radius:8px; filter:drop-shadow(0 0 10px rgba(245,200,66,.5));">
-  </a>
-  <div class="nav-links">
-    <a href="index.html">Home</a>
-    <a href="leaderboard.html"class="active">Leaders</a>
-    <a href="roadmap.html">Roadmap</a>
-    <a href="whitepaper.html">Whitepaper</a>
-    <a href="tokenomics.html">Tokenomics</a>
-    <a href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener" style="color:var(--cyan)">✈️ Telegram</a>
+<body class="zp">
+<a class="zp-skip" href="#main">Skip to content</a>
+<header class="zp-top">
+  <div class="zp-bar">
+    <a class="zp-brand" href="/" aria-label="Zyforix home"><img src="/android-chrome-192x192.png" alt="" width="34" height="34"><span>ZYFORIX</span></a>
+    <nav class="zp-links" id="zp-links" aria-label="Main"><a href="/?tab=arena">Arena</a><a href="/?tab=daily">Daily Arcade</a><a href="/leaderboard" aria-current="page">Leaderboard</a><a href="/about">How it works</a><a href="/tokenomics">$FORGE</a><a href="/roadmap">Roadmap</a><a href="/whitepaper">Whitepaper</a></nav>
+    <button class="zp-menu" type="button" aria-expanded="false" aria-controls="zp-links">☰ Menu</button>
+    <a class="zp-play" href="/">▶ Play</a>
   </div>
-  <a href="index.html" class="back-btn">← Back to Game</a>
-</nav>
+</header>
+<main id="main">
+<section class="zp-hero">
+  <span class="zp-kicker"><span class="dot"></span>Live · Season 2</span>
+  <h1>The <em>Leaderboard</em></h1>
+  <p class="zp-lede">Who's on top today, this week and all season. Arena scores come from runs the server has replayed and checked, so nobody can post a score they didn't play.</p>
+</section>
 
-<div class="page-wrap">
-  <div class="lb-hero">
-    <div class="lb-badge"><div class="live-dot"></div>LIVE RANKINGS · UPDATES EVERY HOUR</div>
-    <h1 class="lb-title">Global <span>Leaderboard</span></h1>
-    <p class="lb-sub">The top $FORGE earners across all game modes. Rankings reset every Sunday at 00:00 UTC. Top 10 share the weekly prize pool.</p>
-    <div class="reset-card">
-      <div class="reset-label">🏆 Next Reset In</div>
-      <div class="countdown">
-        <div class="cd-unit"><span class="cd-num" id="cd-d">00</span><span class="cd-lbl">Days</span></div>
-        <div class="cd-sep">:</div>
-        <div class="cd-unit"><span class="cd-num" id="cd-h">00</span><span class="cd-lbl">Hrs</span></div>
-        <div class="cd-sep">:</div>
-        <div class="cd-unit"><span class="cd-num" id="cd-m">00</span><span class="cd-lbl">Min</span></div>
-        <div class="cd-sep">:</div>
-        <div class="cd-unit"><span class="cd-num" id="cd-s">00</span><span class="cd-lbl">Sec</span></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="prize-banner">
-    <div class="prize-info">
-      <h3>🏆 WEEKLY CHAMPION DROP</h3>
-      <p>Top 10 players by total mined this week automatically receive a share of the prize pool. Snapshots taken every Sunday. Join <a href="https://t.me/Zyforixgame" target="_blank" style="color:var(--cyan)">@Zyforixgame</a> for announcements.</p>
-    </div>
-    <div class="prize-amount">
-      <span class="prize-num">50 $FORGE</span>
-      <span class="prize-sub">THIS WEEK'S PRIZE POOL</span>
-    </div>
-  </div>
-
-  <div class="stats-row">
-    <div class="stat-box gold-box"><span class="stat-num" style="color:var(--gold)" id="stat-players">--</span><span class="stat-lbl">Total Players</span></div>
-    <div class="stat-box cyan-box"><span class="stat-num" style="color:var(--cyan)" id="stat-mined">--</span><span class="stat-lbl">$FORGE Paid Out</span></div>
-    <div class="stat-box green-box"><span class="stat-num" style="color:var(--green)">10</span><span class="stat-lbl">Game Modes</span></div>
-    <div class="stat-box purple-box"><span class="stat-num" style="color:var(--purple)">50</span><span class="stat-lbl">Weekly Prize Pool</span></div>
-  </div>
-
-  <div class="podium" id="podium"></div>
-
-  <div class="your-rank-card" id="your-rank-card" style="display:none;">
-    <div class="yr-icon">🎮</div>
-    <div class="yr-info">
-      <h4>YOUR RANKING</h4>
-      <p id="yr-text">Connect wallet in the main game to see your rank</p>
-    </div>
-    <div class="yr-stats" id="yr-stats"></div>
-  </div>
-
-  <div class="filter-tabs">
-    <button class="filter-btn active" data-filter="all">🏆 All Time</button>
-    <button class="filter-btn" data-filter="level">⭐ By Level</button>
-  </div>
-
-  <div class="lb-card">
-    <div class="lb-table-header">
-      <div class="lb-th">#</div>
-      <div class="lb-th">Player</div>
-      <div class="lb-th">Top Game</div>
-      <div class="lb-th">Total Mined</div>
-      <div class="lb-th">This Week</div>
-      <div class="lb-th">Streak</div>
-    </div>
-    <div id="lb-body">
-      <div class="row-placeholder shimmer" style="margin:8px 16px;"></div>
-      <div class="row-placeholder shimmer" style="margin:8px 16px;"></div>
-      <div class="row-placeholder shimmer" style="margin:8px 16px;"></div>
-    </div>
-  </div>
-
-  <div style="text-align:center;padding:20px 0 0;">
-    <p style="color:var(--text3);font-family:var(--font-mono);font-size:.72rem;margin-bottom:14px;">Think you can crack the top 10? Start mining.</p>
-    <a href="index.html#game-section" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;font-family:var(--font-head);font-size:.72rem;font-weight:700;letter-spacing:1.5px;border:none;border-radius:10px;padding:13px 28px;text-decoration:none;transition:all .2s;">⚡ Start Playing</a>
-    <a href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#0088cc,#006699);color:#fff;font-family:var(--font-head);font-size:.72rem;font-weight:700;letter-spacing:1.5px;border:none;border-radius:10px;padding:13px 28px;text-decoration:none;transition:all .2s;margin-left:10px;">✈️ Play on Telegram</a>
-  </div>
+<div class="zp-stats" aria-label="Season totals">
+  <div class="zp-stat"><b data-stat="totalPlayers">—</b><span>Players</span></div>
+  <div class="zp-stat"><b data-stat="activePlayers7d">—</b><span>Active this week</span></div>
+  <div class="zp-stat"><b data-stat="verifiedRuns">—</b><span>Verified Arena runs</span></div>
+  <div class="zp-stat"><b data-stat="totalForgeEarned">—</b><span>Test $FORGE won</span></div>
 </div>
 
-<footer>
-  <p>© 2026 <strong>Swapplee Technologies Ltd.</strong> · Rankings update hourly · Weekly snapshot every Sunday 00:00 UTC</p>
-  <div class="footer-links">
-    <a href="index.html">← Back to Zyforix</a>
-    <a href="roadmap.html">Roadmap</a>
-    <a href="about-swapplee.html">About</a>
-    <a href="whitepaper.html">Whitepaper</a>
-    <a href="terms.html">Terms</a>
+<div class="lb-tabs" role="tablist" aria-label="Leaderboards">
+  <button class="lb-tab" role="tab" data-tab="daily" aria-selected="true" aria-controls="panel-daily">🏆 Today's Arena</button>
+  <button class="lb-tab" role="tab" data-tab="league" aria-selected="false" aria-controls="panel-league">⚔️ Weekly leagues</button>
+  <button class="lb-tab" role="tab" data-tab="trivia" aria-selected="false" aria-controls="panel-trivia">🧠 Trivia</button>
+  <button class="lb-tab" role="tab" data-tab="all" aria-selected="false" aria-controls="panel-all">⭐ All season</button>
+</div>
+
+<section class="lb-panel on" id="panel-daily" role="tabpanel" aria-label="Today's Arena">
+  <div class="lb-head"><p id="lb-daily-prize">Today's verified challenge in Snake, Tetris and Shooter.</p><span class="lb-timer" id="lb-daily-timer">Resets at 00:00 UTC</span></div>
+  <div class="lb-sub" id="lb-games" role="group" aria-label="Game">
+    <button type="button" data-v="snake" aria-pressed="true">🐍 Snake</button>
+    <button type="button" data-v="tetris" aria-pressed="false">🟦 Tetris</button>
+    <button type="button" data-v="shooter" aria-pressed="false">🚀 Shooter</button>
   </div>
+  <ul class="lb-list" id="lb-daily" aria-live="polite"></ul>
+</section>
+
+<section class="lb-panel" id="panel-league" role="tabpanel" aria-label="Weekly leagues">
+  <div class="lb-head"><p><span id="lb-league-count">Weekly leagues</span>. You play in a group of up to 30 in your tier. Each day your best verified score in each Arena game adds up to 1,000 points. The top 3 in each group win test $FORGE; the top 5 move up a tier and the bottom 5 move down.</p><span class="lb-timer" id="lb-league-timer">Ends Monday 00:00 UTC</span></div>
+  <div class="lb-tiers" id="lb-league" aria-live="polite"></div>
+  <p class="lb-prize">Showing the best players in each tier across all groups. Weekly league prizes are scaled down if the total would pass the weekly pool limit.</p>
+</section>
+
+<section class="lb-panel" id="panel-trivia" role="tabpanel" aria-label="Trivia">
+  <div class="lb-head"><p id="lb-trivia-prize">The Daily Arcade trivia round: five questions a day, graded by the server.</p></div>
+  <div class="lb-sub" id="lb-trivia-view" role="group" aria-label="Period">
+    <button type="button" data-v="weekly" aria-pressed="true">This week</button>
+    <button type="button" data-v="daily" aria-pressed="false">Today</button>
+  </div>
+  <ul class="lb-list" id="lb-trivia" aria-live="polite"></ul>
+</section>
+
+<section class="lb-panel" id="panel-all" role="tabpanel" aria-label="All season">
+  <div class="lb-head"><p>Season 2 standings. Balances were reset for the new season; accounts under review for fair play are left off the public boards.</p></div>
+  <div class="lb-sub" id="lb-all-view" role="group" aria-label="Ranking">
+    <button type="button" data-v="forge" aria-pressed="true">Test $FORGE won</button>
+    <button type="button" data-v="level" aria-pressed="false">Level</button>
+  </div>
+  <ul class="lb-list" id="lb-all" aria-live="polite"></ul>
+</section>
+
+<span class="zp-eyebrow">How rankings work</span>
+<h2>Fair by design</h2>
+<div class="zp-grid">
+  <div class="zp-card"><span class="ico">🎬</span><h3>Replayed, not trusted</h3><p>Arena games send your inputs, not your score. The server replays the run with the same seed and only the score it gets counts.</p></div>
+  <div class="zp-card"><span class="ico">⚖️</span><h3>No pay-to-win</h3><p>Arcade Plus and VIP are cosmetic and convenience only. Nothing you can buy adds points, attempts or prizes in ranked play.</p></div>
+  <div class="zp-card"><span class="ico">🛡️</span><h3>Fair-play checks</h3><p>Prizes come from capped budgets. Accounts flagged for multi-accounting or abuse are held from payouts and left off the boards while we review them.</p></div>
+</div>
+<div class="zp-note warn"><b>Testnet prizes.</b> Test $FORGE runs on the Polygon Amoy testnet and has no monetary value. See the <a href="/early-players">Early Player Programme</a> for how testnet play may be recognised in future. Nothing there is guaranteed.</div>
+<div class="zp-actions"><a class="zp-btn primary" href="/?tab=arena">▶ Play today's challenge</a><a class="zp-btn cyan" href="https://t.me/ZyforixGameBot">✈️ Play in Telegram</a></div>
+</main>
+<footer class="zp-foot">
+  <div class="zp-foot-in">
+    <div>
+      <a class="zp-brand" href="/"><img src="/android-chrome-192x192.png" alt="" width="34" height="34"><span>ZYFORIX</span></a>
+      <p>A retro arcade with skill-based competitions, built by Swapplee Technologies Ltd.</p>
+      <p>Zyforix runs on the Polygon Amoy testnet. Test $FORGE has no monetary value. Nothing on this site is financial advice.</p>
+    </div><div><h4>Play</h4><ul><li><a href="/">Arcade (14 games)</a></li><li><a href="/?tab=arena">Arena challenges</a></li><li><a href="/?tab=daily">Daily Arcade &amp; trivia</a></li><li><a href="/leaderboard">Leaderboard</a></li><li><a href="https://t.me/ZyforixGameBot">Play in Telegram</a></li></ul></div><div><h4>Learn</h4><ul><li><a href="/about">How it works</a></li><li><a href="/tokenomics">$FORGE &amp; Coins</a></li><li><a href="/roadmap">Roadmap</a></li><li><a href="/whitepaper">Whitepaper</a></li><li><a href="/early-players">Early Player Programme</a></li></ul></div><div><h4>Company</h4><ul><li><a href="/about-swapplee">About Swapplee</a></li><li><a href="/terms">Terms of Service</a></li><li><a href="https://t.me/Zyforixgame">Announcements channel</a></li><li><a href="mailto:zyforix@gmail.com">Contact us</a></li></ul></div>
+  </div>
+  <div class="zp-legal"><span>© 2026 Swapplee Technologies Ltd.</span><span>Contact: <a href="mailto:zyforix@gmail.com">zyforix@gmail.com</a></span></div>
 </footer>
-
-<script>
-const API_URL = window.ZYFORIX_API;
-
-// Global state
-let livePlayers = [];        // raw data from API
-let currentFilter = 'all';
-
-// Helper: format numbers
-function fmt(n, d=4) { return parseFloat(n).toFixed(d); }
-
-// Generate avatar emoji based on rank or name
-function getAvatar(index, name) {
-  const special = ['👑', '🧙', '⚡', '🦸', '🐉', '🎯', '⚙️', '💫', '🔗', '🚀'];
-  if (index < special.length) return special[index];
-  const firstChar = (name && name.length) ? name.charCodeAt(0) % 10 : 0;
-  const emojis = ['🎮', '🕹️', '🎲', '🃏', '🧩', '⚔️', '🛡️', '🔫', '🏆', '⭐'];
-  return emojis[firstChar] || '🎮';
-}
-
-// Render podium (top 3)
-function renderPodium(players) {
-  const top3 = players.slice(0,3);
-  if (top3.length === 0) return;
-  const order = [top3[1], top3[0], top3[2]];
-  const styles = ['second','first','third'];
-  const rankClasses = ['silver','gold','bronze'];
-  const rankLabels = ['🥈 2nd','🥇 1st','🥉 3rd'];
-  const crowns = ['','👑',''];
-
-  const podiumDiv = document.getElementById('podium');
-  podiumDiv.innerHTML = order.map((p, i) => {
-    if (!p) return '';
-    return `
-      <div class="podium-slot">
-        <div class="podium-card ${styles[i]}">
-          ${crowns[i] ? `<div class="podium-crown">${crowns[i]}</div>` : ''}
-          <div class="podium-rank ${rankClasses[i]}">${rankLabels[i]}</div>
-          <div class="podium-avatar">${p.avatar}</div>
-          <div class="podium-name">${p.name}</div>
-          <div class="podium-score">${fmt(p.total_mined)} $FORGE</div>
-          <div class="podium-bar ${rankClasses[i]}"></div>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-// Render full table
-function renderTable(players) {
-  const body = document.getElementById('lb-body');
-  if (!body) return;
-
-  body.innerHTML = players.map((p, idx) => {
-    const rank = idx + 1;
-    const rankClass = rank === 1 ? 'r1' : (rank === 2 ? 'r2' : (rank === 3 ? 'r3' : 'rn'));
-    const rankIcon = rank === 1 ? '🥇' : (rank === 2 ? '🥈' : (rank === 3 ? '🥉' : `#${rank}`));
-    const isTop3 = rank <= 3 ? 'top3' : '';
-    const streakDisplay = p.streak > 0 ? `🔥 ${p.streak}` : '—';
-    // Weekly column omitted because backend doesn't provide it yet – show total mined
-    const weeklyDisplay = fmt(p.total_mined);
-
-    return `
-      <div class="lb-row ${isTop3}">
-        <div class="rank-cell ${rankClass}">${rankIcon}</div>
-        <div class="player-cell">
-          <div class="player-avatar">${p.avatar}</div>
-          <div>
-            <div class="player-name">${p.name}</div>
-            <div class="player-level">LVL ${p.level}</div>
-          </div>
-        </div>
-        <div class="game-cell">⛏️ Mining</div>
-        <div class="score-cell">${fmt(p.total_mined)} $F</div>
-        <div class="earned-cell">${weeklyDisplay} $F</div>
-        <div class="streak-cell">${streakDisplay}</div>
-      </div>
-    `;
-  }).join('');
-}
-
-// Filter and re-render
-function applyFilter() {
-  let filtered = [...livePlayers];
-  if (currentFilter === 'level') {
-    filtered.sort((a,b) => (b.level || 0) - (a.level || 0));
-  } else {
-    filtered.sort((a,b) => (b.total_mined || 0) - (a.total_mined || 0));
-  }
-  // reassign rank numbers for display (optional)
-  renderTable(filtered);
-  renderPodium(filtered);
-}
-
-// Setup filter buttons
-function initFilters() {
-  const btns = document.querySelectorAll('.filter-btn');
-  btns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      btns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      currentFilter = btn.getAttribute('data-filter');
-      applyFilter();
-    });
-  });
-}
-
-// Fetch live leaderboard from backend
-async function fetchLeaderboard() {
-  try {
-    const res = await fetch(`${API_URL}/api/leaderboard`, { signal: AbortSignal.timeout(8000) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    if (!data || !data.length) throw new Error('No data');
-
-    // Transform API data to our display format
-    livePlayers = data.map((p, i) => ({
-      user_id: p.user_id,
-      name: p.username || `User_${String(p.user_id).slice(-4)}`,
-      avatar: getAvatar(i, p.username),
-      level: p.level || 1,
-      total_mined: parseFloat(p.total_mined) || 0,
-      streak: Math.floor(Math.random() * 50), // placeholder (backend could add later)
-    }));
-
-    // Update global stats
-    const totalPlayers = livePlayers.length; // API returns top 10 only; we could have a separate count endpoint
-    const totalMined = livePlayers.reduce((sum, p) => sum + p.total_mined, 0);
-    document.getElementById('stat-players').textContent = totalPlayers.toLocaleString();
-    document.getElementById('stat-mined').textContent = totalMined > 1000 ? (totalMined/1000).toFixed(1)+'K' : totalMined.toFixed(2);
-
-    // Initial render
-    applyFilter();
-  } catch (err) {
-    console.warn('Leaderboard fetch failed:', err);
-    document.getElementById('lb-body').innerHTML = `
-      <div style="padding:40px;text-align:center;color:var(--red);">
-        ⚠️ Could not load leaderboard. Please try again later.<br>
-        <small>${err.message}</small>
-      </div>
-    `;
-    document.getElementById('podium').innerHTML = '<div style="color:var(--text2);">No data available</div>';
-  }
-}
-
-// Countdown to Sunday 00:00 UTC
-function updateCountdown() {
-  const now = new Date();
-  const nextSunday = new Date(now);
-  const daysUntilSunday = (7 - now.getUTCDay()) % 7 || 7;
-  nextSunday.setUTCDate(now.getUTCDate() + daysUntilSunday);
-  nextSunday.setUTCHours(0, 0, 0, 0);
-  const diff = nextSunday - now;
-  if (diff <= 0) {
-    // it's Sunday after reset, show next Sunday
-    nextSunday.setUTCDate(nextSunday.getUTCDate() + 7);
-    const newDiff = nextSunday - now;
-    updateDigits(newDiff);
-  } else {
-    updateDigits(diff);
-  }
-}
-
-function updateDigits(diff) {
-  const d = Math.floor(diff / 86400000);
-  const h = Math.floor((diff % 86400000) / 3600000);
-  const m = Math.floor((diff % 3600000) / 60000);
-  const s = Math.floor((diff % 60000) / 1000);
-  document.getElementById('cd-d').textContent = String(d).padStart(2,'0');
-  document.getElementById('cd-h').textContent = String(h).padStart(2,'0');
-  document.getElementById('cd-m').textContent = String(m).padStart(2,'0');
-  document.getElementById('cd-s').textContent = String(s).padStart(2,'0');
-}
-
-// Animate player count (static embellishment)
-function animateCount(id, target) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  let current = 0;
-  const step = Math.ceil(target / 60);
-  const intv = setInterval(() => {
-    current = Math.min(current + step, target);
-    el.textContent = current.toLocaleString();
-    if (current >= target) clearInterval(intv);
-  }, 20);
-}
-
-// Initialize
-function init() {
-  initFilters();
-  fetchLeaderboard();
-  updateCountdown();
-  setInterval(updateCountdown, 1000);
-  // Animate static counters (total players is unknown exactly, use API length for now)
-  // We'll just rely on API later – but for beauty, we set a placeholder
-  animateCount('stat-players', 847);
-}
-
-init();
-</script>
 </body>
 </html>

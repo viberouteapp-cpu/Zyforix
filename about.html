@@ -2,371 +2,137 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>About — Zyforix | Swapplee Technologies</title>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
-<style>
-:root{
-  --gold:#f5c842;--gold2:#e6a800;--cyan:#00e5ff;--cyan2:#0099bb;
-  --green:#00ff9d;--red:#ff4466;--purple:#b44fff;--orange:#ff8c00;
-  --bg:#030609;--bg2:#080d14;--bg3:#0d1520;
-  --surface:rgba(255,255,255,0.03);--surface2:rgba(255,255,255,0.06);
-  --border:rgba(0,229,255,0.15);--border2:rgba(0,229,255,0.30);
-  --gold-border:rgba(245,200,66,0.25);
-  --text:#e2e8f0;--text2:#94a3b8;--text3:#4a5568;
-  --font-head:'Orbitron',monospace;--font-body:'Rajdhani',sans-serif;--font-mono:'JetBrains Mono',monospace;
-}
-*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
-html{scroll-behavior:smooth;}
-body{background:var(--bg);color:var(--text);font-family:var(--font-body);overflow-x:hidden;min-height:100vh;}
-.bg-grid{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(0,229,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.025) 1px,transparent 1px);background-size:60px 60px;}
-.bg-radial{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(0,80,120,.3) 0%,transparent 70%);}
-nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 30px;background:rgba(3,6,9,.93);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
-.nav-logo{display:flex;align-items:center;gap:0;font-family:var(--font-head);font-size:1rem;font-weight:900;color:var(--gold);letter-spacing:3px;text-decoration:none;}
-.nav-links{display:flex;align-items:center;gap:22px;}
-.nav-links a{color:var(--text2);font-size:.76rem;font-weight:600;text-decoration:none;letter-spacing:1.5px;text-transform:uppercase;transition:color .2s;}
-.nav-links a:hover,.nav-links a.active{color:var(--gold);}
-.nav-cta{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;font-family:var(--font-head);font-size:.66rem;font-weight:700;letter-spacing:1px;border:none;border-radius:8px;padding:9px 16px;cursor:pointer;text-transform:uppercase;text-decoration:none;}
-
-/* HERO */
-.page-hero{position:relative;z-index:1;padding:140px 40px 80px;max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center;}
-.page-hero-left{}
-.hero-label{font-family:var(--font-mono);font-size:.67rem;color:var(--cyan);letter-spacing:3px;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
-.hero-label::before{content:'';width:24px;height:1px;background:var(--cyan);}
-.page-title{font-family:var(--font-head);font-size:clamp(2.2rem,5vw,3.8rem);font-weight:900;line-height:1.05;margin-bottom:24px;}
-.page-title span{color:var(--gold);}
-.page-desc{font-size:1.05rem;color:var(--text2);line-height:1.8;margin-bottom:32px;}
-.hero-badge-row{display:flex;gap:10px;flex-wrap:wrap;}
-.badge{display:inline-flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:6px 12px;font-family:var(--font-mono);font-size:.68rem;color:var(--text2);}
-.badge.gold{border-color:var(--gold-border);color:var(--gold);}
-.badge.cyan{border-color:rgba(0,229,255,.3);color:var(--cyan);}
-.badge.green{border-color:rgba(0,255,157,.3);color:var(--green);}
-
-/* HERO VISUAL */
-.hero-visual{position:relative;display:flex;align-items:center;justify-content:center;}
-.orbit-ring{position:relative;width:320px;height:320px;}
-.orbit-center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;}
-.orbit-icon{font-size:3.5rem;filter:drop-shadow(0 0 20px rgba(245,200,66,.5));}
-.orbit-name{font-family:var(--font-head);font-size:1rem;font-weight:900;color:var(--gold);letter-spacing:3px;}
-.orbit-sub{font-family:var(--font-mono);font-size:.65rem;color:var(--text2);}
-.orbit-svg{position:absolute;inset:0;animation:spin 20s linear infinite;}
-@keyframes spin{to{transform:rotate(360deg);}}
-.orbit-dot{width:10px;height:10px;background:var(--cyan);border-radius:50%;box-shadow:0 0 12px var(--cyan);}
-
-/* SECTIONS */
-.section{position:relative;z-index:1;padding:80px 40px;max-width:1100px;margin:0 auto;}
-.section-label{font-family:var(--font-mono);font-size:.67rem;color:var(--cyan);letter-spacing:3px;text-transform:uppercase;margin-bottom:10px;}
-.section-title{font-family:var(--font-head);font-size:clamp(1.6rem,3.5vw,2.5rem);font-weight:700;margin-bottom:16px;color:#fff;}
-.section-title span{color:var(--gold);}
-.section-sub{color:var(--text2);font-size:.98rem;max-width:600px;margin-bottom:50px;line-height:1.7;}
-.divider{height:1px;background:linear-gradient(90deg,transparent,var(--border2),transparent);margin:0 40px;}
-
-/* CARDS */
-.card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:28px;transition:all .3s;position:relative;overflow:hidden;}
-.card:hover{border-color:var(--border2);transform:translateY(-3px);box-shadow:0 0 30px rgba(0,229,255,.12);}
-.grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;}
-.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:24px;}
-.feat-icon{width:50px;height:50px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;margin-bottom:16px;background:linear-gradient(135deg,rgba(0,229,255,.12),rgba(0,229,255,.03));border:1px solid rgba(0,229,255,.2);}
-.feat-title{font-family:var(--font-head);font-size:.82rem;font-weight:700;color:#fff;margin-bottom:8px;letter-spacing:1px;}
-.feat-desc{font-size:.9rem;color:var(--text2);line-height:1.7;}
-
-/* TEAM */
-.team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;}
-.team-card{background:var(--surface2);border:1px solid var(--border);border-radius:16px;padding:24px;text-align:center;transition:all .3s;}
-.team-card:hover{border-color:var(--gold-border);transform:translateY(-2px);}
-.team-avatar{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--orange));display:flex;align-items:center;justify-content:center;font-size:1.8rem;margin:0 auto 14px;border:2px solid var(--gold-border);}
-.team-name{font-family:var(--font-head);font-size:.78rem;font-weight:700;color:#fff;margin-bottom:4px;}
-.team-role{font-size:.78rem;color:var(--cyan);font-family:var(--font-mono);margin-bottom:10px;}
-.team-desc{font-size:.82rem;color:var(--text2);line-height:1.6;}
-
-/* MISSION STATEMENT */
-.mission-box{background:linear-gradient(135deg,rgba(245,200,66,.06),rgba(0,229,255,.04));border:1px solid var(--gold-border);border-radius:20px;padding:50px 60px;text-align:center;position:relative;overflow:hidden;}
-.mission-box::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(ellipse at center,rgba(245,200,66,.05) 0%,transparent 60%);pointer-events:none;}
-.mission-quote{font-family:var(--font-head);font-size:clamp(1.1rem,2.5vw,1.7rem);font-weight:700;color:#fff;line-height:1.5;margin-bottom:18px;}
-.mission-quote span{color:var(--gold);}
-.mission-sub{font-size:.9rem;color:var(--text2);font-family:var(--font-mono);}
-
-/* STATS ROW */
-.stats-row{display:flex;gap:0;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:var(--surface);flex-wrap:wrap;}
-.stat-item{flex:1;padding:28px 20px;text-align:center;border-right:1px solid var(--border);min-width:150px;}
-.stat-item:last-child{border-right:none;}
-.stat-num{font-family:var(--font-head);font-size:1.9rem;font-weight:900;color:var(--gold);display:block;margin-bottom:4px;}
-.stat-label{font-size:.72rem;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;font-family:var(--font-mono);}
-
-/* TECH STACK */
-.tech-grid{display:flex;flex-wrap:wrap;gap:10px;}
-.tech-pill{display:inline-flex;align-items:center;gap:7px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 14px;font-family:var(--font-mono);font-size:.72rem;color:var(--text2);transition:all .2s;}
-.tech-pill:hover{border-color:var(--border2);color:var(--cyan);}
-.tech-dot{width:6px;height:6px;border-radius:50%;}
-
-/* FOOTER */
-footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid var(--border);padding:40px;text-align:center;}
-footer p{font-family:var(--font-mono);font-size:.7rem;color:var(--text3);}
-footer a{color:var(--cyan);text-decoration:none;}
-
-@media(max-width:768px){.page-hero{grid-template-columns:1fr;padding:120px 20px 60px;}.hero-visual{display:none;}.section{padding:60px 20px;}.mission-box{padding:30px 20px;}.stats-row{flex-wrap:wrap;}.stat-item{min-width:50%;border-right:none;border-bottom:1px solid var(--border);}.nav-links{display:none;}}
-</style>
-<script src="/js/config.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/zyforix.css">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>How Zyforix works · Coins, test $FORGE, the Arena and fair play</title>
+<meta name="description" content="How Zyforix works in Season 2: 14 arcade games, verified Arena challenges, weekly leagues, the Daily Arcade, Coins vs test $FORGE, withdrawals on the Polygon Amoy testnet and how we keep it fair.">
+<link rel="canonical" href="https://zyforix.com/about">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Zyforix">
+<meta property="og:title" content="How Zyforix works · Coins, test $FORGE, the Arena and fair play">
+<meta property="og:description" content="How Zyforix works in Season 2: 14 arcade games, verified Arena challenges, weekly leagues, the Daily Arcade, Coins vs test $FORGE, withdrawals on the Polygon Amoy testnet and how we keep it fair.">
+<meta property="og:url" content="https://zyforix.com/about">
+<meta property="og:image" content="https://zyforix.com/android-chrome-512x512.png">
+<meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#06071a">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/zyforix.css">
+<link rel="stylesheet" href="/css/pages.css">
+<script src="/js/config.js"></script>
+<script src="/js/pages.js" defer></script>
 </head>
-<body>
-<div class="bg-grid"></div><div class="bg-radial"></div>
+<body class="zp">
+<a class="zp-skip" href="#main">Skip to content</a>
+<header class="zp-top">
+  <div class="zp-bar">
+    <a class="zp-brand" href="/" aria-label="Zyforix home"><img src="/android-chrome-192x192.png" alt="" width="34" height="34"><span>ZYFORIX</span></a>
+    <nav class="zp-links" id="zp-links" aria-label="Main"><a href="/?tab=arena">Arena</a><a href="/?tab=daily">Daily Arcade</a><a href="/leaderboard">Leaderboard</a><a href="/about" aria-current="page">How it works</a><a href="/tokenomics">$FORGE</a><a href="/roadmap">Roadmap</a><a href="/whitepaper">Whitepaper</a></nav>
+    <button class="zp-menu" type="button" aria-expanded="false" aria-controls="zp-links">☰ Menu</button>
+    <a class="zp-play" href="/">▶ Play</a>
+  </div>
+</header>
+<main id="main">
+<section class="zp-hero">
+  <span class="zp-kicker">How it works · Season 2</span>
+  <h1>Play for fun.<br><em>Compete</em> for prizes.</h1>
+  <p class="zp-lede">Zyforix is a retro arcade you can play in your browser or inside Telegram. Everyday play earns Coins. The best players in skill competitions win test $FORGE, a token on the Polygon Amoy testnet.</p>
+  <div class="zp-actions"><a class="zp-btn primary" href="/">▶ Play now, free</a><a class="zp-btn cyan" href="https://t.me/ZyforixGameBot">✈️ Open in Telegram</a></div>
+</section>
 
-<nav>
-  <a href="index.html" class="nav-logo" style="gap:0;">
-    <img src="Zyforix%20Logo.png" alt="Zyforix Logo" style="height:52px; width:52px; object-fit:cover; border-radius:8px; filter:drop-shadow(0 0 10px rgba(245,200,66,.5));">
-  </a>
-  <div class="nav-links">
-    <a href="about.html" class="active">About</a>
-    <a href="tokenomics.html">Tokenomics</a>
-    <a href="whitepaper.html">Whitepaper</a>
-    <a href="leaderboard.html">Leaders</a>
-    <a href="roadmap.html">Roadmap</a>
-    <a href="https://t.me/ZyforixGameBot" target="_blank" style="color:var(--cyan)">✈️ Telegram</a>
-  </div>
-  <a href="index.html" class="back-btn">← Back to Game</a>
-</nav>
-
-<!-- HERO -->
-<div class="page-hero">
-  <div class="page-hero-left">
-    <div class="hero-label">// ABOUT THE PROJECT</div>
-    <h1 class="page-title">Built for <span>Real Players.</span><br>Powered by <span>Polygon.</span></h1>
-    <p class="page-desc">Zyforix is a skill-based Play-to-Earn gaming platform on Polygon. We believe crypto rewards should go to players who actually earn them — not bots, not speculators. Every $FORGE token is minted through genuine gameplay.</p>
-    <div class="hero-badge-row">
-      <div class="badge gold">⬡ Polygon Amoy</div>
-      <div class="badge cyan">🔗 ERC-20 Token</div>
-      <div class="badge green">✅ Open Beta</div>
-      <div class="badge">🏢 Swapplee Technologies Ltd.</div>
-    </div>
-  </div>
-  <div class="hero-visual">
-    <div class="orbit-ring">
-      <svg class="orbit-svg" viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="160" cy="160" r="140" fill="none" stroke="rgba(0,229,255,.12)" stroke-width="1" stroke-dasharray="6 10"/>
-        <circle cx="160" cy="20" r="5" fill="#00e5ff" filter="url(#glow)"/>
-        <circle cx="160" cy="160" r="100" fill="none" stroke="rgba(245,200,66,.1)" stroke-width="1" stroke-dasharray="4 8"/>
-        <circle cx="160" cy="60" r="4" fill="#f5c842" opacity=".7"/>
-        <defs><filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-      </svg>
-      <div class="orbit-center">
-        <img src="Zyforix%20Logo.png" alt="Zyforix" style="width:160px;height:160px;object-fit:cover;border-radius:50%;filter:drop-shadow(0 0 24px rgba(245,200,66,.6));margin-bottom:10px;">
-        <div class="orbit-name">ZYFORIX</div>
-        <div class="orbit-sub">PLAY · EARN · WITHDRAW</div>
-      </div>
-    </div>
-  </div>
+<div class="zp-stats" aria-label="Live totals">
+  <div class="zp-stat"><b data-stat="totalPlayers">—</b><span>Players</span></div>
+  <div class="zp-stat"><b data-stat="verifiedRuns">—</b><span>Verified Arena runs</span></div>
+  <div class="zp-stat"><b data-stat="triviaRounds">—</b><span>Trivia rounds played</span></div>
+  <div class="zp-stat"><b>14</b><span>Arcade games</span></div>
 </div>
 
-<div class="divider"></div>
+<span class="zp-eyebrow">Two currencies</span>
+<h2>Coins for playing, test $FORGE for winning</h2>
+<p class="muted">Season 2 splits rewards in two, so everyday play stays generous and prizes go to skill.</p>
+<div class="zp-grid">
+  <div class="zp-card hl"><span class="ico">🪙</span><h3>Coins</h3>
+    <p>Earned in all 14 games, from quests, goals, trivia answers and referrals. Spend them on boosts, power-ups, weapons and skins in the shop. Coins stay in Zyforix: they can't be withdrawn and have no cash value. Arcade play earns up to 20,000 Coins a day.</p></div>
+  <div class="zp-card cy"><span class="ico">💠</span><h3>Test $FORGE</h3>
+    <p>Won only in competitions: daily Arena prizes, weekly leagues, the weekly trivia championship and capped community or quest pools. You can withdraw it to your own wallet on the Polygon Amoy testnet. It is a test token with no monetary value, and it is never sold.</p></div>
+</div>
 
-<!-- STATS (DYNAMIC) -->
-<section class="section" style="padding-bottom:30px;">
-  <div class="stats-row">
-    <div class="stat-item"><span class="stat-num" id="stat-players">0</span><span class="stat-label">Active Players</span></div>
-    <div class="stat-item"><span class="stat-num" id="stat-earned">0</span><span class="stat-label">$FORGE Earned</span></div>
-    <div class="stat-item"><span class="stat-num" id="stat-withdrawn">0</span><span class="stat-label">$FORGE Withdrawn</span></div>
-    <div class="stat-item"><span class="stat-num" id="stat-game-modes">0</span><span class="stat-label">Game Modes</span></div>
-    <div class="stat-item"><span class="stat-num" id="stat-withdraw-time">~3s</span><span class="stat-label">Avg Withdrawal</span></div>
-    <div class="stat-item"><span class="stat-num">100M</span><span class="stat-label">Total Supply</span></div>
+<span class="zp-eyebrow">Ways to play</span>
+<h2>Something for a minute, something for the week</h2>
+<div class="zp-grid">
+  <div class="zp-card"><span class="ico">🕹️</span><h3>The arcade</h3><p>Mining, Shooter, Snake, Tetris, Pong, Breakout, Minesweeper, Memory, Reaction, Word Scramble, Dice, Number Guess, Simon and Math Blitz. Play any time for Coins, XP and achievements.</p></div>
+  <div class="zp-card pu"><span class="ico">🏆</span><h3>The Arena</h3><p>A daily challenge in Snake, Tetris and Shooter. Everyone gets the same level and three attempts. The top 10 in each game win test $FORGE when the day closes at 00:00 UTC (once enough players have entered).</p></div>
+  <div class="zp-card"><span class="ico">⚔️</span><h3>Weekly leagues</h3><p>Bronze, Silver, Gold, Platinum and Diamond. Your Arena scores earn league points; the top 3 in each group win, the top 5 move up.</p></div>
+  <div class="zp-card"><span class="ico">🤝</span><h3>Duels</h3><p>Challenge a friend to beat your run on the same seed. Share a link or a picture card to WhatsApp, Telegram or X.</p></div>
+  <div class="zp-card cy"><span class="ico">🧠</span><h3>Daily Arcade</h3><p>Five trivia questions a day, daily and weekly quests, your own goals and a community goal everyone works on together.</p></div>
+  <div class="zp-card"><span class="ico">📈</span><h3>Progress</h3><p>Levels, streaks, achievements, titles and avatars. Invite friends and earn Coins once they're genuinely playing.</p></div>
+</div>
+
+<span class="zp-eyebrow">Withdrawals</span>
+<h2>Getting test $FORGE into your wallet</h2>
+<ol class="zp-list">
+  <li><b>Sign in with your wallet.</b> MetaMask, Coinbase Wallet or any WalletConnect wallet on Polygon Amoy. You sign a message; no transaction, no gas.</li>
+  <li><b>Request a withdrawal</b> from the Wallet tab (minimum 0.01, up to 100 test $FORGE a day).</li>
+  <li><b>Approve the claim in your wallet.</b> The server gives you a one-time voucher valid for 30 minutes. Your wallet sends it to the ForgeRewards contract, which checks it and sends the tokens. You need a little test POL for gas.</li>
+  <li><b>Missed the 30 minutes?</b> The voucher expires and the amount goes back to your balance automatically.</li>
+</ol>
+<div class="zp-note info"><b>Wallet still says "connecting to Polygon Amoy"?</b> In MetaMask open Settings → Networks → Polygon Amoy and set the RPC URL to <code>https://polygon-amoy-bor-rpc.publicnode.com</code> (chain ID 80002, currency POL). Test POL is free from the Polygon faucet.</div>
+
+<span class="zp-eyebrow">Fair play</span>
+<h2>How we keep it honest</h2>
+<div class="zp-grid">
+  <div class="zp-card"><span class="ico">🎬</span><h3>Server-verified Arena</h3><p>Arena games send your inputs, not a score. The server replays them with the same seed and records the result it gets.</p></div>
+  <div class="zp-card"><span class="ico">🧾</span><h3>One ledger</h3><p>Every Coin and every test $FORGE is a line in a server ledger. The screen only shows what the server says you have.</p></div>
+  <div class="zp-card"><span class="ico">💰</span><h3>Capped prize budgets</h3><p>Each reward pool has a fixed budget and a per-player limit, so prizes can't be farmed beyond what's been set aside.</p></div>
+  <div class="zp-card"><span class="ico">🛡️</span><h3>Abuse checks</h3><p>Referrals only count after real play. Suspected multi-accounting is held for review. We store network addresses only as one-way keyed hashes.</p></div>
+  <div class="zp-card"><span class="ico">⚖️</span><h3>No pay-to-win</h3><p>Memberships and packs are cosmetic or convenience. Purchases never include $FORGE and never add ranked attempts or points.</p></div>
+  <div class="zp-card"><span class="ico">🔐</span><h3>Signed claims</h3><p>Withdrawals use EIP-712 vouchers bound to your wallet, the amount, a one-time ID, the chain and the contract, with a daily cap on-chain.</p></div>
+</div>
+
+<span class="zp-eyebrow">Premium (optional)</span>
+<h2>Arcade Plus and VIP</h2>
+<p>Memberships add premium skins and avatars, extra personal goal slots, longer stats history and a profile badge. You can pay by card on the website or with Telegram Stars. Coin packs and the Retro Collection skins are one-off purchases. Everything to compete is free. Details are in the Premium tab and our <a href="/terms#purchases">Terms</a>.</p>
+
+<span class="zp-eyebrow">Under the hood</span>
+<h2>Technology</h2>
+<div class="zp-table-wrap"><table>
+  <thead><tr><th>Part</th><th>What we use</th></tr></thead>
+  <tbody>
+    <tr><td>Website</td><td>Plain HTML, CSS and JavaScript with canvas games, served by Vercel; installable as an app (PWA)</td></tr>
+    <tr><td>Telegram</td><td>@ZyforixGameBot and a Telegram Mini App; Telegram Stars for in-app purchases</td></tr>
+    <tr><td>Game server</td><td>A TypeScript API on Supabase Edge Functions with a PostgreSQL database and scheduled jobs for prizes and leagues</td></tr>
+    <tr><td>Blockchain</td><td>Polygon Amoy testnet (chain ID 80002), Solidity contracts using OpenZeppelin, EIP-712 signed claims</td></tr>
+    <tr><td>Payments</td><td>Stripe for card payments and subscriptions; Telegram Stars inside Telegram</td></tr>
+  </tbody>
+</table></div>
+<div class="zp-table-wrap"><table>
+  <thead><tr><th>Contract (Polygon Amoy)</th><th>Address</th></tr></thead>
+  <tbody>
+    <tr><td>$FORGE token (fixed 100M supply)</td><td><a href="https://amoy.polygonscan.com/address/0x7D6dFe3C74279dc204051c0DE569581ff38471CD"><code>0x7D6dFe3C74279dc204051c0DE569581ff38471CD</code></a></td></tr>
+    <tr><td>ForgeRewards v2 (prize vault and claims)</td><td><a href="https://amoy.polygonscan.com/address/0x6c2a3239e60cDdcBe58a8e0cE96757F4666D8D11"><code>0x6c2a3239e60cDdcBe58a8e0cE96757F4666D8D11</code></a></td></tr>
+  </tbody>
+</table></div>
+<p class="muted">The source code, including the contracts and their tests, is public on <a href="https://github.com/viberouteapp-cpu/Zyforix">GitHub</a>.</p>
+
+<div class="zp-note warn"><b>Testnet only.</b> Zyforix runs on a test network. Test $FORGE has no monetary value and we don't promise it will become anything else. A possible future mainnet conversion for early players is described, as a proposal only, on the <a href="/early-players">Early Player Programme</a> page.</div>
+
+<span class="zp-eyebrow">Questions</span>
+<h2>Get in touch</h2>
+<p>Email <a href="mailto:zyforix@gmail.com">zyforix@gmail.com</a> or follow announcements on <a href="https://t.me/Zyforixgame">@Zyforixgame</a>. Found a security issue? Email us with "Security" in the subject line.</p>
+</main>
+<footer class="zp-foot">
+  <div class="zp-foot-in">
+    <div>
+      <a class="zp-brand" href="/"><img src="/android-chrome-192x192.png" alt="" width="34" height="34"><span>ZYFORIX</span></a>
+      <p>A retro arcade with skill-based competitions, built by Swapplee Technologies Ltd.</p>
+      <p>Zyforix runs on the Polygon Amoy testnet. Test $FORGE has no monetary value. Nothing on this site is financial advice.</p>
+    </div><div><h4>Play</h4><ul><li><a href="/">Arcade (14 games)</a></li><li><a href="/?tab=arena">Arena challenges</a></li><li><a href="/?tab=daily">Daily Arcade &amp; trivia</a></li><li><a href="/leaderboard">Leaderboard</a></li><li><a href="https://t.me/ZyforixGameBot">Play in Telegram</a></li></ul></div><div><h4>Learn</h4><ul><li><a href="/about">How it works</a></li><li><a href="/tokenomics">$FORGE &amp; Coins</a></li><li><a href="/roadmap">Roadmap</a></li><li><a href="/whitepaper">Whitepaper</a></li><li><a href="/early-players">Early Player Programme</a></li></ul></div><div><h4>Company</h4><ul><li><a href="/about-swapplee">About Swapplee</a></li><li><a href="/terms">Terms of Service</a></li><li><a href="https://t.me/Zyforixgame">Announcements channel</a></li><li><a href="mailto:zyforix@gmail.com">Contact us</a></li></ul></div>
   </div>
-</section>
-
-<div class="divider"></div>
-
-<!-- MISSION -->
-<section class="section">
-  <div class="mission-box">
-    <div class="mission-quote">"The next generation of gaming doesn't reward <span>hours played</span> —<br>it rewards <span>skill earned</span>."</div>
-    <div class="mission-sub">— Swapplee Technologies Ltd. · Founding Principle</div>
-  </div>
-</section>
-
-<div class="divider"></div>
-
-<!-- WHAT WE'RE BUILDING (unchanged) -->
-<section class="section">
-  <div class="section-label">// WHAT WE'RE BUILDING</div>
-  <h2 class="section-title">More Than a <span>Clicker Game.</span></h2>
-  <p class="section-sub">Zyforix is an evolving ecosystem. Here's what makes it different from every other Play-to-Earn project.</p>
-  <div class="grid-3">
-    <div class="card">
-      <div class="feat-icon">🔗</div>
-      <div class="feat-title">On-Chain Verification</div>
-      <p class="feat-desc">Every reward is backed by the ForgeRewards smart contract on Polygon Amoy. No fake balances, no off-chain promises. Your $FORGE is always verifiable on PolygonScan.</p>
-    </div>
-    <div class="card">
-      <div class="feat-icon">🎯</div>
-      <div class="feat-title">Adaptive Difficulty Engine</div>
-      <p class="feat-desc">Games scale dynamically with your level. New players earn steadily; veterans face harder challenges with bigger rewards. The system prevents farming while rewarding mastery.</p>
-    </div>
-    <div class="card">
-      <div class="feat-icon">🛡️</div>
-      <div class="feat-title">Signature-Based Claims</div>
-      <p class="feat-desc">Every withdrawal generates a unique cryptographic signature. Your wallet calls <code style="color:var(--cyan);font-size:.8rem">claim(amount, claimId, deadline, sig)</code> directly — single-use, replay-proof, mathematically secure.</p>
-    </div>
-    <div class="card">
-      <div class="feat-icon">⚡</div>
-      <div class="feat-title">Instant Withdrawals</div>
-      <p class="feat-desc">No lockups, no minimums beyond gas. Request → approve in MetaMask → tokens in your wallet in ~3 seconds. On Polygon, gas is virtually free compared to mainnet.</p>
-    </div>
-    <div class="card">
-      <div class="feat-icon">✈️</div>
-      <div class="feat-title">Telegram-Native</div>
-      <p class="feat-desc">The entire platform runs inside Telegram as a Mini App. Play, mine, withdraw, and claim airdrops without ever leaving your chat. @ZyforixGameBot is live right now.</p>
-    </div>
-    <div class="card">
-      <div class="feat-icon">🛒</div>
-      <div class="feat-title">Real In-Game Economy</div>
-      <p class="feat-desc">Spend $FORGE on auto-miners, streak shields, XP boosters, and mystery boxes. The shop creates genuine token utility — burn mechanisms built into every purchase.</p>
-    </div>
-  </div>
-</section>
-
-<div class="divider"></div>
-
-<!-- TECHNOLOGY (unchanged) -->
-<section class="section">
-  <div class="section-label">// TECHNOLOGY STACK</div>
-  <h2 class="section-title">Built on <span>Proven Infrastructure.</span></h2>
-  <p class="section-sub">Every component was chosen for reliability, speed, and cost-efficiency at scale.</p>
-  <div class="grid-2">
-    <div class="card">
-      <div class="feat-icon" style="background:linear-gradient(135deg,rgba(130,71,229,.15),rgba(130,71,229,.03));border-color:rgba(130,71,229,.3);">⬡</div>
-      <div class="feat-title">Polygon Amoy Testnet</div>
-      <p class="feat-desc">EVM-compatible Layer-2. ~3 second finality, sub-cent gas fees, and full MetaMask compatibility. ForgeRewards contract: <a href="https://amoy.polygonscan.com/address/0x6c2a3239e60cDdcBe58a8e0cE96757F4666D8D11" target="_blank" style="color:var(--cyan)">0x6c2a...8D11</a>. Migrating to Polygon PoS mainnet in Q2 2027 after audit.</p>
-    </div>
-    <div class="card">
-      <div class="feat-icon" style="background:linear-gradient(135deg,rgba(0,255,157,.12),rgba(0,255,157,.03));border-color:rgba(0,255,157,.2);">🔐</div>
-      <div class="feat-title">ethers.js v5 + Solidity</div>
-      <p class="feat-desc">Smart contract written in Solidity, frontend connects via ethers.js. Wallet interactions use standard EIP-1193 provider API — works with MetaMask, Coinbase Wallet, and WalletConnect-compatible wallets.</p>
-    </div>
-    <div class="card">
-      <div class="feat-icon" style="background:linear-gradient(135deg,rgba(0,136,204,.15),rgba(0,136,204,.03));border-color:rgba(0,136,204,.3);">✈️</div>
-      <div class="feat-title">Telegram Bot API + Mini Apps</div>
-      <p class="feat-desc">The backend integrates with Telegram's Bot API for game state, notifications, and the Mini App web view. User data is linked to Telegram IDs and persisted in our backend database.</p>
-    </div>
-    <div class="card">
-      <div class="feat-icon" style="background:linear-gradient(135deg,rgba(245,200,66,.12),rgba(245,200,66,.03));border-color:rgba(245,200,66,.25);">☁️</div>
-      <div class="feat-title">Render · Cloud Backend</div>
-      <p class="feat-desc">REST API hosted on Render. Endpoints: <code style="color:var(--cyan);font-size:.8rem">/api/earn</code>, <code style="color:var(--cyan);font-size:.8rem">/api/spend</code>, <code style="color:var(--cyan);font-size:.8rem">/api/sign-claim</code>. The signing key is stored server-side and never exposed — your funds can only be claimed by your wallet.</p>
-    </div>
-  </div>
-  <div style="margin-top:32px;">
-    <div class="section-label" style="margin-bottom:14px;">// LIBRARIES & TOOLS</div>
-    <div class="tech-grid">
-      <div class="tech-pill"><div class="tech-dot" style="background:var(--purple)"></div>Solidity 0.8.x</div>
-      <div class="tech-pill"><div class="tech-dot" style="background:var(--cyan)"></div>ethers.js v5</div>
-      <div class="tech-pill"><div class="tech-dot" style="background:#0088cc"></div>Telegram Bot API</div>
-      <div class="tech-pill"><div class="tech-dot" style="background:var(--green)"></div>Polygon Amoy</div>
-      <div class="tech-pill"><div class="tech-dot" style="background:var(--gold)"></div>MetaMask SDK</div>
-      <div class="tech-pill"><div class="tech-dot" style="background:var(--orange)"></div>WalletConnect v2</div>
-      <div class="tech-pill"><div class="tech-dot" style="background:#006aff"></div>Coinbase Wallet SDK</div>
-      <div class="tech-pill"><div class="tech-dot" style="background:var(--red)"></div>Render.com</div>
-      <div class="tech-pill"><div class="tech-dot" style="background:#00a67e"></div>Node.js / Express</div>
-      <div class="tech-pill"><div class="tech-dot" style="background:var(--text2)"></div>Vanilla JS / Canvas API</div>
-    </div>
-  </div>
-</section>
-
-<div class="divider"></div>
-
-<!-- TEAM (unchanged) -->
-<section class="section">
-  <div class="section-label">// THE TEAM</div>
-  <h2 class="section-title">Built by <span>Swapplee Technologies Ltd.</span></h2>
-  <p class="section-sub">A small, focused team obsessed with the intersection of gaming, blockchain, and community-driven economies.</p>
-  <div class="team-grid">
-    <div class="team-card">
-      <div class="team-avatar">👨‍💻</div>
-      <div class="team-name">CORE DEV</div>
-      <div class="team-role">Smart Contract + Backend</div>
-      <p class="team-desc">Solidity contract architecture, backend signing service, and Telegram bot integration.</p>
-    </div>
-    <div class="team-card">
-      <div class="team-avatar">🎮</div>
-      <div class="team-name">GAME DESIGN</div>
-      <div class="team-role">Frontend + UX</div>
-      <p class="team-desc">All 10 game modes, adaptive difficulty system, Canvas-based rendering, and responsive UI.</p>
-    </div>
-    <div class="team-card">
-      <div class="team-avatar">📊</div>
-      <div class="team-name">TOKENOMICS</div>
-      <div class="team-role">Economics + Strategy</div>
-      <p class="team-desc">$FORGE distribution model, shop economy, airdrop campaigns, and vesting schedules.</p>
-    </div>
-    <div class="team-card">
-      <div class="team-avatar">📣</div>
-      <div class="team-name">COMMUNITY</div>
-      <div class="team-role">Growth + Operations</div>
-      <p class="team-desc">Telegram channel management, player support, partnership outreach, and events.</p>
-    </div>
-  </div>
-  <div style="margin-top:32px;padding:24px;background:rgba(0,136,204,.06);border:1px solid rgba(0,136,204,.2);border-radius:14px;font-size:.86rem;color:var(--text2);line-height:1.7;">
-    📧 Contact us: <a href="mailto:hello@zyforix.com" style="color:var(--cyan)">hello@zyforix.com</a> &nbsp;·&nbsp;
-    ✈️ Telegram: <a href="https://t.me/ZyforixGameBot" target="_blank" style="color:var(--cyan)">@ZyforixGameBot</a> &nbsp;·&nbsp;
-    📢 Channel: <a href="https://t.me/Zyforixgame" target="_blank" style="color:var(--cyan)">@Zyforixgame</a>
-  </div>
-</section>
-
-<footer>
-  <p>© 2026 <strong style="color:var(--cyan)">Swapplee Technologies Ltd.</strong> · <a href="index.html">Home</a> · <a href="terms.html">Terms</a> · <a href="whitepaper.html">Whitepaper</a> · Zyforix is a testnet product. Not financial advice.</p>
+  <div class="zp-legal"><span>© 2026 Swapplee Technologies Ltd.</span><span>Contact: <a href="mailto:zyforix@gmail.com">zyforix@gmail.com</a></span></div>
 </footer>
-
-<script>
-  async function loadStats() {
-    try {
-      const res = await fetch(window.ZYFORIX_API + '/api/stats');
-      if (!res.ok) throw new Error('Stats API failed');
-      const data = await res.json();
-
-      // Players
-      const playersEl = document.getElementById('stat-players');
-      if (playersEl) playersEl.innerText = data.totalPlayers.toLocaleString();
-
-      // Game modes
-      const modesEl = document.getElementById('stat-game-modes');
-      if (modesEl) modesEl.innerText = data.gameModes;
-
-      // Earned (format millions)
-      const earnedEl = document.getElementById('stat-earned');
-      if (earnedEl) {
-        let earned = data.totalForgeEarned;
-        if (earned >= 1_000_000) earnedEl.innerText = (earned / 1_000_000).toFixed(1) + 'M';
-        else if (earned >= 1000) earnedEl.innerText = (earned / 1000).toFixed(1) + 'K';
-        else earnedEl.innerText = earned.toFixed(2);
-      }
-
-      // Withdrawn
-      const withdrawnEl = document.getElementById('stat-withdrawn');
-      if (withdrawnEl) {
-        let withdrawn = data.totalForgeWithdrawn;
-        if (withdrawn >= 1_000_000) withdrawnEl.innerText = (withdrawn / 1_000_000).toFixed(1) + 'M';
-        else if (withdrawn >= 1000) withdrawnEl.innerText = (withdrawn / 1000).toFixed(1) + 'K';
-        else withdrawnEl.innerText = withdrawn.toFixed(2);
-      }
-
-      // Avg withdrawal time (static 3s for now)
-      const timeEl = document.getElementById('stat-withdraw-time');
-      if (timeEl) timeEl.innerText = '~' + data.avgWithdrawTime + 's';
-    } catch (err) {
-      console.error('Failed to load stats:', err);
-      // Fallback to reasonable default values
-      document.getElementById('stat-players').innerText = '12K+';
-      document.getElementById('stat-earned').innerText = '2.4M';
-      document.getElementById('stat-withdrawn').innerText = '1.9M';
-      document.getElementById('stat-game-modes').innerText = '10';
-    }
-  }
-
-  document.addEventListener('DOMContentLoaded', () => {
-    loadStats();
-    // Auto-refresh every 30 seconds
-    setInterval(loadStats, 30000);
-  });
-</script>
 </body>
 </html>

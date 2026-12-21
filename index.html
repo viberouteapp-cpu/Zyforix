@@ -578,12 +578,12 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
     <img src="Zyforix%20Logo.png" alt="Zyforix Logo" style="height:52px;width:52px;object-fit:cover;object-position:50% 30%;border-radius:8px;filter:drop-shadow(0 0 10px rgba(245,200,66,.5));">
   </a>
   <div class="nav-links">
-    <a href="about.html">About</a>
-    <a href="tokenomics.html">Tokenomics</a>
+    <a href="/about">About</a>
+    <a href="/tokenomics">Tokenomics</a>
     <a href="#game-section" onclick="switchTab('mining',document.querySelector('.tab-btn'));return false;">Play</a>
-    <a href="leaderboard.html">Leaders</a>
-    <a href="roadmap.html">Roadmap</a>
-    <a href="whitepaper.html">Whitepaper</a>
+    <a href="/leaderboard">Leaders</a>
+    <a href="/roadmap">Roadmap</a>
+    <a href="/whitepaper">Whitepaper</a>
     <a href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener" style="color:var(--cyan)">✈️ Telegram</a>
   </div>
   <div class="nav-right">
@@ -756,10 +756,10 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
       </div>
     </div>
     <div>
-      <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div><div class="legend-label"><strong style="color:#fff">Play-to-Earn Rewards</strong><br><span style="font-size:.8rem">Distributed through gameplay, claimable via ForgeRewards</span></div><div class="legend-pct" style="color:var(--gold)">50%</div></div>
-      <div class="legend-item"><div class="legend-dot" style="background:var(--cyan)"></div><div class="legend-label"><strong style="color:#fff">Liquidity Pool</strong><br><span style="font-size:.8rem">Locked for DEX trading on QuickSwap</span></div><div class="legend-pct" style="color:var(--cyan)">25%</div></div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div><div class="legend-label"><strong style="color:#fff">Player Rewards</strong><br><span style="font-size:.8rem">Competition prizes from capped budgets, claimable via ForgeRewards</span></div><div class="legend-pct" style="color:var(--gold)">50%</div></div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--cyan)"></div><div class="legend-label"><strong style="color:#fff">Liquidity Pool</strong><br><span style="font-size:.8rem">Reserved; any use needs multisig approval and an announcement</span></div><div class="legend-pct" style="color:var(--cyan)">25%</div></div>
       <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div><div class="legend-label"><strong style="color:#fff">Development Fund</strong><br><span style="font-size:.8rem">New games, audits, infrastructure</span></div><div class="legend-pct" style="color:var(--green)">15%</div></div>
-      <div class="legend-item"><div class="legend-dot" style="background:var(--purple)"></div><div class="legend-label"><strong style="color:#fff">Team (2yr Vesting)</strong><br><span style="font-size:.8rem">6-month cliff, monthly linear release</span></div><div class="legend-pct" style="color:var(--purple)">10%</div></div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--purple)"></div><div class="legend-label"><strong style="color:#fff">Team</strong><br><span style="font-size:.8rem">Planned vesting, enforced by contract before any release</span></div><div class="legend-pct" style="color:var(--purple)">10%</div></div>
       <div class="network-badge">⬡ Polygon Amoy · ForgeRewards: 0x6c2a...8D11</div>
     </div>
   </div>
@@ -1606,7 +1606,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
   <div class="faq-list">
     <details class="faq"><summary>Is Zyforix free to play?</summary><p>Yes. Every game is free. Coin packs, skins and the Forge Pass are optional cosmetics and conveniences. Arena scores can't be bought.</p></details>
     <details class="faq"><summary>What is test $FORGE?</summary><p>$FORGE currently runs on the Polygon Amoy testnet. Testnet tokens have no monetary value. You can claim the test $FORGE you win to your wallet to try the full flow.</p></details>
-    <details class="faq"><summary>Will test $FORGE become mainnet $FORGE?</summary><p>There is a <em>proposed</em> Early Player Programme under which test $FORGE earned through verified play before a published cutoff may qualify for mainnet $FORGE. It is not a guaranteed entitlement, no ratio or date is confirmed, and purchases never count. <a href="early-players.html">Read how it would work</a>.</p></details>
+    <details class="faq"><summary>Will test $FORGE become mainnet $FORGE?</summary><p>There is a <em>proposed</em> Early Player Programme under which test $FORGE earned through verified play before a published cutoff may qualify for mainnet $FORGE. It is not a guaranteed entitlement, no ratio or date is confirmed, and purchases never count. <a href="/early-players">Read how it would work</a>.</p></details>
     <details class="faq"><summary>How do you stop cheating?</summary><p>Arena games are deterministic. Your inputs are sent to the server, which replays the run from the same seed and only counts the score it reproduces. Balances and rewards live on the server, and withdrawals use one-time signed vouchers.</p></details>
     <details class="faq"><summary>Do I need a wallet?</summary><p>No. You can play as a guest or inside Telegram. A wallet is only needed to claim test $FORGE on-chain.</p></details>
     <details class="faq"><summary>What do Coins do?</summary><p>Coins buy mining upgrades, power-ups, weapons and skins. They are not withdrawable.</p></details>
@@ -1626,10 +1626,10 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
   <div class="section-label">// DEVELOPMENT ROADMAP</div>
   <h2 class="section-title">What's <span>Coming</span></h2>
   <div class="grid-4">
-    <div class="card" style="border-color:rgba(0,255,157,.3);"><div class="rm-phase done">✓ Q1 2026 — COMPLETE</div><div class="rm-title">Foundation</div><div class="rm-desc">ForgeRewards contract, 14 game modes, MetaMask integration, signature-based claims, Shop, Airdrops, Telegram bot live.</div></div>
-    <div class="card" style="border-color:rgba(245,200,66,.3);"><div class="rm-phase act">→ Q1 2027 — IN PROGRESS</div><div class="rm-title">Expansion</div><div class="rm-desc">NFT reward badges, staking pools, Telegram leaderboard bots, adaptive difficulty v2, multiplayer PvP.</div></div>
-    <div class="card"><div class="rm-phase plan">TARGET Q2 2027 · NOT CONFIRMED</div><div class="rm-title">Mainnet Launch</div><div class="rm-desc">Polygon mainnet migration, DEX listing on QuickSwap, CertiK security audit, governance token voting.</div></div>
-    <div class="card"><div class="rm-phase plan">Q3 2027 — FUTURE</div><div class="rm-title">Ecosystem</div><div class="rm-desc">DAO governance, cross-chain bridges, guild system, seasonal tournament prize pools up to 10,000 $FORGE.</div></div>
+    <div class="card" style="border-color:rgba(0,255,157,.3);"><div class="rm-phase done">✓ 2026 — SEASON 1</div><div class="rm-title">Testnet launch</div><div class="rm-desc">14 games, $FORGE token and rewards vault on Polygon Amoy, wallet sign-in, shop and the Telegram bot.</div></div>
+    <div class="card" style="border-color:rgba(0,255,157,.3);"><div class="rm-phase done">✓ DEC 2026 — LIVE NOW</div><div class="rm-title">Season 2</div><div class="rm-desc">Verified Arena, weekly leagues, duels, Daily Arcade trivia and quests, community goals, Referrals 2.0, memberships.</div></div>
+    <div class="card" style="border-color:rgba(245,200,66,.3);"><div class="rm-phase act">→ TARGET Q1 2027</div><div class="rm-title">More competition</div><div class="rm-desc">More server-verified games, sponsored tournaments, guilds and team leaderboards.</div></div>
+    <div class="card"><div class="rm-phase plan">NO DATE · NOT CONFIRMED</div><div class="rm-title">Before any mainnet</div><div class="rm-desc">Independent audit, multisig control, legal review and final Early Player Programme terms. <a href="/roadmap" style="color:var(--cyan)">Full roadmap →</a></div></div>
   </div>
 </section>
 
@@ -1657,10 +1657,10 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
       </div>
       <div class="footer-col">
         <h5>Company</h5>
-        <a href="about-swapplee.html">About Swapplee ↗</a>
-        <a href="whitepaper.html">Whitepaper ↗</a>
-          <a href="early-players.html">Early Player Programme ↗</a>
-        <a href="terms.html">Terms of Service ↗</a>
+        <a href="/about-swapplee">About Swapplee ↗</a>
+        <a href="/whitepaper">Whitepaper ↗</a>
+          <a href="/early-players">Early Player Programme ↗</a>
+        <a href="/terms">Terms of Service ↗</a>
         <a href="mailto:zyforix@gmail.com">Contact Us ↗</a>
       </div>
     </div>

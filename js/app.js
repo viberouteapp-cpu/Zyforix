@@ -401,6 +401,12 @@ function hubLeague() { const e = document.getElementById('hub-league'); if (e &&
 document.addEventListener('DOMContentLoaded', () => {
   paintIcons(); buildChrome(); Hero.init(); TG.init(); Install.init(); Progress.renderPreview(); loadHub(); loadDailyTeaser(); Premium.campaigns();
   if (/[?&]tab=daily\b/.test(location.search) || location.hash === '#daily-arcade') setTimeout(() => DailyArcade.open(), 400);
+  else {
+    // Deep link from the supporting pages: /?tab=arena, premium, referrals, wallet, gameleaderboard, …
+    const m = /[?&]tab=([a-z]+)\b/.exec(location.search);
+    const btn = m && document.getElementById('tab-' + m[1]) && document.querySelector(`.tab-btn[onclick*="switchTab('${m[1]}'"]`);
+    if (btn) setTimeout(() => { btn.click(); document.getElementById('game-section')?.scrollIntoView({ behavior: 'smooth' }); }, 300);
+  }
   if (Net.ready) Net.ready.then(() => { hubLeague(); Progress.load(true); if (Net.token) DailyArcade.load(); });
   setInterval(hubLeague, 5000);
 });

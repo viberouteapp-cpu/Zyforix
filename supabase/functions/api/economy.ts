@@ -412,9 +412,14 @@ export async function submitScore(t: Tx, uid: string, game: string, score: numbe
   return { new_best: r.high_score === score, best: r.high_score };
 }
 
-export async function leaderboard(t: Tx) {
-  const rows = await t`SELECT user_id, username, total_mined, level, league_tier FROM users ORDER BY total_mined DESC, level DESC LIMIT 10`;
-  return rows.map((r: any) => ({ ...r, user_id: String(r.user_id), total_mined: num(r.total_mined) }));
+/** Public all-time boards: test $FORGE won (default) or level/XP. Flagged accounts are left out. */
+export async function leaderboard(t: Tx, by = "forge") {
+  const rows = by === "level"
+    ? await t`SELECT user_id, username, avatar, total_mined, level, xp, league_tier, streak FROM users WHERE risk_flag IS NULL
+              ORDER BY level DESC, xp DESC, user_id LIMIT 25`
+    : await t`SELECT user_id, username, avatar, total_mined, level, xp, league_tier, streak FROM users WHERE risk_flag IS NULL AND total_mined > 0
+              ORDER BY total_mined DESC, level DESC LIMIT 25`;
+  return rows.map((r: any) => ({ ...r, user_id: String(r.user_id), total_mined: num(r.total_mined), league_name: TIER_NAMES[r.league_tier] }));
 }
 
 export async function gameLeaderboard(t: Tx, game: string) {
@@ -486,7 +491,11 @@ export function utcIso(d: Date | null | undefined): string | null {
 export async function publicStats(t: Tx) {
   const [u] = await t`SELECT COUNT(*)::int AS n FROM users`;
   const [w] = await t`SELECT COALESCE(SUM(amount),0) AS w FROM claims WHERE status = 'paid'`;
-  const [p] = await t`SELECT COALESCE(SUM(delta),0) AS p FROM ledger WHERE currency = 'forge' AND (reason LIKE 'daily_prize:%' OR reason LIKE 'league_prize:%')`;
+  const [p] = await t`SELECT COALESCE(SUM(delta),0) AS p FROM ledger WHERE currency = 'forge' AND delta > 0
+                      AND (reason LIKE 'daily_prize:%' OR reason LIKE 'league_prize:%' OR reason LIKE 'pool:%')`;
   const [runs] = await t`SELECT COUNT(*)::int AS r FROM runs WHERE status = 'verified'`;
-  return { totalPlayers: u.n, totalForgeEarned: num(p.p), totalForgeWithdrawn: num(w.w), verifiedRuns: runs.r, gameModes: 14, avgWithdrawTime: 3 };
+  const [act] = await t`SELECT COUNT(DISTINCT user_id)::int AS n FROM user_activity WHERE day > CURRENT_DATE - 7`;
+  const [tq] = await t`SELECT COUNT(*)::int AS n FROM trivia_attempts WHERE finished_at IS NOT NULL`;
+  return { totalPlayers: u.n, activePlayers7d: act.n, totalForgeEarned: num(p.p), totalForgeWithdrawn: num(w.w), verifiedRuns: runs.r,
+           triviaRounds: tq.n, gameModes: 14 };
 }

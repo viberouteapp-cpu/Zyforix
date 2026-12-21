@@ -206,6 +206,19 @@ async function addLeaguePoints(t: Tx, uid: string, day: string, game: string, sc
   return { gained: Math.max(0, delta), points: m.points, tier: TIER_NAMES[m.tier] };
 }
 
+/** Public weekly league overview: the top of each tier this week (names, avatars and points only). */
+export async function leagueTop(t: Tx) {
+  const week = weekStart();
+  const endsIn = Math.floor((Date.parse(addDays(week, 7) + "T00:00:00Z") - Date.now()) / 1000);
+  const rows = await t`SELECT m.tier, m.points, u.username, u.avatar, u.level FROM league_members m JOIN users u USING (user_id)
+                       WHERE m.week_start = ${week} AND m.points > 0 AND u.risk_flag IS NULL
+                       ORDER BY m.tier DESC, m.points DESC, m.joined_at`;
+  const [cnt] = await t`SELECT COUNT(*)::int AS n FROM league_members WHERE week_start = ${week}`;
+  const tiers = TIER_NAMES.map((name, tier) => ({ tier, name, prizes: LEAGUE_PRIZES[tier],
+    top: rows.filter((r: any) => r.tier === tier).slice(0, 5).map((r: any) => ({ username: r.username, avatar: r.avatar, level: r.level, points: r.points })) })).reverse();
+  return { week_start: week, ends_in: endsIn, players: cnt.n, pool_cap: config.WEEKLY_FORGE_POOL.toNumber(), tiers };
+}
+
 export async function leagueView(t: Tx, uid: string) {
   const week = weekStart();
   const endsIn = Math.floor((Date.parse(addDays(week, 7) + "T00:00:00Z") - Date.now()) / 1000);

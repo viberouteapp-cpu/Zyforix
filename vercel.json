@@ -41,6 +41,11 @@
       "source": "/tokenomics.html",
       "destination": "/tokenomics",
       "permanent": true
+    },
+    {
+      "source": "/early-players.html",
+      "destination": "/early-players",
+      "permanent": true
     }
   ],
   "headers": [

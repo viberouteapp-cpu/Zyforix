@@ -1,0 +1,64 @@
+<!--meta {"title": "Leaderboard · Zyforix", "description": "Live Zyforix rankings: today's Arena challenges, weekly leagues, the trivia championship and all-time standings. Every Arena run is replayed and verified by the server.", "nav": "leaderboard", "scripts": ["/js/fx.js", "/js/leaderboard.js"]} -->
+<section class="zp-hero">
+  <span class="zp-kicker"><span class="dot"></span>Live · Season 2</span>
+  <h1>The <em>Leaderboard</em></h1>
+  <p class="zp-lede">Who's on top today, this week and all season. Arena scores come from runs the server has replayed and checked, so nobody can post a score they didn't play.</p>
+</section>
+
+<div class="zp-stats" aria-label="Season totals">
+  <div class="zp-stat"><b data-stat="totalPlayers">—</b><span>Players</span></div>
+  <div class="zp-stat"><b data-stat="activePlayers7d">—</b><span>Active this week</span></div>
+  <div class="zp-stat"><b data-stat="verifiedRuns">—</b><span>Verified Arena runs</span></div>
+  <div class="zp-stat"><b data-stat="totalForgeEarned">—</b><span>Test $FORGE won</span></div>
+</div>
+
+<div class="lb-tabs" role="tablist" aria-label="Leaderboards">
+  <button class="lb-tab" role="tab" data-tab="daily" aria-selected="true" aria-controls="panel-daily">🏆 Today's Arena</button>
+  <button class="lb-tab" role="tab" data-tab="league" aria-selected="false" aria-controls="panel-league">⚔️ Weekly leagues</button>
+  <button class="lb-tab" role="tab" data-tab="trivia" aria-selected="false" aria-controls="panel-trivia">🧠 Trivia</button>
+  <button class="lb-tab" role="tab" data-tab="all" aria-selected="false" aria-controls="panel-all">⭐ All season</button>
+</div>
+
+<section class="lb-panel on" id="panel-daily" role="tabpanel" aria-label="Today's Arena">
+  <div class="lb-head"><p id="lb-daily-prize">Today's verified challenge in Snake, Tetris and Shooter.</p><span class="lb-timer" id="lb-daily-timer">Resets at 00:00 UTC</span></div>
+  <div class="lb-sub" id="lb-games" role="group" aria-label="Game">
+    <button type="button" data-v="snake" aria-pressed="true">🐍 Snake</button>
+    <button type="button" data-v="tetris" aria-pressed="false">🟦 Tetris</button>
+    <button type="button" data-v="shooter" aria-pressed="false">🚀 Shooter</button>
+  </div>
+  <ul class="lb-list" id="lb-daily" aria-live="polite"></ul>
+</section>
+
+<section class="lb-panel" id="panel-league" role="tabpanel" aria-label="Weekly leagues">
+  <div class="lb-head"><p><span id="lb-league-count">Weekly leagues</span>. You play in a group of up to 30 in your tier. Each day your best verified score in each Arena game adds up to 1,000 points. The top 3 in each group win test $FORGE; the top 5 move up a tier and the bottom 5 move down.</p><span class="lb-timer" id="lb-league-timer">Ends Monday 00:00 UTC</span></div>
+  <div class="lb-tiers" id="lb-league" aria-live="polite"></div>
+  <p class="lb-prize">Showing the best players in each tier across all groups. Weekly league prizes are scaled down if the total would pass the weekly pool limit.</p>
+</section>
+
+<section class="lb-panel" id="panel-trivia" role="tabpanel" aria-label="Trivia">
+  <div class="lb-head"><p id="lb-trivia-prize">The Daily Arcade trivia round: five questions a day, graded by the server.</p></div>
+  <div class="lb-sub" id="lb-trivia-view" role="group" aria-label="Period">
+    <button type="button" data-v="weekly" aria-pressed="true">This week</button>
+    <button type="button" data-v="daily" aria-pressed="false">Today</button>
+  </div>
+  <ul class="lb-list" id="lb-trivia" aria-live="polite"></ul>
+</section>
+
+<section class="lb-panel" id="panel-all" role="tabpanel" aria-label="All season">
+  <div class="lb-head"><p>Season 2 standings. Balances were reset for the new season; accounts under review for fair play are left off the public boards.</p></div>
+  <div class="lb-sub" id="lb-all-view" role="group" aria-label="Ranking">
+    <button type="button" data-v="forge" aria-pressed="true">Test $FORGE won</button>
+    <button type="button" data-v="level" aria-pressed="false">Level</button>
+  </div>
+  <ul class="lb-list" id="lb-all" aria-live="polite"></ul>
+</section>
+
+<span class="zp-eyebrow">How rankings work</span>
+<h2>Fair by design</h2>
+<div class="zp-grid">
+  <div class="zp-card"><span class="ico">🎬</span><h3>Replayed, not trusted</h3><p>Arena games send your inputs, not your score. The server replays the run with the same seed and only the score it gets counts.</p></div>
+  <div class="zp-card"><span class="ico">⚖️</span><h3>No pay-to-win</h3><p>Arcade Plus and VIP are cosmetic and convenience only. Nothing you can buy adds points, attempts or prizes in ranked play.</p></div>
+  <div class="zp-card"><span class="ico">🛡️</span><h3>Fair-play checks</h3><p>Prizes come from capped budgets. Accounts flagged for multi-accounting or abuse are held from payouts and left off the boards while we review them.</p></div>
+</div>
+<div class="zp-note warn"><b>Testnet prizes.</b> Test $FORGE runs on the Polygon Amoy testnet and has no monetary value. See the <a href="/early-players">Early Player Programme</a> for how testnet play may be recognised in future. Nothing there is guaranteed.</div>
+<div class="zp-actions"><a class="zp-btn primary" href="/?tab=arena">▶ Play today's challenge</a><a class="zp-btn cyan" href="{{BOT}}">✈️ Play in Telegram</a></div>

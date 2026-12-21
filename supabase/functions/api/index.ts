@@ -64,7 +64,7 @@ app.get("/api/config", (c) => c.json({
   daily_attempts: config.DAILY_ATTEMPTS,
 }));
 app.get("/api/stats", async (c) => c.json(await tx(eco.publicStats)));
-app.get("/api/leaderboard", async (c) => c.json(await tx(eco.leaderboard)));
+app.get("/api/leaderboard", async (c) => c.json(await tx((t) => eco.leaderboard(t, c.req.query("by") === "level" ? "level" : "forge"))));
 app.get("/api/game-leaderboard", async (c) => c.json(await tx((t) => eco.gameLeaderboard(t, c.req.query("game") || ""))));
 
 // ── auth ─────────────────────────────────────────────────────────────
@@ -234,6 +234,7 @@ app.get("/api/daily-challenge", async (c) => {
   const u = await auth.optionalUser(c.req.header("authorization"));
   return c.json(await tx((t) => arena.dailyView(t, u?.user_id ?? null)));
 });
+app.get("/api/league/top", async (c) => c.json(await tx(arena.leagueTop)));
 app.get("/api/league", async (c) => { const u = await user(c); return c.json(await tx((t) => arena.leagueView(t, u.user_id))); });
 app.post("/api/duel", async (c) => {
   const u = await user(c);

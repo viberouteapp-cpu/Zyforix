@@ -1,0 +1,153 @@
+<!--meta {"title": "Whitepaper v3.0 · Zyforix", "description": "The Zyforix Season 2 whitepaper: a skill-based arcade with server-verified competitions, a two-currency economy, budgeted test $FORGE prizes, signed on-chain claims, non-pay-to-win monetisation and a proposed early player programme.", "nav": "whitepaper"} -->
+<section class="zp-hero">
+  <span class="zp-kicker">Whitepaper · v3.0 · December 2026</span>
+  <h1>Zyforix: a <em>skill-first</em> arcade</h1>
+  <p class="zp-lede">How Season 2 works: the games, the economy, verification, claims, monetisation, governance and the risks. Published by Swapplee Technologies Ltd.</p>
+</section>
+
+<div class="zp-narrow">
+<nav class="zp-toc" aria-label="Contents"><b>Contents</b><ol>
+  <li><a href="#abstract">Abstract</a></li>
+  <li><a href="#problem">What went wrong with play-to-earn</a></li>
+  <li><a href="#principles">Design principles</a></li>
+  <li><a href="#product">The product</a></li>
+  <li><a href="#economy">Two-currency economy</a></li>
+  <li><a href="#prizes">Prize issuance and budgets</a></li>
+  <li><a href="#server">Server-authoritative design</a></li>
+  <li><a href="#verification">Verified competition</a></li>
+  <li><a href="#claims">On-chain claims</a></li>
+  <li><a href="#integrity">Integrity and abuse prevention</a></li>
+  <li><a href="#money">Monetisation</a></li>
+  <li><a href="#token">The $FORGE token</a></li>
+  <li><a href="#migration">Early Player Programme</a></li>
+  <li><a href="#governance">Operations and governance</a></li>
+  <li><a href="#roadmap">Roadmap</a></li>
+  <li><a href="#risks">Risks</a></li>
+  <li><a href="#disclaimer">Disclaimer</a></li>
+</ol></nav>
+
+<h2 id="abstract">1. Abstract</h2>
+<p>Zyforix is a retro arcade of 14 browser games, also playable as a Telegram Mini App. Everyday play is rewarded with Coins, an in-game currency with no cash value. A small, budgeted amount of test $FORGE, an ERC-20 token on the Polygon Amoy testnet, is awarded only for placing in skill competitions: a daily Arena challenge whose runs are replayed and verified by the server, weekly leagues and a weekly trivia championship. Players can withdraw test $FORGE to their own wallet through signed, single-use vouchers checked by a smart contract.</p>
+<p>The platform is paid for by optional memberships and cosmetic purchases that never include $FORGE and never affect ranked play. This version (v3.0) replaces v2.0 from earlier in 2026, which described per-action token earning and a $FORGE-priced shop. Neither exists any more.</p>
+
+<h2 id="problem">2. What went wrong with play-to-earn</h2>
+<p>First-generation play-to-earn games tended to fail the same way:</p>
+<ul class="zp-list">
+  <li><b>Paying for time, not skill.</b> Tokens were issued for every action, so bots and farms took most of the rewards.</li>
+  <li><b>Issuance with no ceiling.</b> Rewards grew with the player count while demand didn't, so tokens lost value.</li>
+  <li><b>Pay-to-win.</b> Paying players bought advantages and recovered the cost from everyone else.</li>
+  <li><b>Trusting the client.</b> Scores and balances computed in the browser were easy to fake.</li>
+  <li><b>Promises about value.</b> Players were encouraged to treat game tokens as investments.</li>
+</ul>
+
+<h2 id="principles">3. Design principles</h2>
+<ol class="zp-list">
+  <li><b>Fun without money.</b> The whole game is free and complete without spending anything.</li>
+  <li><b>Prizes for skill, from fixed budgets.</b> Token prizes go to competition placings and come from pools with fixed limits.</li>
+  <li><b>The server decides.</b> Balances, rewards and competitive scores are computed and recorded on the server.</li>
+  <li><b>No pay-to-win.</b> Purchases are cosmetic or convenience and never include $FORGE.</li>
+  <li><b>No promises of value.</b> Test $FORGE is described as what it is. Future plans are labelled as proposals.</li>
+</ol>
+
+<h2 id="product">4. The product</h2>
+<h3>4.1 The arcade</h3>
+<p>Fourteen games: Mining, Shooter, Snake, Tetris, Pong, Breakout, Minesweeper, Memory, Reaction, Word Scramble, Dice, Number Guess, Simon and Math Blitz. Arcade play earns Coins and XP, subject to per-minute and daily limits enforced by the server.</p>
+<h3>4.2 The Arena</h3>
+<p>Each day there is a challenge in Snake, Tetris and Shooter. All players get the same seeded level and three attempts. Runs are verified by replay (section 8). The top 10 in each game win test $FORGE when the UTC day closes, provided a minimum number of players entered. Players can also challenge friends to duels on a shared seed.</p>
+<h3>4.3 Weekly leagues</h3>
+<p>Players are placed in groups of up to 30 within five tiers: Bronze, Silver, Gold, Platinum and Diamond. Each day, a player's best verified score in each Arena game converts to up to 1,000 league points. At the end of the week (Monday 00:00 UTC) the top 3 of each group win test $FORGE, the top 5 move up and the bottom 5 move down.</p>
+<h3>4.4 Daily Arcade</h3>
+<p>A daily trivia round of five questions (20 seconds each) drawn from a bank of 180 across nine categories, graded on the server with a per-player answer order. Correct answers earn Coins; the week's top three scores share a small test $FORGE prize. The Daily Arcade also holds daily and weekly quests, personal goals and community goals that all players contribute to.</p>
+<h3>4.5 Progression and social</h3>
+<p>Levels, streaks, achievements, titles and avatars. Share cards and challenge links bring friends in; referral rewards (in Coins) apply only once the invited player has genuinely played for several days.</p>
+
+<h2 id="economy">5. Two-currency economy</h2>
+<div class="zp-table-wrap"><table>
+  <thead><tr><th></th><th>Coins</th><th>Test $FORGE</th></tr></thead>
+  <tbody>
+    <tr><td>Source</td><td>Play, quests, goals, trivia, achievements, referrals, Coin packs</td><td>Competition placings and capped pools only</td></tr>
+    <tr><td>Use</td><td>Shop items, boosts, weapons, skins</td><td>Withdrawal to a wallet on the testnet</td></tr>
+    <tr><td>Limits</td><td>20,000 a day from arcade play</td><td>Per-source budgets, 100 a day withdrawal limit</td></tr>
+    <tr><td>Transferable</td><td>No</td><td>Yes, on Polygon Amoy</td></tr>
+    <tr><td>Purchasable</td><td>Yes (Coin packs)</td><td>No</td></tr>
+  </tbody>
+</table></div>
+<p>Separating the two means generous everyday rewards can't inflate the token, and buying Coins can never become a way to buy $FORGE. Coin earn boosts (such as multipliers) apply to arcade Coins only and have no effect on Arena scores, league points or prizes.</p>
+
+<h2 id="prizes">6. Prize issuance and budgets</h2>
+<div class="zp-table-wrap"><table>
+  <thead><tr><th>Source</th><th>Prizes (test $FORGE)</th><th>Controls</th></tr></thead>
+  <tbody>
+    <tr><td>Daily Arena (per game)</td><td>10, 6, 4, 3, 2, 1, 1, 1, 1, 1</td><td>Minimum player count; prize scale set by configuration</td></tr>
+    <tr><td>Weekly leagues (per group, top 3)</td><td>Bronze 3/2/1 to Diamond 50/30/15</td><td>Whole week scaled down to a weekly pool limit</td></tr>
+    <tr><td>Trivia championship (weekly)</td><td>5 / 3 / 2</td><td>Minimum 5 players; trivia pool budget</td></tr>
+    <tr><td>Community goals</td><td>Per goal</td><td>Goal budget, per-player cap, minimum contribution</td></tr>
+    <tr><td>Quests and referral milestones</td><td>Per item</td><td>Only when a pool is funded; pool budget and per-player cap</td></tr>
+  </tbody>
+</table></div>
+<p>Pooled rewards are paid through one function that checks the pool's remaining budget, the player's cap and their fair-play status in the same database transaction, and records each payout once. Sponsored pools pay only after their prizes are approved. All issuance is written to the ledger with a reason code, which is what the Early Player Programme later classifies.</p>
+
+<h2 id="server">7. Server-authoritative design</h2>
+<p>The browser is treated as a display. Every Coin and test $FORGE movement is a row in a PostgreSQL ledger written by the API; the client shows what the API returns. Rate limits apply to every endpoint that changes state, and numeric inputs are validated for type and range.</p>
+
+<h2 id="verification">8. Verified competition</h2>
+<p>Arena games run on deterministic engines shared by the browser and the server. When a run starts, the server issues the day's seed; while playing, the client records only the player's inputs per tick. On finish, the server replays those inputs with the same seed and engine, within a maximum tick count, and records the score the replay produces. A run that doesn't replay to a valid finished game doesn't count. Admins can also reject a run after review, which removes its league points.</p>
+
+<h2 id="claims">9. On-chain claims</h2>
+<p>Test $FORGE sits in the ForgeRewards v2 contract until a player claims it:</p>
+<ol class="zp-list">
+  <li>The player requests a withdrawal (minimum 0.01, up to 100 a day). The API debits their balance and creates a claim with a unique ID and a 30-minute deadline.</li>
+  <li>The API signs an EIP-712 voucher over the recipient, amount, claim ID and deadline, in a domain bound to the chain and the contract.</li>
+  <li>The player's wallet calls <code>claim(amount, claimId, deadline, signature)</code>. The contract checks the deadline, that the claim ID is unused, the per-claim maximum, the signature and a global daily cap, then marks the ID used and transfers the tokens.</li>
+  <li>A scheduled job reconciles open claims with the chain. Paid claims are closed; expired, unclaimed vouchers are refunded to the player's balance.</li>
+</ol>
+<p>The signing key can only authorise transfers that the server has already debited. The contract owner can pause claims and change limits; ownership is to move to a multisig before any mainnet use.</p>
+
+<h2 id="integrity">10. Integrity and abuse prevention</h2>
+<ul class="zp-list">
+  <li><b>Sign-in.</b> Wallet sign-in uses a one-time nonce signature; Telegram sign-in checks Telegram's signed data. Sessions are short-lived signed tokens, and admin tokens can't be used as player sessions.</li>
+  <li><b>Referrals.</b> A referral qualifies only after the new player has been active for at least 48 hours and 3 days, played at least 10 times and completed a verified activity. Shared networks, shared wallets and sign-up bursts send referrals to manual review. Referral rewards are capped per referred player.</li>
+  <li><b>Risk flags.</b> Flagged accounts are excluded from pooled payouts and public boards until reviewed.</li>
+  <li><b>Privacy.</b> We store network addresses only as keyed one-way hashes, used to spot linked accounts.</li>
+</ul>
+
+<h2 id="money">11. Monetisation</h2>
+<p>Revenue comes from optional purchases, by card through Stripe on the web or with Telegram Stars in Telegram:</p>
+<ul class="zp-list">
+  <li><b>Arcade Plus</b> ($4.99 a month or $49.99 a year) and <b>VIP</b> ($9.99 a month or $99.99 a year): premium skins and avatars, extra personal goal slots, longer stats history and a badge; VIP adds a profile theme.</li>
+  <li><b>Coin packs</b> and the <b>Retro Collection</b> of skins.</li>
+  <li><b>Sponsored campaigns</b>: clearly labelled partner events with their own approved prize pools.</li>
+</ul>
+<p>No purchase includes $FORGE, adds ranked attempts, changes Arena scoring or counts towards the Early Player Programme. Entitlements are granted from payment provider webhooks, and refunds revoke them.</p>
+
+<h2 id="token">12. The $FORGE token</h2>
+<p>$FORGE is an ERC-20 token with 18 decimals and a fixed supply of 100,000,000 minted once at deployment; the contract has no mint function. On the testnet it is deployed at <code>0x7D6dFe3C74279dc204051c0DE569581ff38471CD</code>, with the rewards vault at <code>0x6c2a3239e60cDdcBe58a8e0cE96757F4666D8D11</code>. The planning split for a future mainnet token is 50% player rewards, 25% liquidity reserve, 15% development and 10% team with vesting. This split is a proposal: no mainnet token, vesting contract or liquidity pool exists, and none would be created before an audit and legal review. See <a href="/tokenomics">$FORGE &amp; Coins</a>.</p>
+
+<h2 id="migration">13. Early Player Programme</h2>
+<p>The programme is a published proposal for recognising test $FORGE that players earned through competitive play, if a mainnet token is ever launched. It is inactive until approved and announced. As proposed:</p>
+<ul class="zp-list">
+  <li>Eligible: Arena daily prizes, league prizes, trivia, community and quest rewards. Excluded: referral, promotional, purchased, manual and unclassified balances.</li>
+  <li>A configurable ratio (not hard-coded and not yet set) and an optional total cap convert eligible balances, with fraud review and an appeal process.</li>
+  <li>A final snapshot produces a Merkle tree; players would claim with a proof from a separate claim contract that can be paused and has a deadline.</li>
+</ul>
+<p>Details and live status: <a href="/early-players">Early Player Programme</a>.</p>
+
+<h2 id="governance">14. Operations and governance</h2>
+<p>During the testnet, Swapplee Technologies operates Zyforix. Admins sign in with a wallet and act within a role (owner, admin, moderator or finance); every admin change is written to an audit log. Treasury entries of $1,000 or more, and any on-chain move, need two approvers, and on-chain moves go through a multisig. There are no automatic liquidity moves. Significant rule changes are announced on <a href="{{CHANNEL}}">@Zyforixgame</a>. Player governance may be explored later but is not planned for a specific date.</p>
+
+<h2 id="roadmap">15. Roadmap</h2>
+<p>Season 2 is live. Next: server verification for more games, sponsored tournaments and guilds. Before any mainnet decision: an independent audit, multisig control, legal review and final programme terms. There is no confirmed mainnet date. See the <a href="/roadmap">roadmap</a>.</p>
+
+<h2 id="risks">16. Risks</h2>
+<ul class="zp-list">
+  <li><b>Testnet status.</b> Test $FORGE has no monetary value. The testnet may be reset, and there is no guarantee of any mainnet token or conversion.</li>
+  <li><b>Smart contracts.</b> The contracts have tests but have not been audited. Bugs could cause loss of test tokens.</li>
+  <li><b>Service dependency.</b> Withdrawals need our API and the Amoy network to be available.</li>
+  <li><b>Regulation.</b> Rules on tokens and online prizes differ by country and are changing. Features may be limited where required.</li>
+  <li><b>Changes.</b> Prize amounts, budgets and rules may change between and during seasons; we'll announce significant changes.</li>
+</ul>
+
+<h2 id="disclaimer">17. Disclaimer</h2>
+<p>This document is for information only. It is not an offer or solicitation to buy any token or financial product, and it is not financial, legal or tax advice. Test $FORGE has no monetary value, and Swapplee Technologies Ltd. makes no representation about the future value, liquidity or availability of $FORGE. Timelines are estimates and may change. Use of Zyforix is governed by our <a href="/terms">Terms of Service</a>.</p>
+<p class="muted">Questions or security reports: <a href="mailto:{{CONTACT}}">{{CONTACT}}</a>.</p>
+</div>
