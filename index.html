@@ -21,7 +21,7 @@
 <meta name="twitter:title" content="Zyforix — Play. Compete. Level Up.">
 <meta name="twitter:description" content="Skill-based Play-to-Earn on Polygon Amoy.">
 <meta charset="UTF-8">
-<meta name="zy-build" content="161c3189911b">
+<meta name="zy-build" content="7f93f54b464c">
 <script>/* If this page is an old cached copy (Telegram and some browsers keep them), load the current release once. */
 (function(){var m=document.querySelector('meta[name="zy-build"]');if(!m||!window.fetch)return;
 fetch('/version.txt',{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).then(function(v){v=(v||'').trim();
@@ -575,7 +575,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
   }
 }
 </script>
-<link rel="stylesheet" href="/css/zyforix.css?v=4cf44848a9">
+<link rel="stylesheet" href="/css/zyforix.css?v=a943fbf317">
 <link rel="stylesheet" href="/css/pages.css?v=92101accac">
 </head>
 <body>
@@ -1482,6 +1482,10 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
       </div>
       <div class="game-body">
         <div class="wallet-panel">
+          <div id="wallet-session" class="wallet-session" style="display:none">
+            <span>🔌 Wallet session on this device: <b id="wallet-session-addr">0x…</b></span>
+            <button type="button" class="action-btn secondary" onclick="Net.disconnectWallet()">Disconnect</button>
+          </div>
           <div id="wallet-not-connected" style="text-align:center;">
             <div id="tg-desktop-notice" style="display:none;background:rgba(0,136,204,.1);border:1px solid rgba(0,136,204,.3);border-radius:10px;padding:12px;margin-bottom:14px;font-size:.78rem;color:var(--cyan);font-family:var(--font-mono);text-align:left;">
               ℹ️ On Telegram Desktop? Open in mobile Telegram or a browser with MetaMask installed.
@@ -1695,7 +1699,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
 <script src="/js/engines/zy-engines.js?v=7252f9c21c"></script>
 <script src="/js/fx.js?v=321a738641"></script>
 <script src="/js/share.js?v=6e33691b3f"></script>
-<script src="/js/net.js?v=45eb9fadeb"></script>
+<script src="/js/net.js?v=1f7f7241c7"></script>
 <script src="/js/game.js?v=89ea0b47f4"></script>
 <script src="/js/arena.js?v=fd76e13333"></script>
 <script src="/js/daily.js?v=9a5455c427"></script>

@@ -386,6 +386,7 @@ async function finishConnect(provider, name) {
   Net.address = lower;
   attachProvider(provider, name);
   saveSession();
+  Net.renderWalletSession();
   ensureChain(provider).catch(() => {});   // nice-to-have now; required again at withdraw
   toast(`✅ ${name} connected: ${address.slice(0, 6)}…${address.slice(-4)}`, 'success');
   Net.loadWithdrawals();
@@ -604,7 +605,41 @@ Net.applyPendingReferral = async function () {
 };
 
 // ── account banner (guest / season notice) ───────────────────────────
+// ── wallet session (what this device is connected to, signed in or not) ──
+function wcSessionAddress() {
+  try {
+    for (const k of Object.keys(localStorage)) {
+      if (!k.startsWith('wc@2:client') || !k.endsWith('//session')) continue;
+      for (const s of JSON.parse(localStorage.getItem(k) || '[]'))
+        for (const ns of Object.values(s.namespaces || {}))
+          for (const acc of (ns.accounts || [])) { const a = String(acc).split(':').pop(); if (/^0x[0-9a-fA-F]{40}$/.test(a)) return a.toLowerCase(); }
+    }
+  } catch (e) {}
+  return null;
+}
+Net.walletSession = () => (Net.provider && Net.address) ? Net.address : wcSessionAddress();
+Net.disconnectWallet = async function () {
+  const end = (async () => {
+    if (_wcProvider || Object.keys(localStorage).some(k => k.startsWith('wc@2:'))) {
+      const p = await getWalletConnectProvider(); if (p.session) await p.disconnect();
+    }
+  })().catch(() => {});
+  await Promise.race([end, new Promise(r => setTimeout(r, 4000))]);   // tell the wallet if we can; never wait on a slow relay
+  try { Object.keys(localStorage).filter(k => k.startsWith('wc@2:')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  Net.provider = null; _activeProvider = null;
+  if (Net.kind === 'wallet') Net.signOut(); else Net.address = null;
+  toast('Wallet disconnected', 'info');
+  Net.renderWalletSession();
+};
+Net.renderWalletSession = function () {
+  const el = document.getElementById('wallet-session'); if (!el) return;
+  const a = Net.walletSession();
+  el.style.display = a ? 'flex' : 'none';
+  const t = document.getElementById('wallet-session-addr'); if (a && t) t.textContent = a.slice(0, 6) + '…' + a.slice(-4);
+};
+
 Net.renderAccountBanner = function () {
+  Net.renderWalletSession();
   const el = document.getElementById('account-banner');
   if (!el) return;
   if (Net.token) {

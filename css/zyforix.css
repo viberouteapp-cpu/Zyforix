@@ -547,3 +547,6 @@ body.theme-sunset::before{content:'';position:fixed;inset:auto 0 0 0;height:45vh
 .auto-card .ac-buy button b{font-size:.8rem;} .auto-card .ac-buy button small{font-size:.72rem;color:var(--z-gold);font-family:var(--z-mono);}
 .auto-card .ac-buy button:hover{border-color:var(--z-cyan);background:rgba(46,242,255,.12);}
 .auto-card .ac-note{margin:9px 0 0;font-size:.72rem;color:var(--z-text3,var(--z-text2));line-height:1.45;}
+.wallet-session{align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:12px 14px;border-radius:12px;border:1px solid rgba(46,242,255,.35);background:rgba(46,242,255,.06);font-size:.84rem;color:var(--z-text2);text-align:left;}
+.wallet-session b{color:var(--z-text);font-family:var(--z-mono);}
+.wallet-session .action-btn{margin:0;padding:10px 16px;min-height:44px;}
