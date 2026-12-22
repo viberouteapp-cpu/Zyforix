@@ -143,7 +143,8 @@ const Arena = (() => {
       let status = d.status === 'done' ? (d.you_won ? '🏆 You won' : d.winner ? '💀 You lost' : '🤝 Tie')
         : d.status === 'expired' ? '⌛ Expired' : (d[d.you + '_score'] == null ? '▶ Your turn' : '⏳ Their turn');
       const mine = d[d.you + '_score'], theirs = d[(d.you === 'creator' ? 'opponent' : 'creator') + '_score'];
-      return `<div class="duel-row" data-id="${esc(d.id)}"><span>${g.icon} vs ${esc(vs)}</span>
+      const pot = d.stake ? `<small class="duel-pot">💰 ${(d.stake * 2).toLocaleString('en-US')}</small>` : '';
+      return `<div class="duel-row" data-id="${esc(d.id)}"><span>${g.icon} vs ${esc(vs)} ${pot}</span>
         <span class="sc">${mine ?? '–'} : ${theirs === 'played' ? '?' : theirs ?? '–'}</span><span>${status}</span>
         ${d.views ? `<small>${d.views} 👀</small>` : ''}<button class="share">${d.status === 'open' ? 'Send' : 'Share'}</button></div>`;
     }).join('');
@@ -208,7 +209,7 @@ const Arena = (() => {
   }
 
   // ── playing ────────────────────────────────────────────────────────
-  async function start(game, mode, duelId) {
+  async function start(game, mode, duelId, acceptStake) {
     if (cur) return;
     let meta;
     if (!Net.token) {
@@ -217,7 +218,7 @@ const Arena = (() => {
       meta = { run_id: null, game, mode, seed: (Math.random() * 4294967296) >>> 0, guest: true,
                engine_opts: Z.rulesFor(game, new Date().toISOString().slice(0, 10)) || null };
     } else {
-      try { meta = await Net.post('/api/run/start', { game, mode, duel_id: duelId || null }); }
+      try { meta = await Net.post('/api/run/start', { game, mode, duel_id: duelId || null, accept_stake: !!acceptStake }); if (acceptStake && Net.refresh) Net.refresh(); }
       catch (e) { return toast('❌ ' + e.message, 'err'); }
     }
     openOverlay();
@@ -316,7 +317,12 @@ const Arena = (() => {
     const chips = [`+${Number(r.coins).toLocaleString()} 🪙`];
     if (r.daily) { chips.push(r.daily.new_best ? '🆕 personal best' : `best ${r.daily.best}`); chips.push(`rank #${r.daily.rank} of ${r.daily.players}`); }
     if (r.league && r.league.gained) chips.push(`+${r.league.gained} league pts`);
-    if (r.duel) chips.push(r.duel.status === 'done' ? (r.duel.you_won ? '🏆 Duel won!' : r.duel.winner ? '💀 Duel lost' : '🤝 Duel tied') : '⏳ waiting for opponent');
+    if (r.duel) {
+      const st = r.duel.stake || 0, fc = n => n.toLocaleString('en-US');
+      chips.push(r.duel.status === 'done' ? (r.duel.you_won ? '🏆 Duel won!' + (st ? ` +${fc(st * 2)} Coins pot` : '') : r.duel.winner ? '💀 Duel lost' + (st ? ` −${fc(st)} Coins` : '') : '🤝 Duel tied' + (st ? ' · stakes returned' : ''))
+        : '⏳ waiting for opponent' + (st ? ` · 💰 ${fc(st)} on it` : ''));
+      if (r.duel.status === 'done' && st && Net.refresh) Net.refresh();
+    }
     lines.push(`<div class="res-chips">${chips.map(c => `<span>${c}</span>`).join('')}</div>`);
     el.innerHTML = lines.join('') + `<div class="res-btns">
       <button class="action-btn" id="res-share">📣 Share</button>
@@ -374,9 +380,14 @@ const Arena = (() => {
       box.innerHTML = `<b>${g.icon} Duel ${esc(d.creator)} vs ${esc(d.opponent || '…')}</b> — ${d.status === 'done' ? `${d.creator_score} : ${d.opponent_score}` : d.status}`;
       return;
     }
+    const st = d.stake || 0, fc = n => Number(n).toLocaleString('en-US'), mustMatch = st > 0 && d.you !== 'creator' && d.you !== 'opponent';
     box.innerHTML = `<b>⚔️ ${esc(d.creator)} challenged you to ${g.icon} ${g.name}!</b> ${d.message ? `<i>“${esc(d.message)}”</i> ` : ''}Same level, one attempt each. Their score stays hidden until you play.
-      <button class="action-btn" id="accept-duel">Accept duel</button>`;
-    $('accept-duel').onclick = () => { box.style.display = 'none'; start(d.game, 'duel', d.id); };
+      ${st ? `<div class="duel-wager">💰 <b>${fc(st)} Coins</b> on the line. Match it to play, winner takes <b>${fc(st * 2)}</b>. A tie gives both stakes back.</div>` : ''}
+      <button class="action-btn" id="accept-duel">${mustMatch ? `Match ${fc(st)} Coins &amp; play` : 'Accept duel'}</button>`;
+    $('accept-duel').onclick = () => {
+      if (mustMatch && Net.token && typeof S !== 'undefined' && S.coins < st) return toast(`You need ${fc(st)} Coins to accept — you have ${fc(Math.floor(S.coins))}`, 'err');
+      box.style.display = 'none'; start(d.game, 'duel', d.id, mustMatch);
+    };
   }
 
   // ── sharing ────────────────────────────────────────────────────────

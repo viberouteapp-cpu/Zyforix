@@ -57,8 +57,12 @@ async function start(c: Ctx) {
   const s = await state(c);
   const arg = c.args[0] || "";
   if (arg.startsWith("duel_")) {
-    return reply(c, "⚔️ *You've been challenged to a duel!*\nSame level, one attempt each — highest score wins.",
-      kb([[app("⚔️ Accept duel", `?duel=${encodeURIComponent(arg.slice(5, 25))}`)]]));
+    const id = arg.slice(5, 25);
+    const [d] = await run((t) => t`SELECT stake FROM duels WHERE id = ${id}`).catch(() => [null]);
+    const st = d ? Number(d.stake || 0) : 0, fc = (n: number) => n.toLocaleString("en-US");
+    return reply(c, "⚔️ *You've been challenged to a duel!*\nSame level, one attempt each — highest score wins." +
+      (st ? `\n💰 *${fc(st)} Coins* on the line: match it to play, winner takes ${fc(st * 2)}.` : ""),
+      kb([[app(st ? `💰 Match ${fc(st)} Coins` : "⚔️ Accept duel", `?duel=${encodeURIComponent(id)}`)]]));
   }
   if (arg && arg !== "arena") { try { await run((t) => eco.applyReferral(t, c.uid, arg, "telegram")); } catch { /* ignore */ } }
   await reply(c, `⚒️ *Welcome to Zyforix, ${c.name}!*\n\n` +

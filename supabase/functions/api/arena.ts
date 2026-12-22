@@ -2,7 +2,7 @@
 import "./zy-engines.js";
 import { config } from "./config.ts";
 import { D, Decimal, GameError, num, type Tx } from "./db.ts";
-import { addXp, credit, creditCoins, grantCappedCoins, markActive, referralForgeCut, TIER_NAMES, weekStart } from "./economy.ts";
+import { addXp, credit, creditCoins, debitCoins, grantCappedCoins, markActive, referralForgeCut, TIER_NAMES, weekStart } from "./economy.ts";
 
 // deno-lint-ignore no-explicit-any
 const Z = (globalThis as any).ZyEngines;
@@ -17,6 +17,8 @@ export const DAILY_PRIZES = [10, 6, 4, 3, 2, 1, 1, 1, 1, 1];
 export const LEAGUE_PRIZES: Record<number, number[]> = { 0: [3, 2, 1], 1: [6, 4, 2], 2: [12, 8, 4], 3: [25, 15, 8], 4: [50, 30, 15] };
 const GROUP_SIZE = 30, PROMOTE = 5, DEMOTE = 5;
 const DUEL_COINS = { win: 200, lose: 50, tie: 100 };
+// Coins wagers on duels: 0 (no wager) or STAKE_MIN..STAKE_MAX, matched by the friend who accepts; winner takes the pot.
+export const STAKE_MIN = 50, STAKE_MAX = 5000;
 
 const today = () => new Date().toISOString().slice(0, 10);
 const addDays = (day: string, n: number) => new Date(Date.parse(day + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
@@ -47,7 +49,7 @@ async function ruleDay(t: Tx, day: unknown, duelId?: string | null): Promise<str
 export const engineOpts = (game: string, day: string) => Z.rulesFor(game, day) ?? null;
 
 // ── runs ─────────────────────────────────────────────────────────────
-export async function startRun(t: Tx, uid: string, game: string, mode: string, duelId?: string | null) {
+export async function startRun(t: Tx, uid: string, game: string, mode: string, duelId?: string | null, acceptStake = false) {
   if (!GAMES[game]) throw new GameError("Unknown Arena game");
   if (!MODES.has(mode)) throw new GameError("Unknown mode");
   const day = today();
@@ -61,7 +63,7 @@ export async function startRun(t: Tx, uid: string, game: string, mode: string, d
     seed = await dailySeed(day, game);
     attemptsLeft = config.DAILY_ATTEMPTS - r.n - 1;
   } else if (mode === "duel") {
-    seed = await joinDuel(t, uid, duelId ?? null, game);
+    seed = await joinDuel(t, uid, duelId ?? null, game, acceptStake);
   } else {
     const [r] = await t`SELECT COUNT(*)::int AS n FROM runs WHERE user_id = ${uid} AND day = ${day} AND mode = 'practice'`;
     if (r.n >= 200) throw new GameError("Practice limit reached for today", 429);
@@ -366,24 +368,34 @@ export async function closeLeagueWeeks(t: Tx) {
 }
 
 // ── duels ────────────────────────────────────────────────────────────
-export async function createDuel(t: Tx, uid: string, game: string, message?: string | null) {
+export async function createDuel(t: Tx, uid: string, game: string, message?: string | null, stakeIn: unknown = 0) {
   if (!GAMES[game]) throw new GameError("Unknown Arena game");
+  const stake = Number(stakeIn ?? 0);
+  if (!Number.isInteger(stake) || (stake !== 0 && (stake < STAKE_MIN || stake > STAKE_MAX)))
+    throw new GameError(`Wagers are ${STAKE_MIN.toLocaleString("en-US")}–${STAKE_MAX.toLocaleString("en-US")} Coins (or none)`, 422);
   const [r] = await t`SELECT COUNT(*)::int AS n FROM duels WHERE creator_id = ${uid} AND status = 'open'`;
   if (r.n >= 20) throw new GameError("You have 20 open duels — wait for some to finish", 429);
   const id = token(6);
   const msg = typeof message === "string" ? message.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 80) || null : null;
-  await t`INSERT INTO duels (id, game, seed, creator_id, expires_at, message) VALUES (${id}, ${game}, ${randU32()}, ${uid}, NOW() + INTERVAL '48 hours', ${msg})`;
+  await t`INSERT INTO duels (id, game, seed, creator_id, expires_at, message, stake) VALUES (${id}, ${game}, ${randU32()}, ${uid}, NOW() + INTERVAL '48 hours', ${msg}, ${stake})`;
+  if (stake > 0) await debitCoins(t, uid, stake, `duel_stake:${id}`);   // locked until the duel ends
   return duelView(t, id, uid);
 }
 
-async function joinDuel(t: Tx, uid: string, duelId: string | null, game: string): Promise<number> {
+async function joinDuel(t: Tx, uid: string, duelId: string | null, game: string, acceptStake = false): Promise<number> {
   if (!duelId) throw new GameError("Missing duel");
   const [d] = await t`SELECT *, expires_at < NOW() AS expired FROM duels WHERE id = ${duelId} FOR UPDATE`;
   if (!d) throw new GameError("Duel not found", 404);
   if (d.game !== game) throw new GameError("Wrong game for this duel");
   if (d.status !== "open" || d.expired) throw new GameError("This duel is over", 410);
   if (uid !== String(d.creator_id)) {
-    if (d.opponent_id === null) await t`UPDATE duels SET opponent_id = ${uid} WHERE id = ${duelId}`;
+    if (d.opponent_id === null) {
+      if (d.stake > 0) {
+        if (!acceptStake) throw new GameError(`This challenge has ${Number(d.stake).toLocaleString("en-US")} Coins on it — match the stake to play`, 402);
+        await debitCoins(t, uid, d.stake, `duel_stake:${duelId}`);
+      }
+      await t`UPDATE duels SET opponent_id = ${uid} WHERE id = ${duelId}`;
+    }
     else if (String(d.opponent_id) !== uid) throw new GameError("Someone already took this duel — challenge them back!", 409);
   }
   if ((await t`SELECT 1 FROM runs WHERE duel_id = ${duelId} AND user_id = ${uid}`).length) throw new GameError("You already played this duel — one attempt each", 409);
@@ -402,11 +414,38 @@ async function recordDuel(t: Tx, uid: string, duelId: string, score: number) {
       const reward = winner === null ? DUEL_COINS.tie : p === winner ? DUEL_COINS.win : DUEL_COINS.lose;
       await creditCoins(t, p, reward, `duel:${duelId}`);
     }
+    if (d.stake > 0 && !d.stake_settled) {
+      if (winner) await creditCoins(t, winner, d.stake * 2, `duel_pot:${duelId}`, false);       // no VIP bonus on a pot
+      else for (const p of [String(d.creator_id), String(d.opponent_id)]) await creditCoins(t, p, d.stake, `duel_refund:${duelId}`, false);
+      await t`UPDATE duels SET stake_settled = TRUE WHERE id = ${duelId}`;
+    }
   }
   return duelView(t, duelId, uid);
 }
 
+/** Settle the stake of a duel whose 48 hours ran out before both players finished. Whoever finished a run wins the
+ *  pot from a player who accepted but never finished; nobody accepted, or nobody finished: stakes go back. */
+export async function settleExpiredDuel(t: Tx, duelId: string) {
+  const [d] = await t`SELECT * FROM duels WHERE id = ${duelId} AND status = 'open' AND expires_at < NOW() FOR UPDATE`;
+  if (!d) return;
+  if (d.stake > 0 && !d.stake_settled) {
+    const c = String(d.creator_id), o = d.opponent_id === null ? null : String(d.opponent_id);
+    const cs = d.creator_score !== null, os = d.opponent_score !== null;
+    if (o === null) await creditCoins(t, c, d.stake, `duel_refund:${duelId}`, false);
+    else if (cs && !os) await creditCoins(t, c, d.stake * 2, `duel_pot:${duelId}`, false);
+    else if (os && !cs) await creditCoins(t, o, d.stake * 2, `duel_pot:${duelId}`, false);
+    else for (const p of [c, o]) await creditCoins(t, p, d.stake, `duel_refund:${duelId}`, false);
+  }
+  await t`UPDATE duels SET status = 'expired', stake_settled = TRUE WHERE id = ${duelId}`;
+}
+export async function settleExpiredDuels(t: Tx) {
+  const rows = await t`SELECT id FROM duels WHERE status = 'open' AND expires_at < NOW() LIMIT 500`;
+  for (const r of rows) await settleExpiredDuel(t, r.id);
+  return rows.length;
+}
+
 export async function duelView(t: Tx, duelId: string, uid: string | null) {
+  await settleExpiredDuel(t, duelId);
   const [d] = await t`SELECT d.*, c.username AS creator_name, o.username AS opponent_name, c.avatar AS creator_avatar, o.avatar AS opponent_avatar,
                              (SELECT COUNT(*)::int FROM share_events e WHERE e.kind = 'duel_view' AND e.ref = d.id) AS views, d.expires_at < NOW() AS expired
                       FROM duels d JOIN users c ON c.user_id = d.creator_id LEFT JOIN users o ON o.user_id = d.opponent_id WHERE d.id = ${duelId}`;
@@ -419,7 +458,8 @@ export async function duelView(t: Tx, duelId: string, uid: string | null) {
   return {
     id: d.id, game: d.game, status: d.status === "open" && d.expired ? "expired" : d.status,
     creator: d.creator_name, opponent: d.opponent_name, creator_avatar: d.creator_avatar || "ship", opponent_avatar: d.opponent_avatar || null,
-    message: d.message || null, views: you === "creator" ? d.views : undefined, you,
+    message: d.message || null, stake: Number(d.stake || 0), pot: Number(d.stake || 0) * (d.opponent_id === null ? 1 : 2),
+    views: you === "creator" ? d.views : undefined, you,
     creator_score: show(d.creator_score, you === "creator"), opponent_score: show(d.opponent_score, you === "opponent"),
     winner: winner ? (winner === creator ? d.creator_name : d.opponent_name) : null,
     you_won: done ? (you !== null && winner === uid) : null,

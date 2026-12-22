@@ -238,7 +238,7 @@ app.post("/api/run/start", async (c) => {
   const u = await user(c);
   await limit(`run:${u.user_id}`, 30);
   const b = await body(c);
-  return c.json(await tx((t) => arena.startRun(t, u.user_id, String(b.game ?? ""), String(b.mode ?? ""), b.duel_id ? str(b.duel_id, 20) : null)));
+  return c.json(await tx((t) => arena.startRun(t, u.user_id, String(b.game ?? ""), String(b.mode ?? ""), b.duel_id ? str(b.duel_id, 20) : null, b.accept_stake === true)));
 });
 app.post("/api/run/finish", async (c) => {
   const u = await user(c);
@@ -257,7 +257,7 @@ app.post("/api/duel", async (c) => {
   const u = await user(c);
   await limit(`duel:${u.user_id}`, 10);
   const b = await body(c);
-  return c.json(await tx((t) => arena.createDuel(t, u.user_id, String(b.game ?? ""), typeof b.message === "string" ? b.message.slice(0, 200) : null)));
+  return c.json(await tx((t) => arena.createDuel(t, u.user_id, String(b.game ?? ""), typeof b.message === "string" ? b.message.slice(0, 200) : null, b.stake ?? 0)));
 });
 app.get("/api/duels", async (c) => { const u = await user(c); return c.json(await tx((t) => arena.myDuels(t, u.user_id))); });
 app.get("/api/duel/:id", async (c) => {
@@ -358,7 +358,7 @@ app.post("/api/jobs/run", async (c) => {
   if (want("community")) out.community = await tx(eng.closeCommunityGoals);
   if (want("referrals")) out.referrals = await tx(social.qualifyReferrals);
   if (want("housekeeping")) out.housekeeping = await tx(async (t) => {
-    await t`UPDATE duels SET status = 'expired' WHERE status = 'open' AND expires_at < NOW()`;
+    await arena.settleExpiredDuels(t);   // also returns or pays out wagers
     await t`DELETE FROM rate_limits WHERE window_start < NOW() - INTERVAL '1 hour'`;
     await t`DELETE FROM auth_nonces WHERE expires_at < NOW()`;
     return "ok";

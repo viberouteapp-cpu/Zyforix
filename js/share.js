@@ -130,22 +130,39 @@ const ShareKit = (() => {
 
   // ── challenge a friend ─────────────────────────────────────────────
   const GAMES = [['snake', 'Snake', 'apple'], ['tetris', 'Tetris', 'tetromino'], ['shooter', 'Shooter', 'ship']];
+  const STAKES = [0, 100, 250, 500, 1000], STAKE_MIN = 50, STAKE_MAX = 5000;
+  const fmtC = n => Math.floor(Number(n) || 0).toLocaleString('en-US');
   function composer(preset, onCreate) {
     const el = document.createElement('div'); el.className = 'share-sheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Challenge a friend');
     el.innerHTML = `<div class="ss-bg"></div><form class="ss-panel"><div class="ss-head"><b>⚔️ Challenge a friend</b><button type="button" class="nav-icon-btn" data-x aria-label="Close">✕</button></div>
       <small class="da-note">Pick a game. You both get the exact same level and one try each. The server replays both runs, highest verified score wins Coins.</small>
       <div class="cc-games">${GAMES.map(([k, n, ic]) => `<label class="cc-g"><input type="radio" name="g" value="${k}" ${k === (preset || 'snake') ? 'checked' : ''}><canvas class="gc-icon" data-icon="${ic}" width="64" height="64"></canvas><b>${n}</b></label>`).join('')}</div>
       <input class="cc-msg" maxlength="80" placeholder="Add some trash talk (optional)" aria-label="Message for your friend">
+      <div class="cc-stake-head"><b>💰 Put your Coins where your mouth is</b><small>You have 🪙 ${fmtC(typeof S !== 'undefined' ? S.coins : 0)}</small></div>
+      <div class="cc-stakes" role="radiogroup" aria-label="Coins wager">${STAKES.map(v => `<label class="cc-s"><input type="radio" name="st" value="${v}" ${v === 0 ? 'checked' : ''}><span>${v ? fmtC(v) : 'No bet'}</span></label>`).join('')}
+        <label class="cc-s"><input type="radio" name="st" value="custom"><span>Other</span></label></div>
+      <input class="cc-custom" type="number" inputmode="numeric" min="${STAKE_MIN}" max="${STAKE_MAX}" step="10" placeholder="${STAKE_MIN}–${fmtC(STAKE_MAX)} Coins" aria-label="Custom wager" hidden>
+      <small class="da-note cc-stake-note">Your friend matches the stake to accept. Winner takes the pot; a tie or an unaccepted challenge gives the Coins back.</small>
       <button class="btn-primary btn-xl" type="submit">Create &amp; set my score</button>
       <small class="da-note">After your run you'll get a link and a card to send on WhatsApp, Telegram or X. Links expire after 48 hours.</small></form>`;
     document.body.appendChild(el); if (typeof paintIcons === 'function') paintIcons(el);
     const closeC = () => el.remove();
     el.querySelector('[data-x]').onclick = closeC; el.querySelector('.ss-bg').onclick = closeC;
+    const custom = el.querySelector('.cc-custom'), submit = el.querySelector('button[type=submit]');
+    const stakeVal = () => { const v = el.querySelector('input[name=st]:checked').value; return v === 'custom' ? Math.floor(Number(custom.value) || 0) : Number(v); };
+    const upd = () => {
+      custom.hidden = el.querySelector('input[name=st]:checked').value !== 'custom';
+      const v = stakeVal(); submit.textContent = v > 0 ? `Bet ${fmtC(v)} Coins & set my score` : 'Create & set my score';
+    };
+    el.querySelectorAll('input[name=st]').forEach(r => r.onchange = () => { upd(); if (!custom.hidden) custom.focus(); });
+    custom.oninput = upd;
     el.querySelector('form').onsubmit = async e => {
       e.preventDefault();
-      const game = el.querySelector('input[name=g]:checked').value, message = el.querySelector('.cc-msg').value.trim();
-      const btn = el.querySelector('button[type=submit]'); btn.disabled = true;
-      try { const d = await Net.post('/api/duel', { game, message }); closeC(); onCreate(d); }
+      const game = el.querySelector('input[name=g]:checked').value, message = el.querySelector('.cc-msg').value.trim(), stake = stakeVal();
+      if (stake && (stake < STAKE_MIN || stake > STAKE_MAX)) return toast(`Bets are ${STAKE_MIN}–${fmtC(STAKE_MAX)} Coins`, 'err');
+      if (stake && typeof S !== 'undefined' && S.coins < stake) return toast(`Not enough Coins — you have ${fmtC(S.coins)}`, 'err');
+      const btn = submit; btn.disabled = true;
+      try { const d = await Net.post('/api/duel', { game, message, stake }); closeC(); if (stake && Net.refresh) Net.refresh(); onCreate(d); }
       catch (er) { btn.disabled = false; toast('❌ ' + er.message, 'err'); }
     };
   }
@@ -154,7 +171,7 @@ const ShareKit = (() => {
     const url = (inTg() && d.link_telegram) || d.link_web;
     const done = d.status === 'done';
     const text = done ? (d.you_won ? `🏆 I just beat ${d.you === 'creator' ? d.opponent : d.creator} at ${name} on Zyforix. Think you can do better?` : `⚔️ Good ${name} duel on Zyforix. Rematch?`)
-      : `⚔️ I scored ${Number(myScore ?? d[d.you + '_score'] ?? 0).toLocaleString('en-US')} in ${name} on Zyforix. Same level, one try. Beat me!${d.message ? ' "' + d.message + '"' : ''}`;
+      : `⚔️ I scored ${Number(myScore ?? d[d.you + '_score'] ?? 0).toLocaleString('en-US')} in ${name} on Zyforix. Same level, one try. ${d.stake ? `💰 ${fmtC(d.stake)} Coins says you can't beat it.` : 'Beat me!'}${d.message ? ' "' + d.message + '"' : ''}`;
     const meIsCreator = d.you !== 'opponent';
     sheet({ what: 'duel', ref: d.id, title: done ? (d.you_won ? '🏆 Share your win' : 'Share the result') : '⚔️ Send your challenge', text, url,
             cardOpts: { kind: done ? (d.you_won ? 'win' : 'score') : 'challenge', game: d.game,
@@ -162,7 +179,7 @@ const ShareKit = (() => {
                         score: meIsCreator ? d.creator_score : d.opponent_score, opponent: meIsCreator ? (d.opponent || 'You?') : d.creator,
                         opponentAvatar: meIsCreator ? d.opponent_avatar : d.creator_avatar,
                         opponentScore: done ? (meIsCreator ? d.opponent_score : d.creator_score) : null,
-                        sub: d.message ? '"' + String(d.message).slice(0, 40) + '"' : undefined } });
+                        sub: [d.stake && !done ? `💰 ${fmtC(d.stake)} COINS ON IT` : '', d.message ? '"' + String(d.message).slice(0, 34) + '"' : ''].filter(Boolean).join(' · ') || undefined } });
   }
   return { card, sheet, composer, shareDuel, inTg };
 })();

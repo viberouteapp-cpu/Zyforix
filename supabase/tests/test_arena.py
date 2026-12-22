@@ -34,8 +34,8 @@ def players(client):
     return {n: tg_login(client, uid, n) for uid, n in [(101, "ana"), (102, "ben"), (103, "cy"), (104, "dee")]}
 
 
-def full_run(client, tok, game="snake", mode="daily", style=0, duel_id=None, tamper=None, age=True):
-    s = client.post("/api/run/start", headers=H(tok), json={"game": game, "mode": mode, "duel_id": duel_id})
+def full_run(client, tok, game="snake", mode="daily", style=0, duel_id=None, tamper=None, age=True, accept=False):
+    s = client.post("/api/run/start", headers=H(tok), json={"game": game, "mode": mode, "duel_id": duel_id, "accept_stake": accept})
     assert s.status_code == 200, s.text
     s = s.json()
     run = play(game, s["seed"], style)
@@ -174,6 +174,54 @@ def test_duel_flow(client, players):
         coins = sorted(Decimal(str(client.get("/api/me", headers=H(players[n])).json()["coins"])) for n in ("ana", "ben"))
         assert coins == [50, 200]
     assert len(client.get("/api/duels", headers=H(players["ana"])).json()) == 2
+
+
+def coins_of(client, tok):
+    return Decimal(str(client.get("/api/me", headers=H(tok)).json()["coins"]))
+
+
+def test_duel_wagers(client, players):
+    """Coins wagers: the stake is locked on creation, matched on accept, the winner takes the pot (no VIP bonus),
+    a tie refunds, and an expired duel pays whoever finished (or refunds when nobody accepted)."""
+    ana, ben, cy = players["ana"], players["ben"], players["cy"]
+    sql("UPDATE users SET coins = 1000 WHERE username IN ('ana','ben','cy')")
+    # bounds and balance checks
+    for bad in (10, 6000, 99.5, "lots"):
+        assert client.post("/api/duel", headers=H(ana), json={"game": "snake", "stake": bad}).status_code == 422
+    assert client.post("/api/duel", headers=H(ana), json={"game": "snake", "stake": 5000}).status_code == 402
+    d = client.post("/api/duel", headers=H(ana), json={"game": "snake", "stake": 300, "message": "easy money"}).json()
+    assert d["stake"] == 300 and d["pot"] == 300 and coins_of(client, ana) == 700
+    _, _, ra = full_run(client, ana, mode="duel", duel_id=d["id"], style=0)
+    # the friend must accept the stake explicitly, and can't without the Coins
+    r = client.post("/api/run/start", headers=H(ben), json={"game": "snake", "mode": "duel", "duel_id": d["id"]})
+    assert r.status_code == 402 and "match the stake" in r.text
+    sql("UPDATE users SET coins = 100 WHERE username = 'cy'")
+    assert client.post("/api/run/start", headers=H(cy), json={"game": "snake", "mode": "duel", "duel_id": d["id"], "accept_stake": True}).status_code == 402
+    assert client.get(f"/api/duel/{d['id']}", headers=H(cy)).json()["opponent"] is None      # the failed accept left nothing behind
+    _, _, rb = full_run(client, ben, mode="duel", duel_id=d["id"], style=1, accept=True)
+    res = rb["duel"]; assert res["status"] == "done" and res["pot"] == 600
+    base = {"win": 200, "lose": 50, "tie": 100}
+    a, b = coins_of(client, ana), coins_of(client, ben)
+    if ra["score"] > rb["score"]: assert (a, b) == (700 + 600 + base["win"], 700 + base["lose"])
+    elif rb["score"] > ra["score"]: assert (a, b) == (700 + base["lose"], 700 + 600 + base["win"])
+    else: assert (a, b) == (1000 + base["tie"], 1000 + base["tie"])
+    pots = sql("SELECT reason, delta FROM ledger WHERE reason LIKE %s ORDER BY id", (f"duel_%:{d['id']}",))
+    assert [p[0].split(":")[0] for p in pots].count("duel_stake") == 2
+
+    # expiry: creator finished, the friend accepted but never finished -> creator takes the pot
+    sql("UPDATE users SET coins = 1000 WHERE username IN ('ana','ben')")
+    e1 = client.post("/api/duel", headers=H(ana), json={"game": "tetris", "stake": 200}).json()
+    full_run(client, ana, game="tetris", mode="duel", duel_id=e1["id"])
+    assert client.post("/api/run/start", headers=H(ben), json={"game": "tetris", "mode": "duel", "duel_id": e1["id"], "accept_stake": True}).status_code == 200
+    # nobody accepts -> stake back
+    e2 = client.post("/api/duel", headers=H(ana), json={"game": "snake", "stake": 100}).json()
+    assert coins_of(client, ana) == 700 and coins_of(client, ben) == 800
+    sql("UPDATE duels SET expires_at = NOW() - INTERVAL '1 minute' WHERE id IN (%s, %s)", (e1["id"], e2["id"]))
+    jobs(client, "housekeeping")
+    assert coins_of(client, ana) == 700 + 400 + 100 and coins_of(client, ben) == 800
+    assert client.get(f"/api/duel/{e1['id']}", headers=H(ana)).json()["status"] == "expired"
+    jobs(client, "housekeeping")                                       # settling twice pays nothing more
+    assert coins_of(client, ana) == 1200
 
 
 def test_replays_public_for_daily_not_practice(client, players):
