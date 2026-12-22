@@ -7,6 +7,8 @@ import { GameError, num, tx } from "./db.ts";
 import * as auth from "./auth.ts";
 import * as eco from "./economy.ts";
 import * as arena from "./arena.ts";
+import * as puzzles from "./puzzles.ts";
+import * as matches from "./matches.ts";
 import * as claims from "./claims.ts";
 import * as pay from "./payments.ts";
 import * as admin from "./admin.ts";
@@ -306,6 +308,38 @@ app.post("/api/profile", async (c) => {
 });
 
 // ── Daily Arcade: trivia, quests, personal goals, community goals ─────────
+app.post("/api/match", async (c) => {
+  const u = await user(c); await limit(`match:${u.user_id}`, 20);
+  const b = await body(c);
+  return c.json(await tx((t) => matches.createMatch(t, u.user_id, b)));
+});
+app.get("/api/matches", async (c) => { const u = await user(c); return c.json(await tx((t) => matches.myMatches(t, u.user_id))); });
+app.get("/api/match/:id", async (c) => {
+  const u = await auth.optionalUser(c.req.header("authorization"));
+  return c.json(await tx((t) => matches.matchView(t, c.req.param("id").slice(0, 20), u?.user_id ?? null)));
+});
+app.post("/api/match/:id/join", async (c) => {
+  const u = await user(c); await limit(`match:${u.user_id}`, 20); const b = await body(c);
+  return c.json(await tx((t) => matches.joinMatch(t, u.user_id, c.req.param("id").slice(0, 20), b.accept_stake === true)));
+});
+app.post("/api/match/:id/move", async (c) => {
+  const u = await user(c); await limit(`move:${u.user_id}`, 120); const b = await body(c);
+  return c.json(await tx((t) => matches.moveMatch(t, u.user_id, c.req.param("id").slice(0, 20), b.move, b.ply)));
+});
+app.post("/api/match/:id/:action{resign|draw|decline|cancel}", async (c) => {
+  const u = await user(c); await limit(`match:${u.user_id}`, 20);
+  return c.json(await tx((t) => matches.actMatch(t, u.user_id, c.req.param("id").slice(0, 20), c.req.param("action"))));
+});
+app.get("/api/puzzles", async (c) => {
+  const u = await auth.optionalUser(c.req.header("authorization"));
+  return c.json(await tx((t) => puzzles.puzzlesView(t, u?.user_id ?? null)));
+});
+app.post("/api/puzzles/solve", async (c) => {
+  const u = await user(c);
+  await limit(`puzzle:${u.user_id}`, 20);
+  const b = await body(c);
+  return c.json(await tx((t) => puzzles.solvePuzzle(t, u.user_id, String(b.game ?? ""), b.moves)));
+});
 app.get("/api/daily-arcade", async (c) => {
   const u = await auth.optionalUser(c.req.header("authorization"));
   if (u) await limit(`arcade:${u.user_id}`, 60);
@@ -365,6 +399,7 @@ app.post("/api/jobs/run", async (c) => {
   if (want("referrals")) out.referrals = await tx(social.qualifyReferrals);
   if (want("housekeeping")) out.housekeeping = await tx(async (t) => {
     await arena.settleExpiredDuels(t);   // also returns or pays out wagers
+    await matches.settleTimeouts(t);     // board matches: out of time loses, untaken challenges refund
     await t`DELETE FROM rate_limits WHERE window_start < NOW() - INTERVAL '1 hour'`;
     await t`DELETE FROM auth_nonces WHERE expires_at < NOW()`;
     return "ok";

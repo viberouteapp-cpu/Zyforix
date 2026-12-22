@@ -64,6 +64,10 @@ async function start(c: Ctx) {
       (st ? `\n💰 *${fc(st)} Coins* on the line: match it to play, winner takes ${fc(st * 2)}.` : ""),
       kb([[app(st ? `💰 Match ${fc(st)} Coins` : "⚔️ Accept duel", `?duel=${encodeURIComponent(id)}`)]]));
   }
+  if (arg.startsWith("match_")) {
+    const id = arg.slice(6, 26);
+    return reply(c, "♟ *You've been challenged to a board game!*\nChess or draughts, 24 hours per move.", kb([[app("♟ Open the match", `?match=${encodeURIComponent(id)}`)]]));
+  }
   if (arg && arg !== "arena") { try { await run((t) => eco.applyReferral(t, c.uid, arg, "telegram")); } catch { /* ignore */ } }
   await reply(c, `⚒️ *Welcome to Zyforix, ${c.name}!*\n\n` +
     "🏆 *Arena:* one new level a day for Snake, Tetris and Shooter — same for everyone. " +
@@ -322,9 +326,9 @@ export async function setupWebhook() {
   return { webhook: url, menu_button: config.WEBAPP_URL };
 }
 
-export const BOT_DESCRIPTION = "🕹️ Zyforix: a free retro arcade with 14 games. Play today's Arena challenge in Snake, Tetris and Shooter, the same " +
+export const BOT_DESCRIPTION = "🕹️ Zyforix: a free retro arcade with 16 games, including chess and 10×10 draughts. Play today's Arena challenge in Snake, Tetris and Shooter, the same " +
   "level for everyone, with every run checked by the server. Climb the weekly leagues, duel friends, play daily trivia and win test $FORGE " +
   "prizes on the Polygon Amoy testnet (no monetary value). Tap Start to play.";
-export const BOT_ABOUT = "Free retro arcade: 14 games, daily Arena, weekly leagues and duels. Test $FORGE prizes. By Swapplee Technologies.";
+export const BOT_ABOUT = "Free arcade: 16 games incl. chess & draughts, daily Arena, leagues and duels. Test $FORGE prizes. By Swapplee.";
 
 export { D };

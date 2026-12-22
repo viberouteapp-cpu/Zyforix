@@ -14,7 +14,7 @@ export const TIERS: Record<string, { name: string; rank: number; usd: { month: n
          perks: ["Everything in Arcade Plus", "VIP skin collection (3 more skins)", "VIP avatars and a gold profile frame", "Synthwave Sunset theme",
                  "All-time stats history", "VIP badge on leaderboards"] },
 };
-export const FREE_PERKS = ["All 14 games and the Arena", "Daily trivia, quests and goals", "Achievements and basic profile", "7 days of personal stats"];
+export const FREE_PERKS = ["All 16 games and the Arena", "Daily trivia, quests and goals", "Achievements and basic profile", "7 days of personal stats"];
 
 export const PREMIUM_ITEMS: Record<string, { name: string; price_cents: number; coins?: number; skins?: string[]; description: string }> = {
   coins_10k: { name: "10,000 Coins", price_cents: 199, coins: 10000, description: "Coins for upgrades, power-ups and skins. Coins can't be withdrawn." },

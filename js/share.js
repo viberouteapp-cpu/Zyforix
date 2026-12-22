@@ -27,8 +27,8 @@ const Attribution = (() => {
 const ShareKit = (() => {
   const W = 1200, H = 630;
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const GAME_ICON = { snake: 'apple', tetris: 'tetromino', shooter: 'ship', trivia: 'question' };
-  const GAME_NAME = { snake: 'SNAKE', tetris: 'TETRIS', shooter: 'SHOOTER', trivia: 'DAILY TRIVIA' };
+  const GAME_ICON = { snake: 'apple', tetris: 'tetromino', shooter: 'ship', trivia: 'question', chess: 'knight', draughts: 'checker' };
+  const GAME_NAME = { snake: 'SNAKE', tetris: 'TETRIS', shooter: 'SHOOTER', trivia: 'DAILY TRIVIA', chess: 'CHESS', draughts: 'DRAUGHTS' };
   let logo = null, word = null;
   const img = (src) => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
   async function loadLogo() { if (!logo) [logo, word] = await Promise.all([img('/brand/zyforix-mark.svg'), img('/brand/zyforix-wordmark.svg')]); return logo; }
@@ -72,7 +72,7 @@ const ShareKit = (() => {
     };
     if (opts.kind === 'referral') {
       g.font = '24px Inter, sans-serif'; g.fillStyle = '#e8eaff';
-      ['14 retro games · daily trivia · verified Arena', 'Weekly leagues, duels and community goals', 'Free to play on web and Telegram'].forEach((l, i) => g.fillText('▸ ' + l, 62, 320 + i * 44));
+      ['16 games · chess & draughts · verified Arena', 'Weekly leagues, duels and community goals', 'Free to play on web and Telegram'].forEach((l, i) => g.fillText('▸ ' + l, 62, 320 + i * 44));
     } else {
       player(60, 300, opts.username, opts.avatar, opts.score, '#ffc94a');
       if (opts.opponent !== undefined) {
@@ -217,7 +217,7 @@ const Referrals = (() => {
         <li>One level only: you never earn from your friends' referrals. Clicks and shares alone earn nothing.</li>
         <li>Self-referrals and duplicate accounts are held for review and may be rejected. *Test $FORGE milestone rewards are paid only while the referral pool has budget; test $FORGE has no monetary value.</li></ul></div>`;
     box.querySelector('#ref-share').onclick = () => ShareKit.sheet({ what: 'referral', ref: d.code, title: '📣 Invite friends',
-      text: '🎮 Come play Zyforix with me: 14 retro games, daily trivia and a verified Arena. Free on web and Telegram.',
+      text: '🎮 Come play Zyforix with me: 16 games including chess and draughts, daily puzzles and trivia, and a verified Arena. Free on web and Telegram.',
       url: (ShareKit.inTg() && d.link_telegram) || d.link_web, note: 'Friends count once they\'ve really played. Sharing alone doesn\'t earn anything.',
       cardOpts: { kind: 'referral', game: 'star', username: (typeof S !== 'undefined' && S.username) || 'Player' } });
     const c = document.getElementById('ref-count'); if (c) c.textContent = n(s.qualified);

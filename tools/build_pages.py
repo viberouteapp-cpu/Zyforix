@@ -29,7 +29,7 @@ NAV = [  # (key, label, href)
 ]
 
 FOOT = [
-    ("Play", [("Arcade (14 games)", "/"), ("Arena challenges", "/?tab=arena"), ("Daily Arcade &amp; trivia", "/?tab=daily"),
+    ("Play", [("Arcade (16 games)", "/"), ("Arena challenges", "/?tab=arena"), ("Daily Arcade &amp; trivia", "/?tab=daily"),
               ("Leaderboard", "/leaderboard"), ("Play in Telegram", BOT)]),
     ("Learn", [("How it works", "/about"), ("$FORGE &amp; Coins", "/tokenomics"), ("Roadmap", "/roadmap"), ("Whitepaper", "/whitepaper"),
                ("Early Player Programme", "/early-players")]),

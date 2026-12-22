@@ -696,6 +696,8 @@ Net.ready.then(() => {
   const duel = qs.get('duel') || (tg.startsWith('duel_') ? tg.slice(5) : '');
   Arena.refresh();
   if (duel) Arena.openDuel(duel);
+  const match = qs.get('match') || (tg.startsWith('match_') ? tg.slice(6) : '');
+  if (match && typeof BoardGames !== 'undefined') setTimeout(() => BoardGames.openLink(match), 600);
   // Inside Telegram (or from a share link) go straight to the Arena instead of the marketing page.
   if (duel || qs.get('tab') === 'arena' || (window.Telegram && Telegram.WebApp && Telegram.WebApp.initData)) {
     const shell = document.getElementById('tab-arena');

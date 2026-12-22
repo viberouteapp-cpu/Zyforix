@@ -62,6 +62,7 @@ const DailyArcade = (() => {
       b.onclick = () => { close(); if (typeof switchToWalletTab === 'function') switchToWalletTab(); }; g.appendChild(b); body.appendChild(g);
     }
     body.appendChild(triviaCard(d.trivia));
+    body.appendChild(puzzleCard());
     if (d.signed_in) body.appendChild(challengeCard(d.challenge));
     if (d.signed_in) body.appendChild(socialCard());
     if (d.signed_in) {
@@ -113,6 +114,25 @@ const DailyArcade = (() => {
       if (t.streak) row.insertAdjacentHTML('beforeend', `<small class="da-note">🔥 ${t.streak}-day trivia streak</small>`);
     }
     c.appendChild(row); return c;
+  }
+  function puzzleCard() {
+    const c = document.createElement('div'); c.className = 'da-card da-chal';
+    c.innerHTML = `<div class="da-kicker">DAILY PUZZLES</div><small class="da-note">One chess and one draughts puzzle a day, the same for everyone · 3 tries · up to 300 Coins each</small><div class="da-chal-row"></div>`;
+    const row = c.querySelector('.da-chal-row');
+    const paint = (v) => {
+      row.innerHTML = '';
+      [['chess', 'chess', 'Chess'], ['draughts', 'draughts', 'Draughts']].forEach(([g, ic, name]) => {
+        const p = v && v[g]; const b = document.createElement('button'); b.type = 'button';
+        b.className = 'da-chal-g' + (p && (p.solved || p.tries_left <= 0) ? ' spent' : '');
+        b.innerHTML = `<canvas class="gc-icon" data-icon="${ic}" width="64" height="64"></canvas><b>${name}</b><small>${p ? esc(p.goal) : '…'}</small>
+          <small>${!p ? '' : p.solved ? '✓ Solved' + (p.coins ? ' +' + num(p.coins) : '') : p.tries_left <= 0 ? 'See the answer' : p.tries_left + ' tries left'}</small>`;
+        b.onclick = () => { if (p && typeof BoardGames !== 'undefined') BoardGames.puzzle(g, p, () => Net.get('/api/puzzles').then(paint).catch(() => {})); };
+        row.appendChild(b);
+      });
+      if (typeof paintIcons === 'function') paintIcons(row);
+    };
+    paint(null); Net.get('/api/puzzles').then(paint).catch(() => { row.innerHTML = '<small class="da-note">Puzzles are unavailable right now.</small>'; });
+    return c;
   }
   function challengeCard(ch) {
     const c = document.createElement('div'); c.className = 'da-card da-chal';
