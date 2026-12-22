@@ -42,6 +42,8 @@ export const config = {
   JOBS_TOKEN: env("JOBS_TOKEN") || env("ADMIN_TOKEN"),
 
   STRIPE_SECRET_KEY: env("STRIPE_SECRET_KEY"),
+  // Tests only: point the Stripe client at a local fake (ignored outside ENV=development).
+  STRIPE_API_BASE: env("STRIPE_API_BASE"),
   STRIPE_WEBHOOK_SECRET: env("STRIPE_WEBHOOK_SECRET"),
 };
 

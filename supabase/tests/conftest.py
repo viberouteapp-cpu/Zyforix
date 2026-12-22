@@ -1,3 +1,4 @@
+import re
 """Black-box tests for the Supabase Edge Function, run against a live local `deno serve`.
 
     pip install pytest httpx psycopg[binary] eth-account py-mini-racer
@@ -33,15 +34,46 @@ CONTRACT = "0x" + "ab" * 20
 SESSION_SECRET = "test-secret-" + "x" * 32
 WEBHOOK_SECRET = "hook-secret"
 
-STUB = {"claimed": False, "tg": []}
+STUB = {"claimed": False, "tg": [], "stripe": []}
 
 
 class _Stub(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def _send(self, out, code=200):
+        data = json.dumps(out).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _stripe(self, method, form):
+        """The handful of Stripe API calls a plan change makes."""
+        STUB["stripe"].append((method, self.path.split("?")[0], form))
+        p = self.path.split("?")[0]
+        if p == "/v1/products" and method == "POST":
+            return self._send({"id": "prod_test_" + str(len(STUB["stripe"])), "object": "product"})
+        m = re.match(r"^/v1/subscriptions/([\w]+)$", p)
+        if m:
+            sub = {"id": m.group(1), "object": "subscription", "customer": "cus_test", "status": "active",
+                   "current_period_end": int(time.time()) + 30 * 86400,
+                   "items": {"object": "list", "data": [{"id": "si_test", "object": "subscription_item"}]}}
+            return self._send(sub)
+        return self._send({"error": {"type": "invalid_request_error", "message": "not stubbed"}}, 404)
+
+    def do_GET(self):
+        if self.path.startswith("/v1/"):
+            return self._stripe("GET", {})
+        self._send({}, 404)
+
     def do_POST(self):
-        body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+        raw = self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}"
+        if self.path.startswith("/v1/"):
+            from urllib.parse import parse_qs
+            return self._stripe("POST", {k: v[0] for k, v in parse_qs(raw.decode()).items()})
+        body = json.loads(raw)
         if self.path.startswith("/bot"):
             method = self.path.rsplit("/", 1)[-1]
             STUB["tg"].append((method, body))
@@ -86,7 +118,8 @@ def server():
            "TELEGRAM_WEBHOOK_SECRET": WEBHOOK_SECRET, "TELEGRAM_API": f"http://127.0.0.1:{STUB_PORT}",
            "SIGNING_PRIVATE_KEY": SIGNER_KEY, "REWARDS_CONTRACT_ADDRESS": CONTRACT, "CHAIN_ID": "80002",
            "RPC_URL": f"http://127.0.0.1:{STUB_PORT}/rpc", "ENV": "development", "ADMIN_TOKEN": "adm",
-           "STRIPE_WEBHOOK_SECRET": "whsec_test", "WEEKLY_FORGE_POOL": "3", "MIN_DAILY_PLAYERS": "3",
+           "STRIPE_WEBHOOK_SECRET": "whsec_test", "STRIPE_SECRET_KEY": "sk_test_fake",
+           "STRIPE_API_BASE": f"http://127.0.0.1:{STUB_PORT}", "WEEKLY_FORGE_POOL": "3", "MIN_DAILY_PLAYERS": "3",
            "DENO_NO_UPDATE_CHECK": "1", "NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost"}
     env["PORT"] = str(API_PORT)
     proc = subprocess.Popen(["deno", "run", "--allow-all", str(ROOT / "supabase/functions/api/index.ts")], env=env,
@@ -110,6 +143,7 @@ def client(server):
     reset_db()
     STUB["claimed"] = False
     STUB["tg"].clear()
+    STUB["stripe"].clear()
     with httpx.Client(base_url=server, timeout=30, trust_env=False) as c:
         yield c
 

@@ -23,7 +23,7 @@ export async function summary(t: Tx, months = 12) {
       CASE WHEN provider = 'stars' THEN 'telegram_stars' WHEN kind IN ('subscription', 'renewal') THEN 'memberships' ELSE 'digital_items' END AS source,
       SUM(usd_cents)::bigint AS gross, SUM(fee_cents)::bigint AS fees, SUM(refunded_cents)::bigint AS refunds, COUNT(*)::int AS n,
       BOOL_OR(fee_estimated) AS fees_estimated
-    FROM purchases WHERE created_at > date_trunc('month', NOW()) - make_interval(months => ${months}) GROUP BY 1, 2 ORDER BY 1, 2`;
+    FROM purchases WHERE NOT test_mode AND created_at > date_trunc('month', NOW()) - make_interval(months => ${months}) GROUP BY 1, 2 ORDER BY 1, 2`;
   const income = await t`SELECT to_char(date_trunc('month', occurred_on), 'YYYY-MM') AS month, source, SUM(amount_cents)::bigint AS gross, COUNT(*)::int AS n
                          FROM treasury_entries WHERE kind = 'income' AND status = 'approved' AND occurred_on > (date_trunc('month', NOW()) - make_interval(months => ${months}))::date
                          GROUP BY 1, 2 ORDER BY 1, 2`;
@@ -101,7 +101,7 @@ export async function monthlyReport(t: Tx, month: unknown) {
   if (!monthOk(month)) throw new GameError("month: YYYY-MM", 422);
   const start = `${month}-01`;
   const purchases = await t`SELECT provider, kind, sku, COUNT(*)::int AS n, SUM(usd_cents)::bigint AS gross, SUM(fee_cents)::bigint AS fees, SUM(refunded_cents)::bigint AS refunds
-                            FROM purchases WHERE created_at >= ${start}::date AND created_at < ${start}::date + INTERVAL '1 month' GROUP BY 1, 2, 3 ORDER BY gross DESC`;
+                            FROM purchases WHERE NOT test_mode AND created_at >= ${start}::date AND created_at < ${start}::date + INTERVAL '1 month' GROUP BY 1, 2, 3 ORDER BY gross DESC`;
   const entries = await t`SELECT id, kind, source, category, amount_cents, memo, status, onchain, safe_tx_url, tx_hash, created_by, approvals, occurred_on::text
                           FROM treasury_entries WHERE occurred_on >= ${start}::date AND occurred_on < (${start}::date + INTERVAL '1 month')::date ORDER BY occurred_on, id`;
   const g = purchases.reduce((a: any, p: any) => ({ gross: a.gross + Number(p.gross), fees: a.fees + Number(p.fees), refunds: a.refunds + Number(p.refunds) }), { gross: 0, fees: 0, refunds: 0 });

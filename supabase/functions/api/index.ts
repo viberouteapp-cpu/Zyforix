@@ -194,7 +194,7 @@ app.get("/api/store", async (c) => c.json({ tiers: pay.TIERS, free: pay.FREE_PER
   star_products: pay.STAR_PRODUCTS }));
 app.post("/api/membership/checkout", async (c) => {
   const u = await user(c); await limit(`checkout:${u.user_id}`, 10); const b = await body(c);
-  return c.json(await tx((t) => pay.createSubscriptionCheckout(t, u.user_id, String(b.tier ?? ""), String(b.interval ?? "month"))));
+  return c.json(await tx((t) => pay.createSubscriptionCheckout(t, u.user_id, String(b.tier ?? ""), String(b.interval ?? "month"), b.confirm_change === true)));
 });
 app.post("/api/membership/portal", async (c) => { const u = await user(c); await limit(`checkout:${u.user_id}`, 10); return c.json(await tx((t) => pay.billingPortal(t, u.user_id))); });
 app.post("/api/membership/cancel", async (c) => { const u = await user(c); await limit(`checkout:${u.user_id}`, 10); return c.json(await tx((t) => pay.cancelSubscription(t, u.user_id))); });

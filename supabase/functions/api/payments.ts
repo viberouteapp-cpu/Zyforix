@@ -38,7 +38,13 @@ export const STAR_PRODUCTS: Record<string, any> = {
 const STAR_USD_CENTS = 1.3;   // Telegram's developer payout rate, used to estimate Stars revenue in USD
 
 export const paymentsEnabled = () => !!config.STRIPE_SECRET_KEY;
-const stripe = () => new Stripe(config.STRIPE_SECRET_KEY);
+const stripe = () => {
+  if (config.STRIPE_API_BASE && config.ENV === "development") {
+    const u = new URL(config.STRIPE_API_BASE);
+    return new Stripe(config.STRIPE_SECRET_KEY, { host: u.hostname, port: Number(u.port), protocol: u.protocol.replace(":", "") as "http" | "https", maxNetworkRetries: 0 });
+  }
+  return new Stripe(config.STRIPE_SECRET_KEY);
+};
 
 // ── entitlements ──────────────────────────────────────────────────────
 export async function activeTier(t: Tx, uid: string): Promise<{ tier: string | null; until: string | null }> {
@@ -79,10 +85,66 @@ export async function createCheckout(uid: string, itemKey: string) {
   return { checkout_url: s.url, session_id: s.id };
 }
 
-export async function createSubscriptionCheckout(t: Tx, uid: string, tier: string, interval: string) {
+const liveKey = () => /^(sk|rk)_live_/.test(config.STRIPE_SECRET_KEY || "");
+
+/** One Stripe product per tier (needed to change a subscription's price in place). Created once, then reused. */
+async function tierProduct(t: Tx, tier: string): Promise<string> {
+  const key = `${tier}:${liveKey() ? "live" : "test"}`;
+  const [row] = await t`SELECT product_id FROM stripe_products WHERE key = ${key}`;
+  if (row) return row.product_id;
+  const prod = await stripe().products.create({ name: `Zyforix ${TIERS[tier].name}`, metadata: { zyforix_tier: tier } });
+  await t`INSERT INTO stripe_products (key, product_id) VALUES (${key}, ${prod.id}) ON CONFLICT (key) DO NOTHING`;
+  const [again] = await t`SELECT product_id FROM stripe_products WHERE key = ${key}`;
+  return again.product_id;
+}
+
+/** The player's current card subscription, if any (one per player: plan changes update it in place). */
+async function activeStripeSub(t: Tx, uid: string) {
+  const [m] = await t`SELECT tier, billing_interval, stripe_subscription FROM memberships
+                      WHERE user_id = ${uid} AND source = 'stripe' AND stripe_subscription IS NOT NULL
+                        AND status IN ('active', 'past_due') AND period_end > NOW() AND cancel_at_period_end = FALSE
+                      ORDER BY updated_at DESC LIMIT 1`;
+  return m || null;
+}
+
+/** Switch an existing subscription to another tier or interval. Stripe charges or credits the difference now. */
+async function changePlan(t: Tx, uid: string, cur: any, tier: string, interval: string) {
+  const T = TIERS[tier];
+  const sub: any = await stripe().subscriptions.retrieve(cur.stripe_subscription);
+  const item = sub.items?.data?.[0];
+  if (!item) throw new GameError("Couldn't read your subscription; use Manage billing", 409);
+  const product = await tierProduct(t, tier);
+  const meta = { user_id: uid, tier, interval };
+  const upd: any = await stripe().subscriptions.update(cur.stripe_subscription, {
+    items: [{ id: item.id, price_data: { currency: "usd", product, unit_amount: T.usd[interval as "month" | "year"], recurring: { interval: interval as "month" | "year" } } }],
+    proration_behavior: "always_invoice", cancel_at_period_end: false, metadata: meta,
+  });
+  await moveSubscription(t, uid, cur.stripe_subscription, tier, interval, periodEnd(upd), upd.customer);
+  return { changed: true, tier, interval };
+}
+
+/** One subscription id belongs to one membership row: when the tier changes, the old row ends and the new one takes it. */
+async function moveSubscription(t: Tx, uid: string, subId: string, tier: string, interval: string, end: Date | null, customer: string | null) {
+  await t`UPDATE memberships SET status = 'canceled', period_end = LEAST(period_end, NOW()), stripe_subscription = NULL, updated_at = NOW()
+          WHERE stripe_subscription = ${subId} AND tier <> ${tier}`;
+  await t`INSERT INTO memberships (user_id, tier, source, status, period_end, billing_interval, stripe_customer, stripe_subscription)
+          VALUES (${uid}, ${tier}, 'stripe', 'active', ${end ?? new Date(Date.now() + 32 * 86400e3)}, ${interval}, ${customer}, ${subId})
+          ON CONFLICT (user_id, tier, source) DO UPDATE SET status = 'active', period_end = EXCLUDED.period_end, billing_interval = EXCLUDED.billing_interval,
+            stripe_subscription = EXCLUDED.stripe_subscription, stripe_customer = COALESCE(EXCLUDED.stripe_customer, memberships.stripe_customer),
+            cancel_at_period_end = FALSE, updated_at = NOW()`;
+}
+
+export async function createSubscriptionCheckout(t: Tx, uid: string, tier: string, interval: string, confirmChange = false) {
   if (!paymentsEnabled()) throw new GameError("Web payments aren't switched on yet", 503);
   const T = TIERS[tier];
   if (!T || !["month", "year"].includes(interval)) throw new GameError("Unknown plan");
+  // Already subscribed by card: never open a second subscription. Same plan -> nothing to do; other plan -> change it.
+  const cur = await activeStripeSub(t, uid);
+  if (cur) {
+    if (cur.tier === tier && (cur.billing_interval || "month") === interval) throw new GameError(`You already have ${T.name} (${interval === "year" ? "yearly" : "monthly"})`, 409);
+    if (!confirmChange) return { change_required: { from: { tier: cur.tier, name: TIERS[cur.tier]?.name, interval: cur.billing_interval || "month" }, to: { tier, name: T.name, interval } } };
+    return changePlan(t, uid, cur, tier, interval);
+  }
   const [cust] = await t`SELECT stripe_customer FROM memberships WHERE user_id = ${uid} AND stripe_customer IS NOT NULL LIMIT 1`;
   const meta = { user_id: uid, tier, interval };
   const s = await stripe().checkout.sessions.create({
@@ -124,12 +186,15 @@ async function feeFor(paymentIntent: string | null): Promise<[number, boolean] |
 }
 const estFee = (cents: number) => Math.round(cents * 0.029) + 30;
 
+let _eventLive: boolean | null = null;   // livemode of the Stripe event being handled
 async function recordPurchase(t: Tx, p: { provider: string; ref: string; uid: string | null; sku: string; kind: string; currency: string; amount: number;
                                           usd: number; pi?: string | null }) {
   const fee = p.provider === "stripe" ? (await feeFor(p.pi || null)) : null;
-  const ins = await t`INSERT INTO purchases (provider, provider_ref, user_id, sku, kind, currency, amount_minor, usd_cents, fee_cents, fee_estimated, payment_intent)
+  // Test-mode card payments are recorded but never count as revenue.
+  const test = p.provider === "stripe" && _eventLive === false;
+  const ins = await t`INSERT INTO purchases (provider, provider_ref, user_id, sku, kind, currency, amount_minor, usd_cents, fee_cents, fee_estimated, payment_intent, test_mode)
                       VALUES (${p.provider}, ${p.ref}, ${p.uid}, ${p.sku}, ${p.kind}, ${p.currency}, ${p.amount}, ${p.usd},
-                              ${fee ? fee[0] : p.provider === "stripe" ? estFee(p.usd) : 0}, ${!fee}, ${p.pi || null})
+                              ${fee ? fee[0] : p.provider === "stripe" ? estFee(p.usd) : 0}, ${!fee}, ${p.pi || null}, ${test})
                       ON CONFLICT (provider, provider_ref) DO NOTHING RETURNING id`;
   return ins.length > 0;
 }
@@ -155,6 +220,7 @@ export async function handleStripeWebhook(payload: string, sig: string) {
     throw new GameError("Invalid signature");
   }
   const o = event.data?.object || {};
+  _eventLive = typeof event.livemode === "boolean" ? event.livemode : null;
   await tx(async (t) => {
     if (!(await t`INSERT INTO stripe_events (id) VALUES (${event.id}) ON CONFLICT DO NOTHING RETURNING id`).length) return;
     const userOk = async (uid: string) => /^-?\d+$/.test(uid) && (await t`SELECT 1 FROM users WHERE user_id = ${uid}`).length > 0;
@@ -187,6 +253,9 @@ export async function handleStripeWebhook(payload: string, sig: string) {
       if (!TIERS[tier] || !(await userOk(uid))) return;
       const end = periodEnd(o), status = ["active", "trialing"].includes(o.status) ? "active" : o.status === "past_due" ? "past_due" : "canceled";
       const endAt = event.type === "customer.subscription.deleted" ? new Date() : end;
+      // A plan change moves the subscription to another tier: end the old tier's row first (stripe_subscription is unique).
+      await t`UPDATE memberships SET status = 'canceled', period_end = LEAST(period_end, NOW()), stripe_subscription = NULL, updated_at = NOW()
+              WHERE stripe_subscription = ${o.id} AND tier <> ${tier}`;
       await t`INSERT INTO memberships (user_id, tier, source, status, period_end, billing_interval, stripe_customer, stripe_subscription, cancel_at_period_end)
               VALUES (${uid}, ${tier}, 'stripe', ${status}, ${endAt ?? new Date()}, ${String(meta.interval || "month")}, ${o.customer || null}, ${o.id}, ${!!o.cancel_at_period_end})
               ON CONFLICT (user_id, tier, source) DO UPDATE SET status = EXCLUDED.status, period_end = ${endAt ? t`EXCLUDED.period_end` : t`memberships.period_end`},

@@ -115,7 +115,7 @@ export async function growth(t: Tx) {
                          WHERE kind = 'share' AND created_at > NOW() - INTERVAL '30 days' GROUP BY 1, 2 ORDER BY 3 DESC`;
   const [money] = await t`SELECT COALESCE(SUM(usd_cents - refunded_cents), 0)::bigint AS revenue, COUNT(DISTINCT user_id)::int AS payers,
                                  COUNT(*) FILTER (WHERE kind = 'subscription')::int AS subs, COUNT(*) FILTER (WHERE kind = 'renewal')::int AS renewals
-                          FROM purchases WHERE created_at > NOW() - INTERVAL '30 days' AND status <> 'refunded'`;
+                          FROM purchases WHERE NOT test_mode AND created_at > NOW() - INTERVAL '30 days' AND status <> 'refunded'`;
   const [members] = await t`SELECT COUNT(DISTINCT user_id)::int AS n FROM memberships WHERE period_end > NOW() AND status <> 'refunded'`;
   const [mkt] = await t`SELECT COALESCE(SUM(amount_cents), 0)::bigint AS cents FROM treasury_entries WHERE kind = 'expense' AND category = 'marketing'
                         AND status = 'approved' AND occurred_on > CURRENT_DATE - 30`;
@@ -125,7 +125,7 @@ export async function growth(t: Tx) {
                           FROM ledger WHERE delta > 0 AND created_at > NOW() - INTERVAL '30 days' GROUP BY 1, 2 ORDER BY 1, 3 DESC`;
   const attribution = await t`SELECT COALESCE(acq_source, 'unknown') AS source, COALESCE(acq_campaign, '') AS campaign, COUNT(*)::int AS users,
                                      COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM user_activity a WHERE a.user_id = u.user_id AND a.day > CURRENT_DATE - 7))::int AS active_7d,
-                                     COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM purchases p WHERE p.user_id = u.user_id))::int AS paying
+                                     COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM purchases p WHERE p.user_id = u.user_id AND NOT p.test_mode))::int AS paying
                               FROM users u GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 50`;
   const pct = (a: number, b: number) => (b ? +(a / b).toFixed(4) : 0);
   return {

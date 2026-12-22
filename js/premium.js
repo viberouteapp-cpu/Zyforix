@@ -1,3 +1,4 @@
+const TIERS_NAME = { plus: 'Arcade Plus', vip: 'VIP' };
 /* Zyforix premium store, membership perks in the UI, personal stats history, sponsored campaign cards.
  * Purchases are confirmed by the server (Stripe webhooks / Telegram payments); the page only shows what the server says. */
 const Premium = (() => {
@@ -26,7 +27,19 @@ const Premium = (() => {
   async function subscribe(tier) {
     if (!Net.requireLogin()) return;
     if (inTg()) return stars(tier + '_30');
-    try { const r = await Net.post('/api/membership/checkout', { tier, interval }); openUrl(r.checkout_url); toast('🔗 Secure checkout opened', 'info'); }
+    try {
+      let r = await Net.post('/api/membership/checkout', { tier, interval });
+      if (r.change_required) {
+        // Already subscribed: change the plan in place (Stripe charges or credits the difference), never a second subscription.
+        const f = r.change_required.from, t = r.change_required.to, per = (i) => i === 'year' ? 'yearly' : 'monthly';
+        const ok = confirm(`Switch from ${f.name} (${per(f.interval)}) to ${t.name} (${per(t.interval)})?\n\n`
+          + `Your current subscription is changed, not doubled. Stripe charges or credits the difference for the rest of this billing period, on the card you already use.`);
+        if (!ok) return;
+        r = await Net.post('/api/membership/checkout', { tier, interval, confirm_change: true });
+      }
+      if (r.changed) { toast(`✅ You're now on ${TIERS_NAME[r.tier] || r.tier}. Stripe will email the receipt.`, 'success'); setTimeout(() => Net.refresh && Net.refresh(), 1500); return; }
+      openUrl(r.checkout_url); toast('🔗 Secure checkout opened', 'info');
+    }
     catch (e) { toast('💳 ' + e.message, 'err'); }
   }
   async function buy(key) {
