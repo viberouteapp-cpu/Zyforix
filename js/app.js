@@ -9,6 +9,8 @@ FX.define('tetromino', ['aaa.', '.a..', '....', 'bbcc', 'bbcc'], { a: '#9b5cff',
 FX.define('paddle', ['a.......', 'a....b..', 'a...bbb.', 'a....b..', 'a.......', 'a......c', '.......c', '.......c'], { a: '#ffc94a', b: '#ffffff', c: '#2ef2ff' });
 FX.define('bricks', ['aaabbbccc', 'aaabbbccc', '.........', 'dddaaabbb', 'dddaaabbb', '.........', '....e....', '..fffff..'], { a: '#ff3fb4', b: '#2ef2ff', c: '#3dffa8', d: '#ffc94a', e: '#ffffff', f: '#9b5cff' });
 FX.define('mine', ['...a...', '.a.a.a.', '..bbb..', 'abbcbba', '..bbb..', '.a.a.a.', '...a...'], { a: '#ff4d6d', b: '#3a3f66', c: '#ffffff' });
+FX.define('knight', ['..aaa...', '.aaaaa..', 'aabaaaa.', 'aaaa.aa.', '...aaa..', '..aaaa..', '.aaaaaa.', 'cccccccc'], { a: '#e8e2ff', b: '#1b1f55', c: '#3dffa8' });
+FX.define('checker', ['..aaaa..', '.abbbba.', 'abbccbba', 'abcbbcba', 'abbccbba', '.abbbba.', '..aaaa..', '........'], { a: '#ff3fb4', b: '#7a1d58', c: '#ffc94a' });
 FX.define('card', ['aaaaaa', 'abbbba', 'abccba', 'abccba', 'abbbba', 'aaaaaa'], { a: '#9b5cff', b: '#1b1f55', c: '#2ef2ff' });
 FX.define('letter', ['.aaaaaa.', 'aaabbaaa', 'aabaabaa', 'aabaabaa', 'aabbbbaa', 'aabaabaa', 'aabaabaa', '.cccccc.'], { a: '#ffc94a', b: '#1a1200', c: '#a86c00' });
 FX.define('die', ['.aaaaaaa.', 'aaaaaaaaa', 'aabaaabaa', 'aaaaaaaaa', 'aaaabaaaa', 'aaaaaaaaa', 'aabaaabaa', 'aaaaaaaaa', '.ccccccc.'], { a: '#eef0ff', b: '#11143a', c: '#9aa0c8' });
@@ -21,7 +23,7 @@ FX.define('user', ['..aaa..', '.aaaaa.', '.aaaaa.', '..aaa..', '.......', '.aaaa
 FX.define('pad', ['.aaaaa.', 'aaaaaaa', 'ab.a.ca', 'abbacca', 'ab.a.ca', 'aaaaaaa', '.a...a.'], { a: '#a9b0e0', b: '#2ef2ff', c: '#ff3fb4' });
 
 const ICON_FOR = { snake: 'apple', tetris: 'tetromino', shooter: 'ship', mining: 'pick', pong: 'paddle', breakout: 'bricks', minesweeper: 'mine',
-                   memory: 'card', reaction: 'bolt', scramble: 'letter', dice: 'die', numguess: 'question', simon: 'quads', mathblitz: 'plus' };
+                   memory: 'card', reaction: 'bolt', scramble: 'letter', dice: 'die', numguess: 'question', simon: 'quads', mathblitz: 'plus', chess: 'knight', draughts: 'checker' };
 
 function paintIcon(cv, name) {
   const sprite = FX.sprite(ICON_FOR[name] || name, 8);

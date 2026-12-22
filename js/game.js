@@ -2155,6 +2155,7 @@ function switchTab(tab,btn){
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
   const panel=document.getElementById('tab-'+tab);if(panel)panel.classList.add('active');
   if(tab==='mining')setTimeout(startMineScene,30);
+  if((tab==='chess'||tab==='draughts')&&typeof BoardGames!=='undefined')setTimeout(()=>BoardGames.open(tab),30);
   if(btn)btn.classList.add('active');
 
   // Init game on tab open

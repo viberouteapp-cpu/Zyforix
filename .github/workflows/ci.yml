@@ -75,3 +75,5 @@ jobs:
         run: for f in js/*.js js/engines/*.js; do node --check "$f"; done
       - name: Arena engine copies match
         run: cmp js/engines/zy-engines.js supabase/functions/api/zy-engines.js
+      - name: Draughts rules (international, 10x10)
+        run: node tools/draughts_check.js
