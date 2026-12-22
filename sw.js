@@ -4,7 +4,7 @@
  * - Page navigations: network first, cached page when offline.
  * - Never touches API calls (Supabase is another origin), wallet traffic or POST requests,
  *   so no account data, balances or transactions are ever cached. */
-const VERSION = 'zy-v16';
+const VERSION = 'zy-v17';
 const SHELL = ['/', '/android-chrome-192x192.png', '/favicon-32x32.png'];
 
 self.addEventListener('install', e => {

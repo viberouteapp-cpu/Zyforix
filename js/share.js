@@ -29,8 +29,9 @@ const ShareKit = (() => {
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const GAME_ICON = { snake: 'apple', tetris: 'tetromino', shooter: 'ship', trivia: 'question' };
   const GAME_NAME = { snake: 'SNAKE', tetris: 'TETRIS', shooter: 'SHOOTER', trivia: 'DAILY TRIVIA' };
-  let logo = null;
-  function loadLogo() { return logo ? Promise.resolve(logo) : new Promise(res => { const i = new Image(); i.onload = () => { logo = i; res(i); }; i.onerror = () => res(null); i.src = '/android-chrome-192x192.png'; }); }
+  let logo = null, word = null;
+  const img = (src) => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+  async function loadLogo() { if (!logo) [logo, word] = await Promise.all([img('/brand/zyforix-mark.svg'), img('/brand/zyforix-wordmark.svg')]); return logo; }
 
   /** opts: { kind: 'challenge'|'score'|'win'|'referral'|'trivia', game, username, avatar, score, opponent, opponentScore, headline, sub, link } */
   async function card(opts) {
@@ -50,7 +51,9 @@ const ShareKit = (() => {
     g.strokeStyle = '#2ef2ff'; g.lineWidth = 6; g.shadowColor = '#2ef2ff'; g.shadowBlur = 24; g.strokeRect(18, 18, W - 36, H - 36); g.shadowBlur = 0;
     // brand
     if (logo) g.drawImage(logo, 48, 44, 84, 84);
-    g.font = '30px "Press Start 2P", monospace'; g.fillStyle = '#ffc94a'; g.textBaseline = 'top'; g.fillText('ZYFORIX', 150, 62);
+    g.textBaseline = 'top';
+    if (word) g.drawImage(word, 146, 58, 255, 40);
+    else { g.font = '30px "Press Start 2P", monospace'; g.fillStyle = '#ffc94a'; g.fillText('ZYFORIX', 150, 62); }
     g.font = '16px "Press Start 2P", monospace'; g.fillStyle = '#2ef2ff'; g.fillText('PLAY · COMPETE · LEVEL UP', 152, 104);
     // game art
     const icon = (typeof iconCanvas === 'function') ? iconCanvas(GAME_ICON[opts.game] || opts.game || 'star', 64) : null;

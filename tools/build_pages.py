@@ -55,7 +55,9 @@ def head(meta, name):
 <meta property="og:title" content="{t}">
 <meta property="og:description" content="{d}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{SITE}/android-chrome-512x512.png">
+<meta property="og:image" content="{SITE}/brand/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#06071a">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
@@ -77,7 +79,7 @@ def bar_inner(active):
     """Logo + main links + phone menu button: identical on every page, including the game page."""
     cur = ' aria-current="page"'
     links = "".join(f'<a href="{h}"{cur if k == active else ""}>{l}</a>' for k, l, h in NAV)
-    return (f'<a class="zp-brand" href="/" aria-label="Zyforix home"><img src="/android-chrome-192x192.png" alt="" width="34" height="34"><span>ZYFORIX</span></a>\n'
+    return (f'<a class="zp-brand" href="/" aria-label="Zyforix home"><img class="zp-mark" src="/brand/zyforix-mark.svg" alt="" width="32" height="32"><img class="zp-word" src="/brand/zyforix-wordmark.svg" alt="" width="128" height="20"></a>\n'
             f'    <div class="zp-links" id="zp-links" role="navigation" aria-label="Main">{links}</div>\n'
             f'    <button class="zp-menu" type="button" aria-expanded="false" aria-controls="zp-links" aria-label="Menu">☰<span> Menu</span></button>')
 
@@ -100,7 +102,7 @@ def footer_inner():
         f'<div><h4>{h}</h4><ul>' + "".join(f'<li><a href="{u}">{l}</a></li>' for l, u in items) + "</ul></div>" for h, items in FOOT)
     return f"""<div class="zp-foot-in">
     <div>
-      <a class="zp-brand" href="/"><img src="/android-chrome-192x192.png" alt="" width="34" height="34"><span>ZYFORIX</span></a>
+      <a class="zp-brand" href="/" aria-label="Zyforix home"><img class="zp-mark" src="/brand/zyforix-mark.svg" alt="" width="32" height="32"><img class="zp-word" src="/brand/zyforix-wordmark.svg" alt="" width="128" height="20"></a>
       <p>A retro arcade with skill-based competitions, built by Swapplee Technologies Ltd.</p>
       <p>Zyforix runs on the Polygon Amoy testnet. Test $FORGE has no monetary value. Nothing on this site is financial advice.</p>
     </div>{cols}
