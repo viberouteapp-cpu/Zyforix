@@ -24,7 +24,7 @@
     } else span.textContent = '👾';
     return span;
   }
-  const badge = (tier) => tier === 'vip' ? '<span class="lb-badge vip">VIP</span>' : tier === 'plus' ? '<span class="lb-badge">PLUS</span>' : '';
+  const badge = (tier, staff) => (staff ? '<span class="lb-badge dev" title="Zyforix developer">DEV</span>' : '') + (tier === 'vip' ? '<span class="lb-badge vip">VIP</span>' : tier === 'plus' ? '<span class="lb-badge">PLUS</span>' : '');
 
   /** rows: [{username, avatar, tier, main, sub, me}] */
   function renderList(el, rows, empty) {
@@ -34,7 +34,7 @@
       const li = document.createElement('li');
       li.className = 'lb-row' + (i < 3 ? ' r' + (i + 1) : '');
       li.innerHTML = `<span class="rk">${i < 3 ? ['🥇', '🥈', '🥉'][i] : '#' + (i + 1)}</span><span class="avs"></span>
-        <span class="nm"><b>${esc(r.username || 'Player')}${badge(r.tier)}${r.me ? ' <small style="color:var(--z-cyan)">(you)</small>' : ''}</b>${r.note ? `<small>${r.note}</small>` : ''}</span>
+        <span class="nm"><b>${esc(r.username || 'Player')}${badge(r.tier, r.staff)}${r.me ? ' <small style="color:var(--z-cyan)">(you)</small>' : ''}</b>${r.note ? `<small>${r.note}</small>` : ''}</span>
         <span class="sc">${r.main}${r.sub ? `<small>${r.sub}</small>` : ''}</span>`;
       li.querySelector('.avs').replaceWith(avatar(r.avatar));
       el.appendChild(li);

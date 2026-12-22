@@ -169,6 +169,7 @@ nav.zp-top.zp-home{position:fixed;top:0;left:0;right:0;z-index:1000;display:bloc
 .lb-row .sc small{display:block;font-weight:600;font-size:.74rem;color:var(--z-text3);}
 .lb-badge{display:inline-block;margin-left:6px;font-size:.62rem;font-weight:800;padding:1px 6px;border-radius:6px;vertical-align:2px;background:rgba(46,242,255,.14);color:var(--z-cyan);}
 .lb-badge.vip{background:rgba(255,201,74,.16);color:var(--z-gold);}
+.lb-badge.dev{background:rgba(61,255,168,.16);color:var(--z-green);letter-spacing:.06em;}
 .lb-empty{padding:26px 16px;text-align:center;color:var(--z-text2);}
 .lb-empty b{display:block;color:var(--z-text);margin-bottom:4px;}
 .lb-tiers{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));}

@@ -69,13 +69,13 @@ async function permutation(uid: string, day: string, qid: number): Promise<numbe
 async function triviaLeaderboards(t: Tx, day: string, uid: string | null) {
   const week = weekStart(day);
   const tierSql = t`(SELECT m.tier FROM memberships m WHERE m.user_id = a.user_id AND m.period_end > NOW() AND m.status <> 'refunded' ORDER BY (m.tier = 'vip') DESC LIMIT 1)`;
-  const daily = await t`SELECT a.user_id, u.username, u.avatar, ${tierSql} AS tier, a.score, a.correct FROM trivia_attempts a JOIN users u USING (user_id)
+  const daily = await t`SELECT a.user_id, u.username, u.avatar, u.staff, ${tierSql} AS tier, a.score, a.correct FROM trivia_attempts a JOIN users u USING (user_id)
                         WHERE a.day = ${day} AND a.finished_at IS NOT NULL AND u.risk_flag IS NULL
                         ORDER BY a.score DESC, a.finished_at LIMIT 10`;
-  const weekly = await t`SELECT a.user_id, u.username, u.avatar, ${tierSql} AS tier, SUM(a.score)::int AS score, COUNT(*)::int AS days FROM trivia_attempts a JOIN users u USING (user_id)
+  const weekly = await t`SELECT a.user_id, u.username, u.avatar, u.staff, ${tierSql} AS tier, SUM(a.score)::int AS score, COUNT(*)::int AS days FROM trivia_attempts a JOIN users u USING (user_id)
                          WHERE a.day >= ${week} AND a.day <= ${day} AND a.finished_at IS NOT NULL AND u.risk_flag IS NULL
-                         GROUP BY a.user_id, u.username, u.avatar ORDER BY score DESC, MIN(a.finished_at) LIMIT 10`;
-  const strip = (r: any) => ({ username: r.username, avatar: r.avatar, tier: r.tier || null, score: r.score, correct: r.correct, days: r.days, me: uid !== null && String(r.user_id) === uid });
+                         GROUP BY a.user_id, u.username, u.avatar, u.staff ORDER BY score DESC, MIN(a.finished_at) LIMIT 10`;
+  const strip = (r: any) => ({ username: r.username, avatar: r.avatar, tier: r.tier || null, staff: r.staff || null, score: r.score, correct: r.correct, days: r.days, me: uid !== null && String(r.user_id) === uid });
   return { daily: daily.map(strip), weekly: weekly.map(strip), week, prizes: TRIVIA.weekly_prizes, min_players: TRIVIA.weekly_min_players };
 }
 

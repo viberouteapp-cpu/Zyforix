@@ -2019,7 +2019,7 @@ async function buildLeaderboard(){
       (g.top||[]).forEach(r=>{
         const pts=Math.min(1000,Math.floor(r.score*1000/(LB_PAR[game]||1000)));
         const cur=best[r.username];
-        if(!cur||pts>cur.pts)best[r.username]={username:r.username,avatar:r.avatar,game,score:r.score,pts,me:r.me};
+        if(!cur||pts>cur.pts)best[r.username]={username:r.username,avatar:r.avatar,staff:r.staff,game,score:r.score,pts,me:r.me};
       });
     }
     const rows=Object.values(best).sort((a,b)=>b.pts-a.pts);
@@ -2031,7 +2031,7 @@ async function buildLeaderboard(){
       const rank=idx+1,rankClass=rank===1?'gold':rank===2?'silver':rank===3?'bronze':'';
       const medal=rank<=3?['🥇','🥈','🥉'][rank-1]:`#${rank}`;
       const tr=document.createElement('tr');
-      tr.innerHTML=`<td><div class="lb-rank ${rankClass}">${medal}</div></td><td><div class="lb-name"><div class="lb-avatar" data-av="${esc(p.avatar||'ship')}">${esc(lbInitial(p.username))}</div>${esc(p.username||'Player')}${p.me?' <span style="color:var(--cyan);font-size:.75rem">(you)</span>':''}</div></td><td style="color:var(--text2);font-size:.82rem">${p.game?LB_ICON[p.game]:'—'}</td><td><div class="lb-score">${p.score===null?'—':p.score.toLocaleString('en-US')}</div></td><td><div class="lb-earned">+${(earned[p.username]||0).toFixed(2)} $F</div></td>`;
+      tr.innerHTML=`<td><div class="lb-rank ${rankClass}">${medal}</div></td><td><div class="lb-name"><div class="lb-avatar" data-av="${esc(p.avatar||'ship')}">${esc(lbInitial(p.username))}</div>${esc(p.username||'Player')}${typeof Premium!=='undefined'?Premium.badge(null,p.staff):''}${p.me?' <span style="color:var(--cyan);font-size:.75rem">(you)</span>':''}</div></td><td style="color:var(--text2);font-size:.82rem">${p.game?LB_ICON[p.game]:'—'}</td><td><div class="lb-score">${p.score===null?'—':p.score.toLocaleString('en-US')}</div></td><td><div class="lb-earned">+${(earned[p.username]||0).toFixed(2)} $F</div></td>`;
       tbody.appendChild(tr);
       fillLbAvatars(tr);
     });
@@ -2054,7 +2054,7 @@ async function loadGameLeaderboard() {
     let html = `<table class="lb-table"><thead><tr><th>#</th><th>Player</th><th>Score</th></tr></thead><tbody>`;
     data.forEach((p, idx) => {
       const medal = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : `#${idx+1}`));
-      html += `<tr><td class="lb-rank">${medal}</td><td><div class="lb-name"><div class="lb-avatar" data-av="${esc(p.avatar||'ship')}">${esc(lbInitial(p.username))}</div>${esc(p.username||'Player')}</div></td><td class="lb-score">${p.score.toLocaleString()}</td></tr>`;
+      html += `<tr><td class="lb-rank">${medal}</td><td><div class="lb-name"><div class="lb-avatar" data-av="${esc(p.avatar||'ship')}">${esc(lbInitial(p.username))}</div>${esc(p.username||'Player')}${typeof Premium!=='undefined'?Premium.badge(null,p.staff):''}</div></td><td class="lb-score">${p.score.toLocaleString()}</td></tr>`;
     });
     html += `</tbody></table>`;
     container.innerHTML = html;

@@ -216,11 +216,11 @@ export async function dailyView(t: Tx, uid: string | null) {
   const endsIn = Math.floor((Date.parse(addDays(day, 1) + "T00:00:00Z") - Date.now()) / 1000);
   const games: any = {};
   for (const game of Object.keys(GAMES)) {
-    const top = await t`SELECT d.user_id, u.username, u.avatar, u.level, d.score, d.run_id,
+    const top = await t`SELECT d.user_id, u.username, u.avatar, u.level, u.staff, d.score, d.run_id,
                           (SELECT m.tier FROM memberships m WHERE m.user_id = d.user_id AND m.period_end > NOW() AND m.status <> 'refunded'
                            ORDER BY (m.tier = 'vip') DESC LIMIT 1) AS tier FROM daily_best d JOIN users u USING (user_id)
                         WHERE d.day = ${day} AND d.game = ${game} ORDER BY d.score DESC, d.at LIMIT 10`;
-    const entry: any = { top: top.map((r: any) => ({ username: r.username, avatar: r.avatar, level: r.level, tier: r.tier || null, score: r.score, run_id: r.run_id, me: String(r.user_id) === uid })) };
+    const entry: any = { top: top.map((r: any) => ({ username: r.username, avatar: r.avatar, level: r.level, tier: r.tier || null, staff: r.staff || null, score: r.score, run_id: r.run_id, me: String(r.user_id) === uid })) };
     if (uid) {
       const [r] = await t`SELECT COUNT(*)::int AS n FROM runs WHERE user_id = ${uid} AND day = ${day} AND game = ${game} AND mode = 'daily'`;
       entry.attempts_left = Math.max(0, config.DAILY_ATTEMPTS - r.n);

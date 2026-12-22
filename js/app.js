@@ -249,7 +249,7 @@ const Progress = (() => {
     if (!data) { p.innerHTML = '<p style="color:var(--z-text2)">Loading your profile…</p>'; return; }
     const pr = data.profile, st = data.stats, sk = data.streak, xpPct = Math.min(100, Math.round(pr.xp / pr.xp_next * 100));
     p.innerHTML = `
-      <div class="pf-head"><div class="pf-av"></div><div style="min-width:0"><div class="pf-name">${esc2(pr.username || 'Player')} ${pr.membership && pr.membership.tier ? Premium.badge(pr.membership.tier) : ''}</div>
+      <div class="pf-head"><div class="pf-av"></div><div style="min-width:0"><div class="pf-name">${esc2(pr.username || 'Player')} ${Premium.badge(pr.membership && pr.membership.tier, pr.staff)}</div>
         <div class="pf-title">${pr.title ? '« ' + esc2(pr.title) + ' »' : '<span style="color:var(--z-text3)">No title yet</span>'}</div>
         <div style="font-size:.8rem;color:var(--z-text2)">Level ${pr.level} · <span class="tier t${pr.league_tier}">${esc2(pr.league_name)}</span></div></div></div>
       <div class="pf-xp" role="progressbar" aria-valuenow="${pr.xp}" aria-valuemax="${pr.xp_next}"><i style="width:${xpPct}%"></i></div>

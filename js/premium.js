@@ -10,7 +10,8 @@ const Premium = (() => {
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const usd = c => '$' + (c / 100).toFixed(2);
   const inTg = () => !!(window.Telegram && Telegram.WebApp && Telegram.WebApp.initData);
-  const badge = tier => tier === 'vip' ? '<span class="tier-badge vip" title="VIP">👑</span>' : tier === 'plus' ? '<span class="tier-badge plus" title="Arcade Plus">✦</span>' : '';
+  const dev = staff => staff ? '<span class="tier-badge dev" title="Zyforix developer">DEV</span>' : '';
+  const badge = (tier, staff) => dev(staff) + (tier === 'vip' ? '<span class="tier-badge vip" title="VIP">👑</span>' : tier === 'plus' ? '<span class="tier-badge plus" title="Arcade Plus">✦</span>' : '');
 
   async function load() {
     const box = document.getElementById('premium-store'); if (!box) return;

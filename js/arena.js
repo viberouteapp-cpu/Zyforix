@@ -100,7 +100,7 @@ const Arena = (() => {
       `<button class="lb-tab ${g === tab ? 'on' : ''}" data-g="${g}">${m.icon} ${m.name}</button>`).join('');
     const rows = (daily.games[tab].top || []).map((r, i) => `
       <tr class="${r.me ? 'me' : ''}"><td>${['🥇', '🥈', '🥉'][i] || '#' + (i + 1)}</td>
-        <td>${esc(r.username)} ${typeof Premium !== "undefined" ? Premium.badge(r.tier) : ""}</td><td class="sc">${r.score.toLocaleString()}</td>
+        <td>${esc(r.username)} ${typeof Premium !== "undefined" ? Premium.badge(r.tier, r.staff) : ""}</td><td class="sc">${r.score.toLocaleString()}</td>
         <td class="pz">${daily.prizes[i] ? daily.prizes[i] + ' 💎' : ''}</td>
         <td><button class="watch" data-run="${esc(r.run_id)}">▶ watch</button></td></tr>`).join('');
     box.innerHTML = `<div class="lb-tabs">${tabs}</div>

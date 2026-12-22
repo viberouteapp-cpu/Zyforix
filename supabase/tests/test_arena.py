@@ -193,17 +193,22 @@ def msg(uid, text, update_id=1):
 
 def test_stars_invoice_checkout_and_delivery(client, players):
     tok = players["ana"]
-    assert client.post("/api/stars/invoice", headers=H(tok), json={"sku": "forge_pass"}).json()["link"].startswith("https://t.me/")
+    assert client.post("/api/stars/invoice", headers=H(tok), json={"sku": "vip_30"}).json()["link"].startswith("https://t.me/")
     inv = [b for m, b in STUB["tg"] if m == "createInvoiceLink"][-1]
-    assert inv["currency"] == "XTR" and inv["prices"][0]["amount"] == 300
-    payload = inv["payload"]
+    assert inv["currency"] == "XTR" and inv["prices"][0]["amount"] == 500
     # pre-checkout: right user/price → ok; someone else → refused
     tg_update(client, {"update_id": 2, "pre_checkout_query": {"id": "pc1", "from": {"id": 101}, "currency": "XTR",
-                                                             "total_amount": 300, "invoice_payload": payload}})
+                                                             "total_amount": 500, "invoice_payload": inv["payload"]}})
     tg_update(client, {"update_id": 3, "pre_checkout_query": {"id": "pc2", "from": {"id": 102}, "currency": "XTR",
+                                                             "total_amount": 500, "invoice_payload": inv["payload"]}})
+    # The Forge Pass is retired: no new invoices, and pre-checkout refuses an old link...
+    assert client.post("/api/stars/invoice", headers=H(tok), json={"sku": "forge_pass"}).status_code == 400
+    payload = "101|forge_pass|abcd1234"
+    tg_update(client, {"update_id": 6, "pre_checkout_query": {"id": "pc3", "from": {"id": 101}, "currency": "XTR",
                                                              "total_amount": 300, "invoice_payload": payload}})
     answers = {b["pre_checkout_query_id"]: b["ok"] for m, b in STUB["tg"] if m == "answerPreCheckoutQuery"}
-    assert answers == {"pc1": True, "pc2": False}
+    assert answers == {"pc1": True, "pc2": False, "pc3": False}
+    # ...but a payment Telegram already took is still delivered
     paid = msg(101, "", 4)
     paid["message"]["successful_payment"] = {"currency": "XTR", "total_amount": 300, "invoice_payload": payload,
                                              "telegram_payment_charge_id": "ch-1"}

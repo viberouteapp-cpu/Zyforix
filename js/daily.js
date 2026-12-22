@@ -201,7 +201,7 @@ const DailyArcade = (() => {
     const draw = () => {
       const rows = lb[which];
       c.querySelector('.dl-list').innerHTML = rows.length ? rows.map((r, i) => `<div class="dl-row ${r.me ? 'me' : ''}"><span class="dl-rank">${i < 3 ? ['🥇', '🥈', '🥉'][i] : '#' + (i + 1)}</span>
-          <span class="lb-avatar" data-av="${esc(r.avatar || 'ship')}"></span><span class="dl-name">${esc(r.username || 'Player')} ${typeof Premium !== 'undefined' ? Premium.badge(r.tier) : ''}</span>
+          <span class="lb-avatar" data-av="${esc(r.avatar || 'ship')}"></span><span class="dl-name">${esc(r.username || 'Player')} ${typeof Premium !== 'undefined' ? Premium.badge(r.tier, r.staff) : ''}</span>
           <span class="dl-score">${num(r.score)}${which === 'daily' ? ` <small>${r.correct}/5</small>` : ` <small>${r.days}d</small>`}</span></div>`).join('')
         : '<p class="da-empty">No finished quizzes yet. Be first.</p>';
       if (typeof fillLbAvatars === 'function') fillLbAvatars(c);

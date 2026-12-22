@@ -421,15 +421,15 @@ export async function submitScore(t: Tx, uid: string, game: string, score: numbe
 /** Public all-time boards: test $FORGE won (default) or level/XP. Flagged accounts are left out. */
 export async function leaderboard(t: Tx, by = "forge") {
   const rows = by === "level"
-    ? await t`SELECT user_id, username, avatar, total_mined, level, xp, league_tier, streak FROM users WHERE risk_flag IS NULL
+    ? await t`SELECT user_id, username, avatar, total_mined, level, xp, league_tier, streak, staff FROM users WHERE risk_flag IS NULL
               ORDER BY level DESC, xp DESC, user_id LIMIT 25`
-    : await t`SELECT user_id, username, avatar, total_mined, level, xp, league_tier, streak FROM users WHERE risk_flag IS NULL AND total_mined > 0
+    : await t`SELECT user_id, username, avatar, total_mined, level, xp, league_tier, streak, staff FROM users WHERE risk_flag IS NULL AND total_mined > 0
               ORDER BY total_mined DESC, level DESC LIMIT 25`;
   return rows.map((r: any) => ({ ...r, user_id: String(r.user_id), total_mined: num(r.total_mined), league_name: TIER_NAMES[r.league_tier] }));
 }
 
 export async function gameLeaderboard(t: Tx, game: string) {
-  const rows = await t`SELECT u.user_id, u.username, w.high_score AS score FROM game_weekly w JOIN users u ON u.user_id = w.user_id
+  const rows = await t`SELECT u.user_id, u.username, u.staff, w.high_score AS score FROM game_weekly w JOIN users u ON u.user_id = w.user_id
                        WHERE w.game = ${slug(game)} AND w.week_start = ${weekStart()} ORDER BY w.high_score DESC LIMIT 10`;
   return rows.map((r: any) => ({ ...r, user_id: String(r.user_id) }));
 }
@@ -482,7 +482,7 @@ export async function fullState(t: Tx, uid: string) {
     league_tier: r.league_tier, league_name: TIER_NAMES[r.league_tier],
     pass_until: utcIso(r.pass_until), skins_owned: [...(await ownedSkins(t, uid))].sort(), equipped: r.equipped || {},
     avatar: r.avatar || 'ship', title: r.title || null, theme: r.theme || null,
-    membership: await activeTier(t, uid),
+    membership: await activeTier(t, uid), staff: r.staff || null,
   };
 }
 

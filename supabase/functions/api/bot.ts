@@ -270,10 +270,10 @@ export async function handleUpdate(u: any) {
   if (u.message?.successful_payment) {
     const sp = u.message.successful_payment;
     let uid: string, sku: string;
-    try { [uid, sku] = checkStarPayload(sp.invoice_payload, c.uid, sp.total_amount, sp.currency); }
+    try { [uid, sku] = checkStarPayload(sp.invoice_payload, c.uid, sp.total_amount, sp.currency, true); }
     catch { console.error(`stars: unexpected payload ${sp.invoice_payload}`); return; }
     await run((t) => deliverStarPurchase(t, uid, sku, sp.telegram_payment_charge_id, sp.total_amount));
-    await say(c, `✅ Thanks! ${STAR_PRODUCTS[sku].title} delivered. Reopen the game to see it.`);
+    await say(c, `✅ Thanks! ${(STAR_PRODUCTS[sku] || { title: "Your purchase" }).title} delivered. Reopen the game to see it.`);
     return;
   }
   if (u.callback_query) {

@@ -25,16 +25,18 @@ export const PREMIUM_ITEMS: Record<string, { name: string; price_cents: number; 
 // Checkout sessions opened before Season 2+ may still complete. They deliver Coins, never $FORGE.
 const LEGACY_ITEMS: Record<string, number> = { starter: 10000, mega_miner: 40000, whale: 100000, topup_20: 4000, vip: 200000, airdrop_boost: 10000 };
 
-export const STAR_PRODUCTS: Record<string, any> = {
+// Everything ever sold for Stars (delivery and refunds); STAR_PRODUCTS below is what is on sale now.
+const ALL_STAR_PRODUCTS: Record<string, any> = {
   coins_5k: { title: "5,000 Coins", description: "Coins for upgrades, power-ups and skins", stars: 50, coins: 5000 },
   coins_30k: { title: "30,000 Coins", description: "Best value Coin pack", stars: 250, coins: 30000 },
-  forge_pass: { title: "Forge Pass · 30 days", description: "+25% Coins, 3 exclusive skins, pass badge", stars: 300, pass_days: 30 },
+  forge_pass: { title: "Forge Pass · 30 days", description: "+25% Coins, 3 exclusive skins, pass badge", stars: 300, pass_days: 30, retired: true },   // replaced by Arcade Plus / VIP
   plus_30: { title: "Arcade Plus · 30 days", description: "Plus skins, 90-day stats, extra avatars and goal slots", stars: TIERS.plus.stars_30d, tier: "plus", days: 30 },
   vip_30: { title: "VIP · 30 days", description: "Everything in Plus, VIP skins, gold frame, theme, all-time stats", stars: TIERS.vip.stars_30d, tier: "vip", days: 30 },
   "skin:snake_gold": { title: "Golden Python skin", description: "Snake cosmetic", stars: 50, skin: "snake_gold" },
   "skin:ship_stealth": { title: "Stealth Wing skin", description: "Shooter cosmetic", stars: 50, skin: "ship_stealth" },
   "skin:tetris_retro": { title: "Handheld Green skin", description: "Tetris cosmetic", stars: 50, skin: "tetris_retro" },
 };
+export const STAR_PRODUCTS: Record<string, any> = Object.fromEntries(Object.entries(ALL_STAR_PRODUCTS).filter(([, v]) => !v.retired));
 const STAR_USD_CENTS = 1.3;   // Telegram's developer payout rate, used to estimate Stars revenue in USD
 
 export const paymentsEnabled = () => !!config.STRIPE_SECRET_KEY;
@@ -297,7 +299,7 @@ async function revoke(t: Tx, uid: string, sku: string, kind: string, ref: string
     await t`UPDATE memberships SET status = 'refunded', period_end = LEAST(period_end, NOW()), updated_at = NOW() WHERE user_id = ${uid} AND source = 'stripe'`;
     return;
   }
-  const item: any = provider === "paystack" ? PAYSTACK_ITEMS[sku] : PREMIUM_ITEMS[sku] || STAR_PRODUCTS[sku];
+  const item: any = provider === "paystack" ? PAYSTACK_ITEMS[sku] : PREMIUM_ITEMS[sku] || ALL_STAR_PRODUCTS[sku];
   const coins = item?.coins || LEGACY_ITEMS[sku] || 0;
   if (coins > 0) {
     const [r] = await t`UPDATE users SET coins = GREATEST(coins - ${coins}, 0) WHERE user_id = ${uid} RETURNING coins`;
@@ -328,11 +330,12 @@ export async function createStarInvoice(uid: string, sku: string): Promise<strin
                                          provider_token: "", currency: "XTR", prices: [{ label: p.title, amount: p.stars }] });
 }
 
-export function checkStarPayload(payload: string, fromUserId: string, total: number, currency: string): [string, string] {
+// Pre-checkout refuses retired products; a payment Telegram has already taken is always honoured (paid = true).
+export function checkStarPayload(payload: string, fromUserId: string, total: number, currency: string, paid = false): [string, string] {
   const parts = (payload || "").split("|");
   if (parts.length !== 3 || !/^\d+$/.test(parts[0])) throw new GameError("Bad payload");
   const [uid, sku] = parts;
-  const p = STAR_PRODUCTS[sku];
+  const p = paid ? ALL_STAR_PRODUCTS[sku] : STAR_PRODUCTS[sku];
   if (!p || uid !== String(fromUserId) || currency !== "XTR" || Number(total) !== p.stars) throw new GameError("Payment details don't match");
   return [uid, sku];
 }
@@ -341,7 +344,7 @@ export async function deliverStarPurchase(t: Tx, uid: string, sku: string, charg
   const ins = await t`INSERT INTO star_payments (charge_id, user_id, sku, stars) VALUES (${chargeId}, ${uid}, ${sku}, ${stars})
                       ON CONFLICT DO NOTHING RETURNING charge_id`;
   if (!ins.length) return false;
-  const p = STAR_PRODUCTS[sku];
+  const p = ALL_STAR_PRODUCTS[sku];
   if (p.coins) await creditCoins(t, uid, D(p.coins), `stars:${sku}:${chargeId}`, false);
   if (p.pass_days) {
     await t`UPDATE users SET pass_until = GREATEST(COALESCE(pass_until, NOW() AT TIME ZONE 'utc'), NOW() AT TIME ZONE 'utc')

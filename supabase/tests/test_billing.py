@@ -58,3 +58,12 @@ def test_test_mode_payments_are_flagged_and_left_out_of_revenue(client):
     rep = client.get(f"/api/admin/treasury/report?month={month}", headers=ADM)
     assert rep.status_code == 200, rep.text
     assert rep.json()["sales"]["gross"] == 199          # only the live payment counts
+
+
+def test_staff_badge_is_public_and_server_set(client):
+    tok = tg_login(client, 4242, "devplayer")
+    assert client.get("/api/me", headers=H(tok)).json()["staff"] is None
+    sql("UPDATE users SET staff = 'dev', level = 99 WHERE user_id = 4242")
+    assert client.get("/api/me", headers=H(tok)).json()["staff"] == "dev"
+    top = client.get("/api/leaderboard?by=level").json()
+    assert top[0]["username"] == "devplayer" and top[0]["staff"] == "dev"
