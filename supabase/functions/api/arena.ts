@@ -19,6 +19,15 @@ const GROUP_SIZE = 30, PROMOTE = 5, DEMOTE = 5;
 const DUEL_COINS = { win: 200, lose: 50, tie: 100 };
 // Coins wagers on duels: 0 (no wager) or STAKE_MIN..STAKE_MAX, matched by the friend who accepts; winner takes the pot.
 export const STAKE_MIN = 50, STAKE_MAX = 5000;
+// Quick match: base duel Coins (win/lose/tie) count for this many random matches a day; stakes are always paid
+// (they only move Coins between the two players, so they can't be farmed).
+export const QUICKMATCH_DAILY_REWARDS = 10, QUICKMATCH_HOURS = 24, QUICKMATCH_MAX_WAITING = 3;
+function checkStake(stakeIn: unknown) {
+  const stake = Number(stakeIn ?? 0);
+  if (!Number.isInteger(stake) || (stake !== 0 && (stake < STAKE_MIN || stake > STAKE_MAX)))
+    throw new GameError(`Wagers are ${STAKE_MIN.toLocaleString("en-US")}–${STAKE_MAX.toLocaleString("en-US")} Coins (or none)`, 422);
+  return stake;
+}
 
 const today = () => new Date().toISOString().slice(0, 10);
 const addDays = (day: string, n: number) => new Date(Date.parse(day + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
@@ -370,9 +379,7 @@ export async function closeLeagueWeeks(t: Tx) {
 // ── duels ────────────────────────────────────────────────────────────
 export async function createDuel(t: Tx, uid: string, game: string, message?: string | null, stakeIn: unknown = 0) {
   if (!GAMES[game]) throw new GameError("Unknown Arena game");
-  const stake = Number(stakeIn ?? 0);
-  if (!Number.isInteger(stake) || (stake !== 0 && (stake < STAKE_MIN || stake > STAKE_MAX)))
-    throw new GameError(`Wagers are ${STAKE_MIN.toLocaleString("en-US")}–${STAKE_MAX.toLocaleString("en-US")} Coins (or none)`, 422);
+  const stake = checkStake(stakeIn);
   const [r] = await t`SELECT COUNT(*)::int AS n FROM duels WHERE creator_id = ${uid} AND status = 'open'`;
   if (r.n >= 20) throw new GameError("You have 20 open duels — wait for some to finish", 429);
   const id = token(6);
@@ -380,6 +387,32 @@ export async function createDuel(t: Tx, uid: string, game: string, message?: str
   await t`INSERT INTO duels (id, game, seed, creator_id, expires_at, message, stake) VALUES (${id}, ${game}, ${randU32()}, ${uid}, NOW() + INTERVAL '48 hours', ${msg}, ${stake})`;
   if (stake > 0) await debitCoins(t, uid, stake, `duel_stake:${id}`);   // locked until the duel ends
   return duelView(t, id, uid);
+}
+
+/** Quick match: join the oldest waiting random duel for this game and stake whose creator has already played
+ *  (and isn't someone this player was matched with in the last day), or open a new one and wait. The player then
+ *  plays it like any duel; an unmatched one refunds its stake when it expires. */
+export async function quickMatch(t: Tx, uid: string, game: string, stakeIn: unknown) {
+  if (!GAMES[game]) throw new GameError("Unknown Arena game");
+  const stake = checkStake(stakeIn);
+  const [d] = await t`SELECT d.id FROM duels d
+    WHERE d.kind = 'random' AND d.game = ${game} AND d.stake = ${stake} AND d.status = 'open' AND d.opponent_id IS NULL
+      AND d.creator_id <> ${uid} AND d.creator_score IS NOT NULL AND d.expires_at > NOW()
+      AND NOT EXISTS (SELECT 1 FROM duels p WHERE p.kind = 'random' AND p.created_at > NOW() - INTERVAL '24 hours'
+                      AND ((p.creator_id = d.creator_id AND p.opponent_id = ${uid}) OR (p.creator_id = ${uid} AND p.opponent_id = d.creator_id)))
+    ORDER BY d.created_at LIMIT 1 FOR UPDATE SKIP LOCKED`;
+  if (d) {
+    if (stake > 0) await debitCoins(t, uid, stake, `duel_stake:${d.id}`);
+    await t`UPDATE duels SET opponent_id = ${uid} WHERE id = ${d.id}`;
+    return { matched: true, duel: await duelView(t, d.id, uid) };
+  }
+  const [w] = await t`SELECT COUNT(*)::int AS n FROM duels WHERE kind = 'random' AND creator_id = ${uid} AND status = 'open' AND opponent_id IS NULL`;
+  if (w.n >= QUICKMATCH_MAX_WAITING) throw new GameError(`You already have ${QUICKMATCH_MAX_WAITING} quick matches waiting for an opponent`, 429);
+  const id = token(6);
+  await t`INSERT INTO duels (id, game, seed, creator_id, expires_at, stake, kind)
+          VALUES (${id}, ${game}, ${randU32()}, ${uid}, NOW() + make_interval(hours => ${QUICKMATCH_HOURS}), ${stake}, 'random')`;
+  if (stake > 0) await debitCoins(t, uid, stake, `duel_stake:${id}`);
+  return { matched: false, duel: await duelView(t, id, uid) };
 }
 
 async function joinDuel(t: Tx, uid: string, duelId: string | null, game: string, acceptStake = false): Promise<number> {
@@ -412,6 +445,11 @@ async function recordDuel(t: Tx, uid: string, duelId: string, score: number) {
     await t`UPDATE duels SET status = 'done', winner_id = ${winner} WHERE id = ${duelId}`;
     for (const p of [String(d.creator_id), String(d.opponent_id)]) {
       const reward = winner === null ? DUEL_COINS.tie : p === winner ? DUEL_COINS.win : DUEL_COINS.lose;
+      if (d.kind === "random") {
+        const [n] = await t`SELECT COUNT(*)::int AS n FROM duels WHERE kind = 'random' AND status = 'done' AND id <> ${duelId}
+                             AND (creator_id = ${p} OR opponent_id = ${p}) AND created_at >= date_trunc('day', NOW())`;
+        if (n.n >= QUICKMATCH_DAILY_REWARDS) continue;
+      }
       await creditCoins(t, p, reward, `duel:${duelId}`);
     }
     if (d.stake > 0 && !d.stake_settled) {
@@ -458,7 +496,7 @@ export async function duelView(t: Tx, duelId: string, uid: string | null) {
   return {
     id: d.id, game: d.game, status: d.status === "open" && d.expired ? "expired" : d.status,
     creator: d.creator_name, opponent: d.opponent_name, creator_avatar: d.creator_avatar || "ship", opponent_avatar: d.opponent_avatar || null,
-    message: d.message || null, stake: Number(d.stake || 0), pot: Number(d.stake || 0) * (d.opponent_id === null ? 1 : 2),
+    message: d.message || null, kind: d.kind || "friend", stake: Number(d.stake || 0), pot: Number(d.stake || 0) * (d.opponent_id === null ? 1 : 2),
     views: you === "creator" ? d.views : undefined, you,
     creator_score: show(d.creator_score, you === "creator"), opponent_score: show(d.opponent_score, you === "opponent"),
     winner: winner ? (winner === creator ? d.creator_name : d.opponent_name) : null,

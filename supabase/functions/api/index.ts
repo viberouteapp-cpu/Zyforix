@@ -259,6 +259,12 @@ app.post("/api/duel", async (c) => {
   const b = await body(c);
   return c.json(await tx((t) => arena.createDuel(t, u.user_id, String(b.game ?? ""), typeof b.message === "string" ? b.message.slice(0, 200) : null, b.stake ?? 0)));
 });
+app.post("/api/quickmatch", async (c) => {
+  const u = await user(c);
+  await limit(`quickmatch:${u.user_id}`, 20);
+  const b = await body(c);
+  return c.json(await tx((t) => arena.quickMatch(t, u.user_id, String(b.game ?? ""), b.stake ?? 0)));
+});
 app.get("/api/duels", async (c) => { const u = await user(c); return c.json(await tx((t) => arena.myDuels(t, u.user_id))); });
 app.get("/api/duel/:id", async (c) => {
   const u = await auth.optionalUser(c.req.header("authorization"));

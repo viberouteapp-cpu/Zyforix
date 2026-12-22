@@ -224,6 +224,36 @@ def test_duel_wagers(client, players):
     assert coins_of(client, ana) == 1200
 
 
+def test_quick_match(client, players):
+    """Random opponents: you're paired with someone who already played the same game and stake, never the same
+    person twice in a day, and only 10 random matches a day earn the base duel Coins."""
+    ana, ben, cy = players["ana"], players["ben"], players["cy"]
+    sql("UPDATE users SET coins = 1000 WHERE username IN ('ana','ben','cy')")
+    q = lambda tok, st=100, g="snake": client.post("/api/quickmatch", headers=H(tok), json={"game": g, "stake": st})
+    a = q(ana).json(); assert a["matched"] is False and a["duel"]["kind"] == "random" and coins_of(client, ana) == 900
+    assert q(cy).json()["matched"] is False                   # ana hasn't played yet, so cy waits too
+    _, _, ra = full_run(client, ana, mode="duel", duel_id=a["duel"]["id"])
+    assert q(ben, 250).json()["matched"] is False              # different stake: no match
+    b = q(ben).json(); assert b["matched"] is True and b["duel"]["id"] == a["duel"]["id"] and b["duel"]["creator"] == "ana"
+    _, _, rb = full_run(client, ben, mode="duel", duel_id=b["duel"]["id"])
+    assert rb["duel"]["status"] == "done"
+    # same pair isn't matched again the same day
+    a2 = q(ana).json(); full_run(client, ana, mode="duel", duel_id=a2["duel"]["id"])
+    assert q(ben).json()["matched"] is False
+    assert q(ben).status_code == 200 and q(ben).status_code == 429   # 3 waiting at most (250, 100, 100)
+    # daily cap on the base reward
+    for i in range(10):
+        sql("INSERT INTO duels (id, game, seed, creator_id, opponent_id, status, kind, expires_at) "
+            "SELECT %s, 'snake', 1, user_id, NULL, 'done', 'random', NOW() FROM users WHERE username = 'dee'", (f"cap{i}",))
+    sql("UPDATE users SET coins = 1000 WHERE username = 'dee'")
+    d = q(players["dee"]).json(); assert d["matched"] is True and d["duel"]["id"] == a2["duel"]["id"]
+    before = coins_of(client, players["dee"])
+    _, _, rd = full_run(client, players["dee"], mode="duel", duel_id=a2["duel"]["id"])
+    after = coins_of(client, players["dee"])
+    won = rd["duel"]["you_won"]
+    assert after - before == (200 if won else 0 if rd["duel"]["winner"] else 100)   # pot only (2×100) if won, no base Coins
+
+
 def test_replays_public_for_daily_not_practice(client, players):
     s, run, _ = full_run(client, players["ana"])
     rep = client.get(f"/api/replay/{s['run_id']}").json()

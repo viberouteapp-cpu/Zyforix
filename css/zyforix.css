@@ -466,6 +466,8 @@ body.da-lock{overflow:hidden;}
 .cc-s:focus-within span{outline:2px solid var(--z-cyan);}
 .cc-custom{min-height:44px;border-radius:12px;background:var(--z-bg3);color:var(--z-text);border:1px solid var(--z-line2);padding:0 12px;font:inherit;}
 .duel-wager{margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(255,201,74,.1);border:1px solid rgba(255,201,74,.35);}
+.qm{display:flex;flex-direction:column;gap:10px;margin:14px 0;}
+.qm .cc-stakes{grid-template-columns:repeat(3,1fr);}
 .duel-pot{color:var(--z-gold);font-weight:700;}
 .cc-msg{min-height:46px;border-radius:12px;background:var(--z-bg3);color:var(--z-text);border:1px solid var(--z-line2);padding:0 12px;font:inherit;}
 .ref-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}

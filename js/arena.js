@@ -139,14 +139,14 @@ const Arena = (() => {
           t = duels.filter(d => d.status === 'done' && !d.winner).length;
     box.innerHTML = `<div class="arena-note">Record: <b>${w}W · ${l}L · ${t}T</b> (last ${duels.length})</div>` + duels.map(d => {
       const g = GAMES[d.game];
-      const vs = d.you === 'creator' ? (d.opponent || 'waiting for a friend…') : d.creator;
+      const vs = d.you === 'creator' ? (d.opponent || (d.kind === 'random' ? 'finding an opponent…' : 'waiting for a friend…')) : d.creator;
       let status = d.status === 'done' ? (d.you_won ? '🏆 You won' : d.winner ? '💀 You lost' : '🤝 Tie')
         : d.status === 'expired' ? '⌛ Expired' : (d[d.you + '_score'] == null ? '▶ Your turn' : '⏳ Their turn');
       const mine = d[d.you + '_score'], theirs = d[(d.you === 'creator' ? 'opponent' : 'creator') + '_score'];
       const pot = d.stake ? `<small class="duel-pot">💰 ${(d.stake * 2).toLocaleString('en-US')}</small>` : '';
-      return `<div class="duel-row" data-id="${esc(d.id)}"><span>${g.icon} vs ${esc(vs)} ${pot}</span>
+      return `<div class="duel-row" data-id="${esc(d.id)}"><span>${d.kind === 'random' ? '🎲' : ''}${g.icon} vs ${esc(vs)} ${pot}</span>
         <span class="sc">${mine ?? '–'} : ${theirs === 'played' ? '?' : theirs ?? '–'}</span><span>${status}</span>
-        ${d.views ? `<small>${d.views} 👀</small>` : ''}<button class="share">${d.status === 'open' ? 'Send' : 'Share'}</button></div>`;
+        ${d.views ? `<small>${d.views} 👀</small>` : ''}${d.kind === 'random' && d.status === 'open' ? '' : `<button class="share">${d.status === 'open' ? 'Send' : 'Share'}</button>`}</div>`;
     }).join('');
     box.querySelectorAll('.duel-row').forEach(row => {
       const d = duels.find(x => x.id === row.dataset.id);
@@ -360,6 +360,21 @@ const Arena = (() => {
   }
 
   // ── duels ──────────────────────────────────────────────────────────
+  async function quickMatch() {
+    if (!Net.requireLogin()) return;
+    const game = document.querySelector('input[name=qm-g]:checked').value, stake = Number(document.querySelector('input[name=qm-s]:checked').value);
+    if (stake && typeof S !== 'undefined' && S.coins < stake) return toast(`Not enough Coins — you have ${Math.floor(S.coins).toLocaleString('en-US')}`, 'err');
+    const btn = $('qm-go'); btn.disabled = true;
+    try {
+      const r = await Net.post('/api/quickmatch', { game, stake });
+      if (stake && Net.refresh) Net.refresh();
+      toast(r.matched ? `🎲 Matched with ${r.duel.creator}! Their score is hidden — beat it.` : '🎲 Set your score — the next player who picks this game and bet plays against it.', 'info');
+      start(r.duel.game, 'duel', r.duel.id);
+    } catch (e) { toast('❌ ' + e.message, 'err'); }
+    finally { btn.disabled = false; }
+  }
+  if ($('qm-go')) $('qm-go').onclick = quickMatch;
+
   async function createDuel(game) {
     if (!Net.requireLogin()) return;
     ShareKit.composer(game, d => { toast('⚔️ Challenge created — set your score, then send it!', 'info'); start(d.game, 'duel', d.id); });
