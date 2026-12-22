@@ -106,7 +106,7 @@ const Arena = (() => {
     box.innerHTML = `<div class="lb-tabs">${tabs}</div>
       <table class="arena-table"><thead><tr><th>#</th><th>Player</th><th>Score</th><th>Prize</th><th></th></tr></thead>
       <tbody>${rows || '<tr><td colspan="5" class="empty">No verified scores yet today — be first!</td></tr>'}</tbody></table>
-      <div class="arena-note">Top 10 per game win $FORGE when the day ends (needs ≥ ${daily.min_players} players). Every score here was replayed and verified by the server.</div>`;
+      <div class="arena-note">Top 10 per game win test $FORGE when the day ends (needs ≥ ${daily.min_players} players). Every score here was replayed and verified by the server.</div>`;
     box.querySelectorAll('.lb-tab').forEach(b => b.onclick = () => { tab = b.dataset.g; renderBoard(); });
     box.querySelectorAll('.watch').forEach(b => b.onclick = () => watch(b.dataset.run));
   }
@@ -285,7 +285,7 @@ const Arena = (() => {
       $('ao-result').style.display = 'block';
       $('ao-result').innerHTML = `<div class="res-score">${st.score.toLocaleString()}</div>
         <div class="res-sub">Practice as a guest — not saved</div>
-        <p>Connect a wallet or open in Telegram to play today's challenge, climb a league and win $FORGE.</p>
+        <p>Connect a wallet or open in Telegram to play today's challenge, climb a league and win test $FORGE.</p>
         <div class="res-btns"><button class="action-btn" onclick="Arena.close();switchToWalletTab()">🔗 Sign in</button>
         <button class="action-btn secondary" onclick="Arena.close()">✕ Close</button></div>`;
       return;
