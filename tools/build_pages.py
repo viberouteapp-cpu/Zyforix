@@ -89,7 +89,7 @@ def nav(active):
   <div class="zp-bar">
     {bar_inner(active)}
     <a class="zp-acct" id="zp-acct" href="/?tab=wallet" hidden></a>
-    <a class="zp-play" href="/">▶ Play</a>
+    <a class="zp-play" href="/" aria-label="Play">▶<span> Play</span></a>
   </div>
 </header>
 """

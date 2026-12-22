@@ -232,6 +232,7 @@ function updateUI(){
   const c=fmtCoins(S.coins);
   document.getElementById('balance-display')&&(document.getElementById('balance-display').textContent=c+' 🪙');
   document.getElementById('nav-balance')&&(document.getElementById('nav-balance').textContent='🪙 '+c+' · 💎 '+fmt(S.balance,2));
+  accountPill();
   ['shop-balance','airdrop-balance'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=c+' 🪙';});
   const ePct=(S.energy/S.maxEnergy*100);
   const eb=document.getElementById('energy-bar');if(eb){eb.style.width=ePct+'%';eb.style.background=S.energy<20?'linear-gradient(90deg,var(--red),#ff8c00)':'linear-gradient(90deg,var(--cyan),var(--green))';}
@@ -265,9 +266,20 @@ function renderTxHistory(){
   h.innerHTML=S.txLog.slice(0,12).map(t=>`<div class="tx-item"><span class="tx-type">${t.type}</span><span class="tx-amount">${t.amount}</span><span class="tx-time">${t.time}</span></div>`).join('');
 }
 
+/** Header account button: signed in, it shows your Coins and test $FORGE (the wallet address is in its tooltip and
+ *  the Wallet tab); signed out, it says Connect Wallet. One button, always visible, on every screen size. */
+function accountPill(){
+  const btn=document.getElementById('connect-btn'); if(!btn)return;
+  const signedIn=typeof Net!=='undefined'&&!!Net.token;
+  if(!signedIn){ if(btn.classList.contains('connected')){btn.textContent='🔗 Connect Wallet';btn.classList.remove('connected');btn.title='';} return; }
+  btn.textContent='🪙 '+fmtCoins(S.coins)+' · 💎 '+fmt(S.balance,2);
+  btn.classList.add('connected');
+  const a=S.walletAddress;
+  btn.title=(a?'Wallet '+a.slice(0,6)+'…'+a.slice(-4)+' · ':'Signed in with Telegram · ')+'open your wallet';
+  btn.setAttribute('aria-label','Your balance: '+fmtCoins(S.coins)+' Coins and '+fmt(S.balance,2)+' test FORGE. Open wallet');
+}
 function showConnectedWallet(addr){
-  const btn=document.getElementById('connect-btn');
-  if(btn){btn.textContent='✅ '+addr.slice(0,6)+'...'+addr.slice(-4);btn.classList.add('connected');}
+  accountPill();
   const nc=document.getElementById('wallet-not-connected');const cv=document.getElementById('wallet-connected-view');
   if(nc)nc.style.display='none';if(cv)cv.style.display='block';
   const ca=document.getElementById('connected-addr');if(ca)ca.textContent=addr;

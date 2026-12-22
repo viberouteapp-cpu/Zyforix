@@ -57,15 +57,26 @@
     top.querySelectorAll('.zp-links a').forEach((a) => a.addEventListener('click', () => top.classList.remove('open')));
   }
 
-  /** Content pages: show who is signed in (from the game's saved wallet session), or a connect link. */
-  function account() {
+  /** Content pages: the same account button as the game page. Signed in, it shows Coins and test $FORGE. */
+  async function account() {
     const el = document.getElementById('zp-acct');
     if (!el) return;
-    let addr = null;
-    try { addr = (JSON.parse(localStorage.getItem('zyforix_session') || 'null') || {}).address || null; } catch (e) {}
-    if (addr && /^0x[0-9a-f]{40}$/i.test(addr)) { el.textContent = '✓ ' + addr.slice(0, 6) + '…' + addr.slice(-4); el.title = 'Signed in — open your wallet'; el.classList.remove('guest'); }
-    else { el.textContent = '🔗 Connect wallet'; el.classList.add('guest'); }
-    el.hidden = false;
+    let sess = null;
+    try { sess = JSON.parse(localStorage.getItem('zyforix_session') || 'null'); } catch (e) {}
+    const addr = sess && /^0x[0-9a-f]{40}$/i.test(sess.address || '') ? sess.address : null;
+    const guest = () => { el.textContent = '🔗 Connect wallet'; el.classList.add('guest'); el.title = ''; el.hidden = false; };
+    if (!sess || !sess.token || !addr) return guest();
+    el.textContent = '✓ ' + addr.slice(0, 6) + '…' + addr.slice(-4); el.classList.remove('guest'); el.hidden = false;
+    try {
+      const ctl = new AbortController(); setTimeout(() => ctl.abort(), 12000);
+      const r = await fetch(API + '/api/me', { headers: { Authorization: 'Bearer ' + sess.token }, signal: ctl.signal, cache: 'no-store' });
+      if (r.status === 401) return guest();
+      if (!r.ok) return;
+      const me = await r.json();
+      const coins = Math.floor(Number(me.coins) || 0), forge = Number(me.balance) || 0;
+      el.textContent = '🪙 ' + (coins >= 1e6 ? (coins / 1e6).toFixed(1) + 'M' : coins.toLocaleString()) + ' · 💎 ' + forge.toFixed(2);
+      el.title = 'Wallet ' + addr.slice(0, 6) + '…' + addr.slice(-4) + ' · open your wallet';
+    } catch (e) { /* keep the address */ }
   }
 
   window.ZP = { api, fmt, esc, dur, API };

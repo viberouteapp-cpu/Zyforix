@@ -19,13 +19,12 @@ nav.zp-top.zp-home{position:fixed;top:0;left:0;right:0;z-index:1000;display:bloc
 .zp-home .zp-bar{max-width:1280px;}
 .zp-home .nav-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
 .zp-home .zp-links + .zp-menu + .nav-right{margin-left:8px;}
-/* Same link positions as the content pages: drop the level chip (shown above the games) and, on narrower
-   desktops, the balance chip (shown in the game area banner). */
-.zp-home .level-badge{display:none!important;}
-@media (max-width:1279px){ .zp-home .nav-stat{display:none!important;} }
+/* Balances live in the account button (see accountPill in game.js), so the separate chips aren't needed. */
+.zp-home .level-badge,.zp-home .nav-stat{display:none!important;}
+.zp-home .connect-btn.connected{font-variant-numeric:tabular-nums;}
 /* Signed-in chip on the content pages (filled in by pages.js from the saved session). */
 .zp-acct{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;font-weight:700;font-size:.82rem;text-decoration:none;white-space:nowrap;
-  color:var(--z-green)!important;border:1px solid rgba(61,255,168,.4);background:rgba(61,255,168,.07);font-family:var(--z-mono);}
+  color:var(--z-green)!important;border:1px solid rgba(61,255,168,.4);background:rgba(61,255,168,.07);font-variant-numeric:tabular-nums;}
 .zp-acct.guest{color:var(--z-text)!important;border-color:var(--z-line2);background:rgba(255,255,255,.04);font-family:var(--z-ui);}
 .zp-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--z-text)!important;flex-shrink:0;}
 .zp-brand img{width:34px;height:34px;border-radius:9px;}
@@ -46,7 +45,8 @@ nav.zp-top.zp-home{position:fixed;top:0;left:0;right:0;z-index:1000;display:bloc
   .zp-top.open .zp-links{display:flex;}
   .zp-bar .zp-play{order:3;}
 }
-@media (max-width:620px){ .zp-menu span{display:none;} .zp-acct{display:none;} .zp-bar{gap:8px;padding:0 12px;} }
+@media (max-width:620px){ .zp-menu span{display:none;} .zp-acct{padding:8px 10px;font-size:.78rem;} .zp-bar{gap:8px;padding:0 12px;} }
+@media (max-width:400px){ .zp-acct.guest{display:none;} }
 /* Game page on phones: keep logo, menu, avatar and wallet; level and sound live in the profile and bottom bar. */
 @media (max-width:620px){
   .zp-home .level-badge{display:none!important;}
@@ -194,3 +194,11 @@ nav.zp-top.zp-home{position:fixed;top:0;left:0;right:0;z-index:1000;display:bloc
 .zp-home .connect-btn{font-family:var(--z-ui)!important;font-weight:800!important;font-size:.88rem!important;letter-spacing:0!important;text-transform:none!important;
   border-radius:12px!important;padding:9px 16px!important;min-height:40px;white-space:nowrap;}
 @media (max-width:620px){ .zp-home .connect-btn{font-size:.8rem!important;padding:9px 10px!important;} }
+/* Very small phones: keep the balance whole; the Play button shrinks to its icon. */
+@media (max-width:400px){
+  .zp-play span{display:none;}
+  .zp-play{padding:9px 11px;}
+  .zp-acct{padding:8px 8px;font-size:.72rem;gap:4px;}
+  .zp-home .connect-btn{max-width:none!important;font-size:.72rem!important;padding:9px 8px!important;}
+  .zp-home .nav-right{gap:5px;}
+}
