@@ -179,12 +179,19 @@ function tgOpen(url) {
     return true;
   } catch (e) { return false; }
 }
+function singleEncodeWcUri(url) {
+  return url.replace(/([?&]uri=)(wc%253A[^&#]*)/i, (m, k, v) => { try { return k + decodeURIComponent(v); } catch (e) { return m; } });
+}
 // Inside Telegram, route every window.open (the WalletConnect wallet list uses it) through openLink.
 (function patchTelegramOpen() {
   if (!inTelegram()) return;
   const native = window.open.bind(window);
   window.open = function (url, target, features) {
-    const u = String(url || '');
+    let u = String(url || '');
+    // WalletConnect's modal double-encodes the pairing URI on Telegram Android, expecting Telegram to decode it once.
+    // openLink passes https links through as they are, so the wallet received "wc%3A…" and showed "Invalid deeplink".
+    // Hand wallets the standard, singly encoded uri=wc%3A… instead.
+    if (/^https?:\/\//.test(u)) u = singleEncodeWcUri(u);
     if (/^https?:\/\//.test(u) && tgOpen(u)) return null;
     return native(url, target, features);
   };
