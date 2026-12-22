@@ -197,6 +197,36 @@ function singleEncodeWcUri(url) {
   };
 })();
 
+// In Chrome on Android, the wallet list opens wallets through app links such as trust://wc?uri=…, which Chrome can
+// silently ignore (Trust never opens) or turn into a blank tab (MetaMask). Send them as Android intent links
+// instead: Chrome opens the installed wallet straight away and stays on this page; without the app installed it
+// goes to the wallet's own web link.
+const WALLET_APPS = {
+  trust:    { pkg: 'com.wallet.crypto.trustapp', web: 'https://link.trustwallet.com/' },
+  metamask: { pkg: 'io.metamask', web: 'https://metamask.app.link/' },
+  rainbow:  { pkg: 'me.rainbow', web: 'https://rnbwapp.com/' },
+  okex:     { pkg: 'com.okinc.okex.gp' }, bitkeep: { pkg: 'com.bitkeep.wallet' }, safepalwallet: { pkg: 'io.safepal.wallet' },
+  cbwallet: { pkg: 'org.toshi' }, zerion: { pkg: 'io.zerion.android' }, uniswap: { pkg: 'com.uniswap.mobile' },
+};
+function androidIntentFor(url) {
+  const m = /^([a-z][a-z0-9+.-]*):\/\/(.*)$/i.exec(url);
+  if (!m || /^(https?|intent|about|javascript|data|blob)$/i.test(m[1])) return null;
+  const scheme = m[1].toLowerCase(), rest = m[2], app = WALLET_APPS[scheme];
+  let tail = 'scheme=' + scheme + ';';
+  if (app && app.pkg) tail += 'package=' + app.pkg + ';';
+  if (app && app.web) tail += 'S.browser_fallback_url=' + encodeURIComponent(app.web + rest) + ';';
+  return 'intent://' + rest + '#Intent;' + tail + 'end';
+}
+(function patchAndroidWalletLinks() {
+  if (inTelegram() || !/Android/i.test(navigator.userAgent)) return;
+  const native = window.open.bind(window);
+  window.open = function (url, target, features) {
+    const intent = androidIntentFor(String(url || ''));
+    if (intent) { location.href = intent; return null; }
+    return native(url, target, features);
+  };
+})();
+
 /** Deep links that open this page inside a wallet's own browser (keeps ?ref, ?tab, ?duel). */
 function walletBrowserLink(wallet) {
   const full = location.href.split('#')[0];
@@ -311,7 +341,9 @@ async function getWalletConnectProvider() {
       name: 'Zyforix', description: 'Retro arcade with skill-based competitions.',
       url: location.origin, icons: [location.origin + '/android-chrome-192x192.png'],
       // Where the wallet sends the player back after approving.
-      redirect: inTelegram() ? { universal: 'https://t.me/ZyforixGameBot' } : { universal: location.origin },
+      // On the web there is no link that returns to the player's own browser: a link to this site makes some wallets
+      // (MetaMask) open the game in their built-in browser instead. So only Telegram gets one.
+      ...(inTelegram() ? { redirect: { universal: 'https://t.me/ZyforixGameBot' } } : {}),
     },
   });
   _wcProvider.on('disconnect', () => { if (Net.provider === _wcProvider) { Net.provider = null; _activeProvider = null; } });
