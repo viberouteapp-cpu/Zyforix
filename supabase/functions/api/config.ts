@@ -42,6 +42,14 @@ export const config = {
   JOBS_TOKEN: env("JOBS_TOKEN") || env("ADMIN_TOKEN"),
 
   STRIPE_SECRET_KEY: env("STRIPE_SECRET_KEY"),
+  // Paystack (Naira and other African currencies). The secret key enables it; the webhook signing secret (whsec_…)
+  // verifies the newer Paystack-Signature header, otherwise the older X-Paystack-Signature (keyed with the secret key).
+  PAYSTACK_SECRET_KEY: env("PAYSTACK_SECRET_KEY"),
+  PAYSTACK_WEBHOOK_SECRET: env("PAYSTACK_WEBHOOK_SECRET"),
+  PAYSTACK_CURRENCY: env("PAYSTACK_CURRENCY", "NGN"),
+  PAYSTACK_PRICES: env("PAYSTACK_PRICES"),           // optional JSON {"coins_10k": 2800, ...} in whole currency units
+  PAYSTACK_USD_RATE: env("PAYSTACK_USD_RATE", "1400"),  // currency units per US$1, for revenue reports only
+  PAYSTACK_API: env("PAYSTACK_API", "https://api.paystack.co"),
   // Tests only: point the Stripe client at a local fake (ignored outside ENV=development).
   STRIPE_API_BASE: env("STRIPE_API_BASE"),
   STRIPE_WEBHOOK_SECRET: env("STRIPE_WEBHOOK_SECRET"),

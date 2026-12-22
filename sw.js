@@ -3,7 +3,7 @@
  * - Page navigations: network first, cached page when offline.
  * - Never touches API calls (Supabase is another origin), wallet traffic or POST requests,
  *   so no account data, balances or transactions are ever cached. */
-const VERSION = 'zy-v13';
+const VERSION = 'zy-v14';
 const SHELL = ['/', '/css/zyforix.css', '/css/pages.css', '/js/pages.js', '/js/fx.js', '/js/share.js', '/js/config.js', '/js/engines/zy-engines.js', '/js/net.js', '/js/game.js', '/js/arena.js', '/js/daily.js', '/js/premium.js', '/js/app.js',
                '/android-chrome-192x192.png', '/favicon-32x32.png'];
 

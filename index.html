@@ -12,7 +12,7 @@
 <meta name="author" content="Swapplee Technologies Ltd.">
 <meta name="robots" content="index, follow">
 <meta property="og:title" content="Zyforix — Play. Compete. Level Up.">
-<meta property="og:description" content="A retro arcade with a verified daily Arena, leagues and duels. Testnet prizes only: no real money involved.">
+<meta property="og:description" content="A retro arcade with a verified daily Arena, leagues and duels. Free to play. Prizes are test $FORGE with no monetary value.">
 <meta property="og:image" content="https://www.zyforix.com/Zyforix%20Logo.png">
 <meta property="og:image:width" content="512">
 <meta property="og:image:height" content="512">
@@ -555,7 +555,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
   "@context": "https://schema.org",
   "@type": "WebApplication",
   "name": "Zyforix",
-  "description": "Play-to-Earn gaming platform on Polygon Amoy Testnet. Earn $FORGE tokens playing retro and brain games.",
+  "description": "A free retro arcade with 14 games and skill-based competitions. Arena winners receive test $FORGE on the Polygon Amoy testnet (no monetary value).",
   "applicationCategory": "Game",
   "operatingSystem": "Web Browser",
   "offers": {
@@ -603,7 +603,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
   <div class="hero-inner">
     <div class="hero-badge"><span class="live-dot"></span>POLYGON AMOY TESTNET · 14 GAMES · LIVE ARENA</div>
     <h1 class="hero-title"><span>PLAY.</span> <span>COMPETE.</span> <span class="hl">LEVEL UP.</span></h1>
-    <p class="hero-sub">Your next favourite arcade universe is here. Play classic-inspired games, conquer daily challenges, build your reputation and earn eligible <b>$FORGE</b> rewards.</p>
+    <p class="hero-sub">Your next favourite arcade universe is here. Play classic-inspired games, conquer daily challenges, build your reputation and win test <b>$FORGE</b> in skill competitions.</p>
     <div class="hero-btns">
       <button class="btn-primary btn-xl" onclick="openGame('arena')">▶ PLAY NOW</button>
       <a class="btn-ghost btn-xl" href="#arena-hub">EXPLORE THE ARENA</a>
@@ -737,7 +737,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
   <div class="currency-row">
     <div class="cur-card"><b>🪙 Coins</b><span>Earned from every game. Spend on upgrades, power-ups and skins. Not withdrawable.</span></div>
     <div class="cur-card"><b>⭐ XP</b><span>Earned from every game. Raises your level and unlocks cosmetics.</span></div>
-    <div class="cur-card gold"><b>💎 Test $FORGE</b><span>Won only by top Arena players. A testnet token on Polygon Amoy, with no monetary value.</span></div>
+    <div class="cur-card gold"><b>💎 Test $FORGE</b><span>Won only in competitions: the daily Arena, weekly leagues and the trivia championship. A testnet token on Polygon Amoy, with no monetary value.</span></div>
   </div>
   <p class="section-sub" style="margin-top:18px">Total supply: 100,000,000 $FORGE. The planned distribution is shown below. Any mainnet launch will be announced separately, and no date is confirmed.</p>
   <div class="grid-2" style="align-items:center;">
@@ -768,7 +768,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
 <div class="game-wrapper">
   <div class="section-label" style="margin-bottom:8px">// GAME ARENA</div>
   <div style="display:flex;align-items:center;gap:14px;margin-bottom:8px;flex-wrap:wrap;">
-    <h2 class="section-title" style="margin-bottom:0">Play & <span>Earn Now</span></h2>
+    <h2 class="section-title" style="margin-bottom:0">Pick a <span>game</span></h2>
     <div id="level-display" class="level-badge">LVL 1 · 0 XP</div>
     <div id="diff-display" class="diff-badge diff-easy">EASY</div>
   </div>
@@ -816,7 +816,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
       <div class="game-body arena-body">
         <div id="arena-invite" class="arena-invite" style="display:none"></div>
         <p class="arena-intro">Everyone gets the same Snake, Tetris and Shooter level today. Your best of 3 tries counts.
-          The server replays every run to verify it, so the leaderboard is real. Top 10 per game win <b>$FORGE</b>; every run earns <b>Coins</b>.</p>
+          The server replays every run to verify it, so the leaderboard is real. Top 10 per game win <b>test $FORGE</b>; every run earns <b>Coins</b>.</p>
         <div class="arena-cards" id="arena-cards"></div>
         <div class="arena-grid">
           <section class="arena-sec"><h3>📊 Today's leaderboard</h3><div id="arena-board"></div></section>
@@ -834,7 +834,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
         <div class="game-topbar-stats">
           <div class="stat-pill"><span class="label">BALANCE</span><span class="val" id="balance-display">0 🪙</span></div>
           <div class="stat-pill"><span class="label">SESSION</span><span class="val" id="session-time">00:00</span></div>
-          <div class="stat-pill"><span class="label">RATE</span><span class="val" id="mine-rate-display">0.00003/tap</span></div>
+          <div class="stat-pill"><span class="label">RATE</span><span class="val" id="mine-rate-display">0.30 🪙/tap</span></div>
         </div>
       </div>
       <div class="game-body">
@@ -1163,7 +1163,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
     <!-- SHOP -->
     <div class="game-panel" id="tab-shop">
       <div class="game-topbar">
-        <div class="game-topbar-title">🛒 FORGE SHOP</div>
+        <div class="game-topbar-title">🛒 COIN SHOP</div>
         <div class="game-topbar-stats">
           <div class="stat-pill"><span class="label">BALANCE</span><span class="val" id="shop-balance">0 🪙</span></div>
           <div class="stat-pill"><span class="label">SHIELDS</span><span class="val" id="shop-shield-nav">0</span></div>
@@ -1201,7 +1201,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           </div>
           <div class="shop-item">
             <div class="si-icon">💎</div><div class="si-name">1.5× MULTIPLIER</div>
-            <div class="si-desc">1.5× all earnings for next 50 actions. Stackable.</div>
+            <div class="si-desc">1.5× arcade Coins for your next 50 actions. Stackable.</div>
             <div class="si-cost">🪙 1,200 Coins</div><div class="si-owned" id="s-mult">Actions left: 0</div>
             <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('multiplier')">Buy</button>
           </div>
@@ -1225,7 +1225,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           </div>
           <div class="shop-item">
             <div class="si-icon">💫</div><div class="si-name">2× EARN PASS (1HR)</div>
-            <div class="si-desc">All game earnings doubled for 1 full hour.</div>
+            <div class="si-desc">Arcade Coins doubled for 1 full hour.</div>
             <div class="si-cost">🪙 6,000 Coins</div><div class="si-owned" id="s-earnpass">Inactive</div>
             <button class="action-btn purple" style="margin-top:6px;width:100%;" onclick="shopBuy('earnpass')">Buy</button>
           </div>
@@ -1350,38 +1350,38 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           <div class="airdrop-card">
             <div class="airdrop-pulse"></div>
             <div class="ac-icon">🎰</div><div class="ac-title">LUCKY SPIN</div>
-            <div class="ac-desc">Spin for 20 to 300 Coins</div>
+            <div class="ac-desc">Once a day. Odds: 4% 300 · 14% 150 · 42% 60 · 40% 20 Coins</div>
             <div class="ac-cost">🪙 100 Coins to spin</div>
             <button class="action-btn purple" onclick="airdropClaim('spin')">Spin Now</button>
           </div>
           <div class="airdrop-card">
             <div class="airdrop-pulse"></div>
             <div class="ac-icon">🌊</div><div class="ac-title">DAILY WAVE DROP</div>
-            <div class="ac-desc">Claim your share of the daily community wave pool</div>
+            <div class="ac-desc">20 free Coins, once a day</div>
             <div class="ac-cost">🆓 Free</div>
             <button class="action-btn purple" onclick="airdropClaim('wave')">Claim Wave</button>
           </div>
           <div class="airdrop-card">
             <div class="ac-icon">🏆</div><div class="ac-title">CHAMPION DROP</div>
-            <div class="ac-desc">Champion drops are now the weekly Arena leagues: top 3 of every league group win $FORGE.</div>
+            <div class="ac-desc">Champion drops are now the weekly Arena leagues: top 3 of every league group win test $FORGE.</div>
             <div class="cs-badge">WEEKLY · LIVE</div>
             <button class="action-btn" style="margin-top:10px;" onclick="airdropClaim('champion')">Check Eligibility</button>
           </div>
           <div class="airdrop-card">
             <div class="ac-icon">🧪</div><div class="ac-title">TESTER BADGE DROP</div>
-            <div class="ac-desc">Early testnet testers get a bonus. Limited to first 1,000 connections.</div>
+            <div class="ac-desc">A one-time 50 Coin thank-you for testing Season 2.</div>
             <div class="ac-cost">💰 Free for early testers</div>
             <button class="action-btn" onclick="airdropClaim('tester')">Claim Badge</button>
           </div>
           <div class="airdrop-card">
             <div class="ac-icon">🔗</div><div class="ac-title">REFERRAL DROP</div>
-            <div class="ac-desc">Earn 5% of your friends' Coins and 5% of the $FORGE prizes they win</div>
+            <div class="ac-desc">Once friends you invite become active (a few days of real play), you get 5% of the Coins they earn (up to 2,000 per friend) and 5% of their prizes (up to 5 test $FORGE per friend), plus milestone rewards.</div>
             <div class="ac-cost">Free — share your link</div>
             <button class="action-btn secondary" onclick="copyReferral()">📋 Copy Referral Link</button>
           </div>
           <div class="airdrop-card">
             <div class="ac-icon">✈️</div><div class="ac-title">TELEGRAM DROP</div>
-            <div class="ac-desc">Join our Telegram channel and bot to earn an exclusive airdrop bonus</div>
+            <div class="ac-desc">Join the channel for announcements, weekly results and new events</div>
             <div class="cs-badge">ACTIVE · LIVE</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px;">
               <a class="tg-link" href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener">🤖 Bot</a>
@@ -1407,7 +1407,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           <div style="text-align:center;margin-bottom:18px;">
             <div style="font-size:3.5rem;margin-bottom:8px;">✈️</div>
             <div style="font-family:var(--font-head);font-size:1.1rem;color:#00aaff;margin-bottom:8px;">Zyforix on Telegram</div>
-            <p style="color:var(--text2);font-size:.88rem;line-height:1.7;max-width:500px;margin:0 auto;">Play games, mine $FORGE, withdraw tokens, get airdrop notifications — all without leaving Telegram.</p>
+            <p style="color:var(--text2);font-size:.88rem;line-height:1.7;max-width:500px;margin:0 auto;">Play every game, compete in the Arena, claim test $FORGE and get weekly results — all without leaving Telegram.</p>
           </div>
           <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:18px;">
             <a class="action-btn tg-btn" href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;">🤖 Open Bot</a>
@@ -1424,16 +1424,18 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
           <div class="tg-card">
             <div class="tg-card-title">🤖 @ZyforixGameBot — Commands</div>
             <ul class="tg-commands">
-              <li><code>/start</code><span>— Launch bot & create account</span></li>
-              <li><code>/mine</code><span>— Start or collect a 1-hour mining session</span></li>
+              <li><code>/start</code><span>— Open the game and create your account</span></li>
+              <li><code>/arena</code><span>— Today's Arena challenge</span></li>
+              <li><code>/mine</code><span>— Start mining, then /tap for Coins</span></li>
               <li><code>/balance</code><span>— Check your Coins and $FORGE</span></li>
               <li><code>/daily</code><span>— Claim daily bonus (up to 500 Coins on day 7)</span></li>
-              <li><code>/games</code><span>— Browse & play games</span></li>
-              <li><code>/withdraw [amount]</code><span>— Withdraw to your wallet</span></li>
-              <li><code>/referral</code><span>— Get referral link (earn 5% of friends' mining)</span></li>
-              <li><code>/leaderboard</code><span>— View top 10 miners this week</span></li>
-              <li><code>/shop</code><span>— Browse speed boosts, pickaxes, passes</span></li>
-              <li><code>/airdrop</code><span>— Check active airdrop campaigns</span></li>
+              <li><code>/store</code><span>— Memberships, Coin packs and skins with Stars</span></li>
+              <li><code>/withdraw</code><span>— Claim test $FORGE to your wallet</span></li>
+              <li><code>/referral</code><span>— Your invite link and active friends</span></li>
+              <li><code>/leaderboard</code><span>— Season standings</span></li>
+              <li><code>/shop</code><span>— Coin shop: boosts and power-ups</span></li>
+              <li><code>/airdrop</code><span>— Daily spin, wave and tester drops</span></li>
+              <li><code>/paysupport</code><span>— Help with a payment</span></li>
             </ul>
           </div>
         </div>
@@ -1457,7 +1459,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
             </div>
             <div style="font-size:2.5rem;margin-bottom:10px;">🔗</div>
             <h3 style="font-family:var(--font-head);color:#fff;margin-bottom:6px;font-size:.95rem;">Connect Your Wallet</h3>
-            <p style="color:var(--text2);font-size:.82rem;margin-bottom:14px;line-height:1.6;">Choose a wallet to connect to Polygon Amoy and withdraw your earned $FORGE on-chain.</p>
+            <p style="color:var(--text2);font-size:.82rem;margin-bottom:14px;line-height:1.6;">Choose a wallet to connect to Polygon Amoy and claim the test $FORGE you have won.</p>
             <div class="gas-explainer">
               <strong>⛽ You need test POL for gas fees</strong><br>
               Polygon requires a small amount of <span style="color:var(--gold)">POL</span> to process withdrawals — typically <strong>~0.001–0.01 POL</strong>.<br>
@@ -1475,7 +1477,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
               <div class="faucet-grid">
                 <div class="faucet-card">
                   <div class="faucet-card-title">🟣 Polygon Official</div>
-                  <div class="faucet-card-desc">Official faucet. Requires Twitter/Discord.</div>
+                  <div class="faucet-card-desc">Official faucet. Requires an X or Discord account.</div>
                   <div class="faucet-limit">📦 ~0.5 POL/day</div>
                   <a class="action-btn" style="display:inline-flex;align-items:center;gap:5px;text-decoration:none;font-size:.63rem;padding:7px 12px;" href="https://faucet.polygon.technology/" target="_blank" rel="noopener">Open ↗</a>
                 </div>
@@ -1593,7 +1595,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
   <div class="tg-hero">
     <div><div class="section-label">// TELEGRAM</div>
       <h2 class="section-title">Your arcade, <span>in your chats</span></h2>
-      <p class="section-sub">Open Zyforix inside Telegram: same account, same Arena, same leaderboard. Buy skins and the Forge Pass with Telegram Stars, and invite friends with your referral link.</p>
+      <p class="section-sub">Open Zyforix inside Telegram: same account, same Arena, same leaderboard. Buy memberships, Coin packs and skins with Telegram Stars, and invite friends with your referral link.</p>
       <a class="btn-tg btn-xl" href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener">✈️ Open @ZyforixGameBot</a></div>
     <div class="tg-phone" aria-hidden="true"><canvas class="gc-icon" data-icon="ship" width="96" height="96"></canvas><span>ZYFORIX</span></div>
   </div>
@@ -1603,7 +1605,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
   <div class="section-label">// FAQ</div>
   <h2 class="section-title">Good <span>questions</span></h2>
   <div class="faq-list">
-    <details class="faq"><summary>Is Zyforix free to play?</summary><p>Yes. Every game is free. Coin packs, skins and the Forge Pass are optional cosmetics and conveniences. Arena scores can't be bought.</p></details>
+    <details class="faq"><summary>Is Zyforix free to play?</summary><p>Yes. Every game is free. Arcade Plus, VIP, Coin packs and skins are optional cosmetics and conveniences. Arena scores can't be bought.</p></details>
     <details class="faq"><summary>What is test $FORGE?</summary><p>$FORGE currently runs on the Polygon Amoy testnet. Testnet tokens have no monetary value. You can claim the test $FORGE you win to your wallet to try the full flow.</p></details>
     <details class="faq"><summary>Will test $FORGE become mainnet $FORGE?</summary><p>There is a <em>proposed</em> Early Player Programme under which test $FORGE earned through verified play before a published cutoff may qualify for mainnet $FORGE. It is not a guaranteed entitlement, no ratio or date is confirmed, and purchases never count. <a href="/early-players">Read how it would work</a>.</p></details>
     <details class="faq"><summary>How do you stop cheating?</summary><p>Arena games are deterministic. Your inputs are sent to the server, which replays the run from the same seed and only counts the score it reproduces. Balances and rewards live on the server, and withdrawals use one-time signed vouchers.</p></details>

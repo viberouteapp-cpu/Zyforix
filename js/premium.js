@@ -3,6 +3,10 @@ const TIERS_NAME = { plus: 'Arcade Plus', vip: 'VIP' };
  * Purchases are confirmed by the server (Stripe webhooks / Telegram payments); the page only shows what the server says. */
 const Premium = (() => {
   let store = null, mine = null, interval = 'month';
+  // Payment method on the web: card (Stripe, USD) or Paystack (local currency). Players in Africa default to Paystack.
+  let method = (() => { try { return localStorage.getItem('zy_pay') || (/^Africa\//.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '') ? 'paystack' : 'card'); } catch (e) { return 'card'; } })();
+  const LOCALE = { NGN: 'en-NG', GHS: 'en-GH', KES: 'en-KE', ZAR: 'en-ZA', XOF: 'fr-CI' };   // shows ₦ / GH₵ / Ksh / R
+  const money = (minor, cur) => { try { return new Intl.NumberFormat(LOCALE[cur] || undefined, { style: 'currency', currency: cur, maximumFractionDigits: 0 }).format(minor / 100); } catch (e) { return cur + ' ' + Math.round(minor / 100).toLocaleString(); } };
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const usd = c => '$' + (c / 100).toFixed(2);
   const inTg = () => !!(window.Telegram && Telegram.WebApp && Telegram.WebApp.initData);
@@ -42,39 +46,80 @@ const Premium = (() => {
     }
     catch (e) { toast('💳 ' + e.message, 'err'); }
   }
+  /** Ask once for a receipt email (Paystack requires one); remembered on this device only. */
+  function askEmail() {
+    return new Promise((resolve) => {
+      let saved = ''; try { saved = localStorage.getItem('zy_receipt_email') || ''; } catch (e) {}
+      const d = document.createElement('dialog'); d.className = 'pm-dialog';
+      d.innerHTML = `<form method="dialog"><h3>Email for your receipt</h3>
+        <p>Paystack sends your receipt here. Zyforix doesn't keep it.</p>
+        <input type="email" name="email" required autocomplete="email" inputmode="email" placeholder="you@example.com" value="${esc(saved)}">
+        <div class="pm-dialog-actions"><button type="button" class="btn-ghost" value="cancel">Cancel</button><button type="submit" class="btn-primary" value="ok">Continue to Paystack</button></div></form>`;
+      document.body.appendChild(d);
+      const input = d.querySelector('input'), done = (v) => { d.close(); d.remove(); resolve(v); };
+      d.querySelector('[value=cancel]').onclick = () => done(null);
+      d.addEventListener('cancel', (e) => { e.preventDefault(); done(null); });
+      d.querySelector('form').onsubmit = (e) => { e.preventDefault(); if (!input.checkValidity()) { input.reportValidity(); return; }
+        try { localStorage.setItem('zy_receipt_email', input.value.trim()); } catch (x) {} done(input.value.trim()); };
+      d.showModal(); input.focus();
+    });
+  }
+  async function paystack(sku) {
+    if (!Net.requireLogin()) return;
+    const email = await askEmail(); if (!email) return;
+    try { const r = await Net.post('/api/paystack/checkout', { sku, email }); toast('🔗 Opening Paystack…', 'info'); location.href = r.authorization_url; }
+    catch (e) { toast('💳 ' + e.message, 'err'); }
+  }
   async function buy(key) {
     if (!Net.requireLogin()) return;
     try { const r = await Net.post('/api/checkout', { item_key: key }); openUrl(r.checkout_url); toast('🔗 Secure checkout opened', 'info'); }
     catch (e) { toast('💳 ' + e.message, 'err'); }
   }
   function render(box) {
-    const tier = mine && mine.tier, T = store.tiers, web = store.web_payments, tg = inTg();
+    const tier = mine && mine.tier, T = store.tiers, tg = inTg();
+    const ps = !tg && store.paystack && store.paystack.enabled ? store.paystack : null;
+    if (!ps && method === 'paystack') method = 'card';
+    if (ps && !store.web_payments) method = 'paystack';
+    const usePs = !!ps && method === 'paystack', web = store.web_payments || usePs;
+    const psSku = (k) => `${k}_${interval === 'year' ? 365 : 30}`;
     const cur = tier ? `<div class="pm-current">${badge(tier)} <b>${esc(T[tier].name)}</b> · active until ${new Date(mine.until).toLocaleDateString()}
         ${mine.memberships.some(m => m.source === 'stripe' && m.status !== 'refunded') ? `<button type="button" class="btn-ghost" data-act="portal">Manage billing</button>` : ''}</div>` : '';
     const plan = (k, t) => {
-      const price = tg ? `⭐ ${t.stars_30d} <small>/ 30 days</small>` : `${usd(t.usd[interval])} <small>/ ${interval}</small>`;
+      const pi = usePs && ps.items[psSku(k)];
+      const price = tg ? `⭐ ${t.stars_30d} <small>/ 30 days</small>`
+        : usePs ? (pi ? `${money(pi.minor, ps.currency)} <small>/ ${interval === 'year' ? '1 year' : '30 days'}</small>` : '<small>Not available</small>')
+        : `${usd(t.usd[interval])} <small>/ ${interval}</small>`;
       const save = !tg && interval === 'year' ? `<span class="pm-save">2 months free</span>` : '';
       const on = tier === k;
       return `<div class="pm-plan ${k} ${on ? 'on' : ''}"><div class="pm-name">${badge(k)} ${esc(t.name)}</div><div class="pm-price">${price}${save}</div>
         <ul>${t.perks.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
-        ${on ? '<span class="pm-own">✓ Your plan</span>' : (tg || web) ? `<button type="button" class="btn-primary" data-sub="${k}">${tg ? 'Get with Stars' : 'Subscribe'}</button>` : '<span class="pm-soon">Card payments opening soon</span>'}</div>`;
+        ${on && !usePs ? '<span class="pm-own">✓ Your plan</span>' : usePs ? (pi ? `<button type="button" class="btn-primary" data-ps="${psSku(k)}">${on ? 'Add more time' : 'Pay with Paystack'}</button>` : '')
+          : (tg || web) ? `<button type="button" class="btn-primary" data-sub="${k}">${tg ? 'Get with Stars' : 'Subscribe'}</button>` : '<span class="pm-soon">Card payments opening soon</span>'}</div>`;
     };
-    box.innerHTML = `${cur}
+    const methodSwitch = ps && store.web_payments ? `<div class="da-tabs small pm-int pm-method" role="group" aria-label="Payment method">
+        <button type="button" data-m="card" class="${!usePs ? 'on' : ''}">💳 Card (USD)</button><button type="button" data-m="paystack" class="${usePs ? 'on' : ''}">🟢 Paystack (${esc(ps.currency)})</button></div>` : '';
+    box.innerHTML = `${cur}${methodSwitch}
       ${tg ? '' : `<div class="da-tabs small pm-int"><button type="button" data-int="month" class="${interval === 'month' ? 'on' : ''}">Monthly</button><button type="button" data-int="year" class="${interval === 'year' ? 'on' : ''}">Yearly</button></div>`}
-      <div class="pm-plans"><div class="pm-plan free ${!tier ? 'on' : ''}"><div class="pm-name">Free</div><div class="pm-price">$0</div><ul>${store.free.map(p => `<li>${esc(p)}</li>`).join('')}</ul>${!tier ? '<span class="pm-own">✓ Your plan</span>' : ''}</div>
+      <div class="pm-plans"><div class="pm-plan free ${!tier ? 'on' : ''}"><div class="pm-name">Free</div><div class="pm-price">Free</div><ul>${store.free.map(p => `<li>${esc(p)}</li>`).join('')}</ul>${!tier ? '<span class="pm-own">✓ Your plan</span>' : ''}</div>
         ${plan('plus', T.plus)}${plan('vip', T.vip)}</div>
       <div class="pf-h">COIN &amp; SKIN PACKS</div>
       <div class="pm-items">${tg ? Object.entries(store.star_products).filter(([k]) => k.startsWith('coins_')).map(([k, p]) => `<div class="pm-item"><b>${esc(p.title)}</b><small>${esc(p.description)}</small><button type="button" class="btn-ghost" data-star="${k}">⭐ ${p.stars}</button></div>`).join('')
-        : Object.entries(store.items).map(([k, it]) => `<div class="pm-item"><b>${esc(it.name)}</b><small>${esc(it.description)}</small>${web ? `<button type="button" class="btn-ghost" data-buy="${k}">${usd(it.price_cents)}</button>` : '<span class="pm-soon">Soon</span>'}</div>`).join('')}</div>
+        : Object.entries(store.items).map(([k, it]) => `<div class="pm-item"><b>${esc(it.name)}</b><small>${esc(it.description)}</small>${
+            usePs ? (ps.items[k] ? `<button type="button" class="btn-ghost" data-ps="${k}">${money(ps.items[k].minor, ps.currency)}</button>` : '')
+            : web ? `<button type="button" class="btn-ghost" data-buy="${k}">${usd(it.price_cents)}</button>` : '<span class="pm-soon">Soon</span>'}</div>`).join('')}</div>
       <div class="ref-rules"><b>Fair play</b><ul>
         <li>Memberships and packs are cosmetic or convenience only. Nothing you buy changes Arena levels, scores, leagues or prizes.</li>
         <li>No purchase includes $FORGE, and purchases don't count toward any future token programme.</li>
-        <li>${tg ? 'Paid with Telegram Stars. Each pass lasts 30 days and does not renew automatically.' : 'Card subscriptions renew automatically until you cancel; cancel any time from Manage billing and keep your perks until the period ends.'}</li>
-        <li>Problems with a purchase? Email <a href="mailto:zyforix@gmail.com">zyforix@gmail.com</a>. Undelivered purchases are refunded. See the <a href="terms.html">Terms</a>.</li></ul></div>`;
+        <li>${tg ? 'Paid with Telegram Stars. Each pass lasts 30 days and does not renew automatically.'
+          : usePs ? 'Paystack passes last 30 days or 1 year and do not renew automatically. Buying again adds time. Pay by card, bank transfer or USSD.'
+          : 'Card subscriptions renew automatically until you cancel; cancel any time from Manage billing and keep your perks until the period ends.'}</li>
+        <li>Problems with a purchase? Email <a href="mailto:zyforix@gmail.com">zyforix@gmail.com</a>. Undelivered purchases are refunded. See the <a href="/terms#purchases">Terms</a>.</li></ul></div>`;
     box.querySelectorAll('[data-int]').forEach(b => b.onclick = () => { interval = b.dataset.int; render(box); });
     box.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => subscribe(b.dataset.sub));
     box.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buy(b.dataset.buy));
     box.querySelectorAll('[data-star]').forEach(b => b.onclick = () => stars(b.dataset.star));
+    box.querySelectorAll('[data-ps]').forEach(b => b.onclick = () => paystack(b.dataset.ps));
+    box.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { method = b.dataset.m; try { localStorage.setItem('zy_pay', method); } catch (e) {} render(box); });
     const pb = box.querySelector('[data-act=portal]');
     if (pb) pb.onclick = async () => { try { openUrl((await Net.post('/api/membership/portal', {})).url); } catch (e) { toast('❌ ' + e.message, 'err'); } };
   }

@@ -520,3 +520,14 @@ body.da-lock{overflow:hidden;}
 /* VIP theme: Synthwave Sunset */
 body.theme-sunset{--z-bg:#120418;--z-bg2:#1b0726;--z-bg3:#2a0c36;--z-cyan:#ff9ad5;--z-purple:#ff6b9a;--z-line:rgba(255,150,200,.12);--z-line2:rgba(255,150,200,.22);}
 body.theme-sunset::before{content:'';position:fixed;inset:auto 0 0 0;height:45vh;pointer-events:none;z-index:-1;background:radial-gradient(60% 90% at 50% 100%,rgba(255,138,61,.35),rgba(255,63,180,.12) 50%,transparent 70%);}
+
+/* Paystack receipt-email dialog and payment method switch */
+.pm-method{max-width:380px;}
+.pm-dialog{position:fixed;inset:0;margin:auto;height:fit-content;max-height:90vh;border:1px solid var(--z-line2);border-radius:18px;background:#0d0f30;color:var(--z-text);padding:0;max-width:min(92vw,420px);width:100%;}
+.pm-dialog::backdrop{background:rgba(3,4,16,.7);backdrop-filter:blur(3px);}
+.pm-dialog form{padding:20px;display:grid;gap:10px;font-family:var(--z-ui);}
+.pm-dialog h3{margin:0;font-size:1.05rem;}
+.pm-dialog p{margin:0;color:var(--z-text2);font-size:.88rem;}
+.pm-dialog input{font:inherit;font-size:1rem;padding:12px;border-radius:12px;border:1px solid var(--z-line2);background:rgba(255,255,255,.05);color:var(--z-text);}
+.pm-dialog input:focus{outline:2px solid var(--z-cyan);outline-offset:1px;}
+.pm-dialog-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px;}

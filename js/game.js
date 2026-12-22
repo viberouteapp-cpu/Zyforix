@@ -2206,10 +2206,22 @@ function init() {
   updateWeaponUI();
 }
 
-// Back from Stripe checkout
+// Back from checkout (Stripe, or Paystack which adds ?reference=)
 (function(){
-  const p=new URLSearchParams(location.search).get('purchase');
-  if(p==='success'){toast('✅ Thanks! Your purchase appears as soon as the payment is confirmed (usually under a minute).','success');Net.ready.then(()=>setTimeout(()=>{Net.refresh();if(typeof Premium!=='undefined')Premium.load();},4000));}
+  const q=new URLSearchParams(location.search), p=q.get('purchase'), ref=q.get('reference')||q.get('trxref');
+  if(p==='success'&&q.get('provider')==='paystack'&&ref){
+    toast('⏳ Confirming your Paystack payment…','info');
+    Net.ready.then(async()=>{
+      try{const r=await Net.post('/api/paystack/verify',{reference:ref});
+        if(r.status==='paid')toast('✅ Payment confirmed. Enjoy!','success');
+        else if(r.status==='needs_review')toast('We received your payment but need to check it. We will sort it out; email zyforix@gmail.com with reference '+ref+' if it takes long.','err');
+        else toast('Payment not completed ('+r.status+'). If you were charged, it will appear within a few minutes.','info');
+      }catch(e){toast('We could not confirm the payment yet; it will appear once Paystack tells us. Reference: '+ref,'info');}
+      Net.refresh();if(typeof Premium!=='undefined')Premium.load();
+      history.replaceState(null,'',location.pathname+'?tab=premium');
+    });
+  }
+  else if(p==='success'){toast('✅ Thanks! Your purchase appears as soon as the payment is confirmed (usually under a minute).','success');Net.ready.then(()=>setTimeout(()=>{Net.refresh();if(typeof Premium!=='undefined')Premium.load();},4000));}
   else if(p==='cancelled')toast('Checkout cancelled','info');
 })();
 

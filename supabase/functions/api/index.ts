@@ -190,7 +190,7 @@ app.post("/api/checkout", async (c) => {
   return c.json(await pay.createCheckout(u.user_id, String(b.item_key ?? "")));
 });
 app.get("/api/membership", async (c) => { const u = await user(c); return c.json(await tx((t) => pay.membershipView(t, u.user_id))); });
-app.get("/api/store", async (c) => c.json({ tiers: pay.TIERS, free: pay.FREE_PERKS, items: pay.PREMIUM_ITEMS, web_payments: pay.paymentsEnabled(),
+app.get("/api/store", async (c) => c.json({ tiers: pay.TIERS, free: pay.FREE_PERKS, items: pay.PREMIUM_ITEMS, web_payments: pay.paymentsEnabled(), paystack: pay.paystackCatalog(),
   star_products: pay.STAR_PRODUCTS }));
 app.post("/api/membership/checkout", async (c) => {
   const u = await user(c); await limit(`checkout:${u.user_id}`, 10); const b = await body(c);
@@ -210,6 +210,18 @@ app.post("/api/campaigns/:id/event", async (c) => {
   await limit(`cevent:${ip(c)}`, 60);
   const u = await auth.optionalUser(c.req.header("authorization")); const b = await body(c);
   return c.json(await tx((t) => camp.campaignEvent(t, c.req.param("id").slice(0, 40), String(b.kind || ""), u?.user_id ?? null, ip(c), (c.req.header("user-agent") || "").slice(0, 200))));
+});
+app.post("/api/paystack/checkout", async (c) => {
+  const u = await user(c); await limit(`checkout:${u.user_id}`, 10); const b = await body(c);
+  return c.json(await tx((t) => pay.paystackCheckout(t, u.user_id, String(b.sku ?? ""), String(b.email ?? "").trim())));
+});
+app.post("/api/paystack/verify", async (c) => {
+  const u = await user(c); await limit(`checkout:${u.user_id}`, 20); const b = await body(c);
+  return c.json(await tx((t) => pay.paystackVerify(t, u.user_id, String(b.reference ?? ""))));
+});
+app.post("/api/paystack-webhook", async (c) => {
+  await pay.handlePaystackWebhook(await c.req.text(), c.req.header("paystack-signature") || "", c.req.header("x-paystack-signature") || "");
+  return c.json({ received: true });
 });
 app.post("/api/stripe-webhook", async (c) => {
   await pay.handleStripeWebhook(await c.req.text(), c.req.header("stripe-signature") || "");

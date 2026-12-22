@@ -176,13 +176,13 @@ const Arena = (() => {
   function renderStore() {
     const box = $('arena-store'); if (!box || !cfg) return;
     if (!inTg()) {
-      box.innerHTML = '<div class="arena-note">⭐ Coin packs and the Forge Pass are sold with Telegram Stars — open Zyforix in <a href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener">@ZyforixGameBot</a>.</div>';
+      box.innerHTML = '<div class="arena-note">⭐ Memberships, Coin packs and skins can also be bought with Telegram Stars — open Zyforix in <a href="https://t.me/ZyforixGameBot" target="_blank" rel="noopener">@ZyforixGameBot</a>.</div>';
       return;
     }
     const prods = Object.entries(cfg.star_products).filter(([k]) => !k.startsWith('skin:'));
     box.innerHTML = prods.map(([k, p]) => `<div class="store-item"><b>${esc(p.title)}</b><span>${esc(p.description)}</span>
       <button data-sku="${k}">⭐ ${p.stars}</button></div>`).join('') +
-      (S.passUntil > Date.now() ? `<div class="arena-note">⭐ Forge Pass active until ${new Date(S.passUntil).toLocaleDateString()}</div>` : '');
+      (S.passUntil > Date.now() ? `<div class="arena-note">⭐ Membership active until ${new Date(S.passUntil).toLocaleDateString()}</div>` : '');
     box.querySelectorAll('button').forEach(b => b.onclick = () => buyStars(b.dataset.sku));
   }
 

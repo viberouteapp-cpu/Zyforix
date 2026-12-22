@@ -26,7 +26,7 @@ export const PREMIUM_ITEMS: Record<string, { name: string; price_cents: number; 
 const LEGACY_ITEMS: Record<string, number> = { starter: 10000, mega_miner: 40000, whale: 100000, topup_20: 4000, vip: 200000, airdrop_boost: 10000 };
 
 export const STAR_PRODUCTS: Record<string, any> = {
-  coins_5k: { title: "5,000 Coins", description: "Coins for the Forge Shop", stars: 50, coins: 5000 },
+  coins_5k: { title: "5,000 Coins", description: "Coins for upgrades, power-ups and skins", stars: 50, coins: 5000 },
   coins_30k: { title: "30,000 Coins", description: "Best value Coin pack", stars: 250, coins: 30000 },
   forge_pass: { title: "Forge Pass · 30 days", description: "+25% Coins, 3 exclusive skins, pass badge", stars: 300, pass_days: 30 },
   plus_30: { title: "Arcade Plus · 30 days", description: "Plus skins, 90-day stats, extra avatars and goal slots", stars: TIERS.plus.stars_30d, tier: "plus", days: 30 },
@@ -204,10 +204,10 @@ const periodEnd = (sub: any): Date | null => {
   return typeof s === "number" ? new Date(s * 1000) : null;
 };
 
-async function deliverItem(t: Tx, uid: string, key: string, ref: string) {
+async function deliverItem(t: Tx, uid: string, key: string, ref: string, provider = "stripe") {
   const item = PREMIUM_ITEMS[key];
-  if (item?.coins) await creditCoins(t, uid, D(item.coins), `stripe:${key}:${ref}`, false);
-  for (const sku of item?.skins || []) await grantItem(t, uid, sku, `stripe:${ref}`);
+  if (item?.coins) await creditCoins(t, uid, D(item.coins), `${provider}:${key}:${ref}`, false);
+  for (const sku of item?.skins || []) await grantItem(t, uid, sku, `${provider}:${ref}`);
   if (!item && LEGACY_ITEMS[key]) await creditCoins(t, uid, D(LEGACY_ITEMS[key]), `stripe_legacy:${key}:${ref}`, false);
 }
 
@@ -297,7 +297,7 @@ async function revoke(t: Tx, uid: string, sku: string, kind: string, ref: string
     await t`UPDATE memberships SET status = 'refunded', period_end = LEAST(period_end, NOW()), updated_at = NOW() WHERE user_id = ${uid} AND source = 'stripe'`;
     return;
   }
-  const item: any = PREMIUM_ITEMS[sku] || STAR_PRODUCTS[sku];
+  const item: any = provider === "paystack" ? PAYSTACK_ITEMS[sku] : PREMIUM_ITEMS[sku] || STAR_PRODUCTS[sku];
   const coins = item?.coins || LEGACY_ITEMS[sku] || 0;
   if (coins > 0) {
     const [r] = await t`UPDATE users SET coins = GREATEST(coins - ${coins}, 0) WHERE user_id = ${uid} RETURNING coins`;
@@ -306,7 +306,7 @@ async function revoke(t: Tx, uid: string, sku: string, kind: string, ref: string
   }
   for (const s of item?.skins || (item?.skin ? [item.skin] : [])) await t`DELETE FROM user_items WHERE user_id = ${uid} AND sku = ${s}`;
   if (item?.tier) await t`UPDATE memberships SET period_end = GREATEST(NOW() - INTERVAL '1 second', period_end - make_interval(days => ${item.days})), updated_at = NOW()
-                          WHERE user_id = ${uid} AND tier = ${item.tier} AND source = 'stars'`;
+                          WHERE user_id = ${uid} AND tier = ${item.tier} AND source = ${provider === "paystack" ? "paystack" : "stars"}`;
   if (item?.pass_days) await t`UPDATE users SET pass_until = pass_until - make_interval(days => ${item.pass_days}) WHERE user_id = ${uid} AND pass_until IS NOT NULL`;
 }
 
@@ -371,6 +371,12 @@ export async function refundPurchase(t: Tx, id: number) {
     await stripe().refunds.create({ payment_intent: p.payment_intent });
     return { id, status: "refund requested — the charge.refunded webhook completes it" };
   }
+  if (p.provider === "paystack") {
+    if (!paystackEnabled()) throw new GameError("Paystack isn't configured; refund it from the Paystack dashboard", 409);
+    await paystackApi("POST", "/refund", { transaction: p.provider_ref, merchant_note: `Zyforix purchase ${id}` });
+    await t`UPDATE purchases SET status = 'refund_pending' WHERE id = ${id} AND status = 'paid'`;
+    return { id, status: "refund requested — it completes when Paystack confirms (refund.processed)" };
+  }
   throw new GameError("Manual purchases are refunded outside the app", 409);
 }
 
@@ -388,3 +394,154 @@ export async function listPurchases(t: Tx, limit = 100) {
                         fee_cents: Number(p.fee_cents), refunded_cents: Number(p.refunded_cents) }));
 }
 export { num };
+
+// ── Paystack ─────────────────────────────────────────────────────────
+// One-off payments only: Coin packs, the Retro Collection, and Arcade Plus / VIP passes for 30 or 365 days (they don't
+// renew). Prices are set per currency; nothing sold includes $FORGE. Delivery happens once per Paystack reference,
+// from the signed webhook or when the player returns from checkout, whichever comes first.
+const PAYSTACK_DEFAULT_NGN: Record<string, number> = {
+  coins_10k: 2800, coins_35k: 7000, coins_100k: 16500, retro_collection: 5500,
+  plus_30: 7000, plus_365: 70000, vip_30: 14000, vip_365: 140000,
+};
+export const PAYSTACK_ITEMS: Record<string, any> = {
+  coins_10k: { ...PREMIUM_ITEMS.coins_10k, kind: "one_time" },
+  coins_35k: { ...PREMIUM_ITEMS.coins_35k, kind: "one_time" },
+  coins_100k: { ...PREMIUM_ITEMS.coins_100k, kind: "one_time" },
+  retro_collection: { ...PREMIUM_ITEMS.retro_collection, kind: "one_time" },
+  plus_30: { name: "Arcade Plus · 30 days", tier: "plus", days: 30, kind: "pass" },
+  plus_365: { name: "Arcade Plus · 1 year", tier: "plus", days: 365, kind: "pass" },
+  vip_30: { name: "VIP · 30 days", tier: "vip", days: 30, kind: "pass" },
+  vip_365: { name: "VIP · 1 year", tier: "vip", days: 365, kind: "pass" },
+};
+export const paystackEnabled = () => !!config.PAYSTACK_SECRET_KEY;
+const paystackLive = () => /^sk_live_/.test(config.PAYSTACK_SECRET_KEY || "");
+function paystackPrices(): Record<string, number> {
+  let over: Record<string, number> = {};
+  try { over = config.PAYSTACK_PRICES ? JSON.parse(config.PAYSTACK_PRICES) : {}; } catch { over = {}; }
+  const base = config.PAYSTACK_CURRENCY === "NGN" ? PAYSTACK_DEFAULT_NGN : {};
+  const out: Record<string, number> = {};
+  for (const k of Object.keys(PAYSTACK_ITEMS)) {
+    const v = Number(over[k] ?? base[k]);
+    if (Number.isFinite(v) && v > 0) out[k] = Math.round(v * 100);      // subunits (kobo)
+  }
+  return out;
+}
+export function paystackCatalog() {
+  if (!paystackEnabled()) return { enabled: false };
+  const prices = paystackPrices();
+  return { enabled: true, currency: config.PAYSTACK_CURRENCY,
+    items: Object.fromEntries(Object.entries(prices).map(([k, minor]) => [k, { name: PAYSTACK_ITEMS[k].name, minor, kind: PAYSTACK_ITEMS[k].kind,
+      tier: PAYSTACK_ITEMS[k].tier || null, days: PAYSTACK_ITEMS[k].days || null }])) };
+}
+async function paystackApi(method: string, path: string, body?: unknown) {
+  const r = await fetch(config.PAYSTACK_API + path, {
+    method, headers: { Authorization: `Bearer ${config.PAYSTACK_SECRET_KEY}`, "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const j: any = await r.json().catch(() => ({}));
+  if (!r.ok || j.status === false) throw new GameError(`Paystack: ${j.message || r.status}`, r.status >= 500 ? 502 : 400);
+  return j.data;
+}
+const toUsdCents = (minor: number) => Math.round(minor / Math.max(1, Number(config.PAYSTACK_USD_RATE) || 1400));
+
+export async function paystackCheckout(t: Tx, uid: string, sku: string, email: string) {
+  if (!paystackEnabled()) throw new GameError("Paystack payments aren't switched on yet", 503);
+  const minor = paystackPrices()[sku];
+  if (!PAYSTACK_ITEMS[sku] || !minor) throw new GameError("Unknown item");
+  if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(email) || email.length > 254) throw new GameError("Enter a valid email for your receipt", 422);
+  if (!(await t`SELECT 1 FROM users WHERE user_id = ${uid}`).length) throw new GameError("User not found", 404);
+  const reference = `zyf-${sku.replace(/_/g, "")}-${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
+  const d = await paystackApi("POST", "/transaction/initialize", {
+    email, amount: minor, currency: config.PAYSTACK_CURRENCY, reference,
+    callback_url: `${config.WEBAPP_URL}/?purchase=success&item=${sku}&provider=paystack`,
+    metadata: { user_id: uid, sku, cancel_action: `${config.WEBAPP_URL}/?purchase=cancelled` },
+  });
+  return { authorization_url: d.authorization_url, reference: d.reference || reference };
+}
+
+/** Deliver a successful Paystack charge exactly once. Amount and currency must match what we sell the item for. */
+async function deliverPaystack(t: Tx, d: any): Promise<"delivered" | "duplicate" | "rejected"> {
+  const meta = typeof d.metadata === "string" ? (() => { try { return JSON.parse(d.metadata); } catch { return {}; } })() : (d.metadata || {});
+  const uid = String(meta.user_id || ""), sku = String(meta.sku || ""), ref = String(d.reference || "");
+  const item = PAYSTACK_ITEMS[sku], minor = Number(d.amount);
+  if (d.status !== "success" || !ref || !item || !/^-?\d+$/.test(uid)) return "rejected";
+  if (String(d.currency || "").toUpperCase() !== config.PAYSTACK_CURRENCY || minor < (paystackPrices()[sku] || Infinity)) {
+    console.error(`paystack ${ref}: amount/currency mismatch for ${sku} (${d.amount} ${d.currency})`);
+    return "rejected";
+  }
+  if (!(await t`SELECT 1 FROM users WHERE user_id = ${uid}`).length) return "rejected";
+  const test = d.domain ? d.domain !== "live" : !paystackLive();
+  const ins = await t`INSERT INTO purchases (provider, provider_ref, user_id, sku, kind, currency, amount_minor, usd_cents, fee_cents, fee_estimated, test_mode)
+                      VALUES ('paystack', ${ref}, ${uid}, ${sku}, ${item.kind}, ${String(d.currency).toLowerCase()}, ${minor}, ${toUsdCents(minor)},
+                              ${toUsdCents(Number(d.fees) || 0)}, ${!(Number(d.fees) >= 0 && d.fees !== undefined)}, ${test})
+                      ON CONFLICT (provider, provider_ref) DO NOTHING RETURNING id`;
+  if (!ins.length) return "duplicate";
+  if (item.tier) await extendMembership(t, uid, item.tier, "paystack", item.days, `${item.days}d`);
+  else await deliverItem(t, uid, sku, ref, "paystack");
+  return "delivered";
+}
+
+/** Called when the player comes back from Paystack: checks the transaction with Paystack and delivers if needed. */
+export async function paystackVerify(t: Tx, uid: string, reference: string) {
+  if (!paystackEnabled()) throw new GameError("Paystack payments aren't switched on yet", 503);
+  if (!/^[\w.=-]{6,100}$/.test(reference)) throw new GameError("Bad reference");
+  const d = await paystackApi("GET", `/transaction/verify/${encodeURIComponent(reference)}`);
+  const meta = typeof d.metadata === "string" ? JSON.parse(d.metadata || "{}") : (d.metadata || {});
+  if (String(meta.user_id || "") !== uid) throw new GameError("This payment belongs to another account", 403);
+  if (d.status !== "success") return { status: d.status || "pending" };
+  const r = await deliverPaystack(t, d);
+  return { status: r === "rejected" ? "needs_review" : "paid", sku: meta.sku };
+}
+
+async function hmacHex(key: string, msg: string, alg = "SHA-512") {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), { name: "HMAC", hash: alg }, false, ["sign"]);
+  return Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(msg)))).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function safeEq(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return x === 0;
+}
+/** Paystack-Signature: t=<unix>,v1=<key id>:<hex> over `${t}.${body}` with the whsec_ secret (±300 s).
+ *  X-Paystack-Signature (older): hex HMAC-SHA512 of the body with the secret key. */
+export async function verifyPaystackSignature(raw: string, v2: string, v1legacy: string, now = Date.now()) {
+  if (v2 && config.PAYSTACK_WEBHOOK_SECRET) {
+    const parts = v2.split(",").map((p) => p.trim());
+    const ts = parts.find((p) => p.startsWith("t="))?.slice(2) || "";
+    const sigs = parts.filter((p) => p.startsWith("v1=")).map((p) => p.slice(3).split(":").pop() || "");
+    if (!/^\d+$/.test(ts) || Math.abs(now / 1000 - Number(ts)) > 300) return false;
+    const want = await hmacHex(config.PAYSTACK_WEBHOOK_SECRET, `${ts}.${raw}`);
+    return sigs.some((s) => /^[0-9a-f]{128}$/.test(s) && safeEq(s, want));
+  }
+  if (v1legacy && config.PAYSTACK_SECRET_KEY) {
+    const want = await hmacHex(config.PAYSTACK_SECRET_KEY, raw);
+    return /^[0-9a-f]{128}$/.test(v1legacy) && safeEq(v1legacy, want);
+  }
+  return false;
+}
+
+export async function handlePaystackWebhook(raw: string, v2: string, v1: string) {
+  if (!paystackEnabled()) throw new GameError("Paystack isn't configured", 503);
+  if (!(await verifyPaystackSignature(raw, v2, v1))) throw new GameError("Invalid signature", 401);
+  let ev: any; try { ev = JSON.parse(raw); } catch { throw new GameError("Bad payload"); }
+  const d = ev.data || {};
+  await tx(async (t) => {
+    const eid = `${ev.event}:${d.id ?? d.reference ?? d.transaction_reference ?? ""}:${d.status ?? ""}`;
+    if (!(await t`INSERT INTO paystack_events (id) VALUES (${eid}) ON CONFLICT DO NOTHING RETURNING id`).length) return;
+    if (ev.event === "charge.success") { await deliverPaystack(t, d); return; }
+    if (ev.event === "refund.processed") {
+      const ref = String(d.transaction_reference || d.transaction?.reference || "");
+      const [p] = await t`SELECT * FROM purchases WHERE provider = 'paystack' AND provider_ref = ${ref} FOR UPDATE`;
+      if (!p || p.status === "refunded") return;
+      const refunded = Math.min(Number(p.amount_minor), Number(p.refunded_minor || 0) + Number(d.amount || p.amount_minor));
+      const full = refunded >= Number(p.amount_minor);
+      await t`UPDATE purchases SET refunded_minor = ${refunded}, refunded_cents = ${toUsdCents(refunded)}, status = ${full ? "refunded" : "partially_refunded"} WHERE id = ${p.id}`;
+      if (full && p.user_id) await revoke(t, String(p.user_id), p.sku, p.kind, ref, "paystack");
+      return;
+    }
+    if (ev.event === "refund.failed") {
+      const ref = String(d.transaction_reference || "");
+      await t`UPDATE purchases SET status = 'paid' WHERE provider = 'paystack' AND provider_ref = ${ref} AND status = 'refund_pending'`;
+    }
+  });
+}

@@ -34,7 +34,7 @@ CONTRACT = "0x" + "ab" * 20
 SESSION_SECRET = "test-secret-" + "x" * 32
 WEBHOOK_SECRET = "hook-secret"
 
-STUB = {"claimed": False, "tg": [], "stripe": []}
+STUB = {"claimed": False, "tg": [], "stripe": [], "paystack": [], "ps_tx": {}}
 
 
 class _Stub(BaseHTTPRequestHandler):
@@ -63,13 +63,30 @@ class _Stub(BaseHTTPRequestHandler):
             return self._send(sub)
         return self._send({"error": {"type": "invalid_request_error", "message": "not stubbed"}}, 404)
 
+    def _paystack(self, method, body):
+        """Paystack API: initialize, verify and refund."""
+        p = self.path.split("?")[0][3:]
+        STUB["paystack"].append((method, p, body))
+        if p == "/transaction/initialize":
+            return self._send({"status": True, "data": {"authorization_url": "https://checkout.paystack.com/x", "access_code": "ac", "reference": body["reference"]}})
+        if p.startswith("/transaction/verify/"):
+            tx = STUB["ps_tx"].get(p.rsplit("/", 1)[-1])
+            return self._send({"status": True, "data": tx}) if tx else self._send({"status": False, "message": "Transaction reference not found"}, 400)
+        if p == "/refund":
+            return self._send({"status": True, "data": {"status": "pending", "transaction": {"reference": body["transaction"]}}})
+        self._send({"status": False, "message": "not stubbed"}, 404)
+
     def do_GET(self):
         if self.path.startswith("/v1/"):
             return self._stripe("GET", {})
+        if self.path.startswith("/ps/"):
+            return self._paystack("GET", {})
         self._send({}, 404)
 
     def do_POST(self):
         raw = self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}"
+        if self.path.startswith("/ps/"):
+            return self._paystack("POST", json.loads(raw or b"{}"))
         if self.path.startswith("/v1/"):
             from urllib.parse import parse_qs
             return self._stripe("POST", {k: v[0] for k, v in parse_qs(raw.decode()).items()})
@@ -119,7 +136,9 @@ def server():
            "SIGNING_PRIVATE_KEY": SIGNER_KEY, "REWARDS_CONTRACT_ADDRESS": CONTRACT, "CHAIN_ID": "80002",
            "RPC_URL": f"http://127.0.0.1:{STUB_PORT}/rpc", "ENV": "development", "ADMIN_TOKEN": "adm",
            "STRIPE_WEBHOOK_SECRET": "whsec_test", "STRIPE_SECRET_KEY": "sk_test_fake",
-           "STRIPE_API_BASE": f"http://127.0.0.1:{STUB_PORT}", "WEEKLY_FORGE_POOL": "3", "MIN_DAILY_PLAYERS": "3",
+           "STRIPE_API_BASE": f"http://127.0.0.1:{STUB_PORT}",
+           "PAYSTACK_SECRET_KEY": "sk_test_paystack", "PAYSTACK_WEBHOOK_SECRET": "whsec_paystack_test",
+           "PAYSTACK_API": f"http://127.0.0.1:{STUB_PORT}/ps", "WEEKLY_FORGE_POOL": "3", "MIN_DAILY_PLAYERS": "3",
            "DENO_NO_UPDATE_CHECK": "1", "NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost"}
     env["PORT"] = str(API_PORT)
     proc = subprocess.Popen(["deno", "run", "--allow-all", str(ROOT / "supabase/functions/api/index.ts")], env=env,
@@ -144,6 +163,8 @@ def client(server):
     STUB["claimed"] = False
     STUB["tg"].clear()
     STUB["stripe"].clear()
+    STUB["paystack"].clear()
+    STUB["ps_tx"].clear()
     with httpx.Client(base_url=server, timeout=30, trust_env=False) as c:
         yield c
 

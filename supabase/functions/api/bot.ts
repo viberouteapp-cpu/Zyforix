@@ -63,7 +63,7 @@ async function start(c: Ctx) {
   if (arg && arg !== "arena") { try { await run((t) => eco.applyReferral(t, c.uid, arg, "telegram")); } catch { /* ignore */ } }
   await reply(c, `⚒️ *Welcome to Zyforix, ${c.name}!*\n\n` +
     "🏆 *Arena:* one new level a day for Snake, Tetris and Shooter — same for everyone. " +
-    "Top 10 win $FORGE, and weekly leagues move you from Bronze to Diamond.\n\n" +
+    "Top 10 win test $FORGE, and weekly leagues move you from Bronze to Diamond.\n\n" +
     `├ Coins: \`${int(s.coins)}\` 🪙\n├ $FORGE: \`${f(s.balance)}\`\n├ League: ${s.league_name}\n` +
     `├ Level ${s.level} │ XP ${s.xp}/${s.level * 100}\n└ Referral code: \`${s.referral_code}\``, MAIN());
 }
@@ -72,7 +72,7 @@ async function balance(c: Ctx) {
   const s = await state(c);
   await reply(c, "💰 *Your Zyforix Balance*\n\n" +
     `├ 🪙 Coins: \`${int(s.coins)}\` (today ${int(s.coins_today)} / ${int(s.coin_cap)})\n` +
-    `├ 💎 $FORGE: \`${f(s.balance, 6)}\` (from Arena prizes)\n├ 🏆 League: ${s.league_name}\n` +
+    `├ 💎 $FORGE: \`${f(s.balance, 6)}\` (competition prizes, testnet)\n├ 🏆 League: ${s.league_name}\n` +
     `├ Wallet: \`${s.wallet_address || "not linked — open the Web Game"}\`\n` +
     `└ Referrals: ${s.referral_count} → boost \`${f(s.referral_boost, 2)}x\``,
     kb([[cb("⛏️ Mine", "mine"), cb("💸 Withdraw", "withdraw")], [cb("« Menu", "menu")]]));
@@ -104,8 +104,8 @@ async function daily(c: Ctx) {
 
 async function shop(c: Ctx) {
   const s = await state(c);
-  const lines = [`🛒 *Forge Shop*\nCoins: \`${int(s.coins)}\` 🪙\n\nUse \`/buy <item>\`:`,
-    ...Object.entries(eco.SHOP_ITEMS).map(([k, v]) => `• \`${k}\` – ${int(v)} Coins`), "\n⭐ Coin packs, skins and the Forge Pass: /store"];
+  const lines = [`🛒 *Coin Shop*\nCoins: \`${int(s.coins)}\` 🪙\n\nUse \`/buy <item>\`:`,
+    ...Object.entries(eco.SHOP_ITEMS).map(([k, v]) => `• \`${k}\` – ${int(v)} Coins`), "\n⭐ Memberships, Coin packs and skins: /store"];
   await reply(c, lines.join("\n"), BACK);
 }
 
@@ -132,8 +132,8 @@ async function referral(c: Ctx) {
   const s = await state(c);
   const link = `https://t.me/${config.BOT_USERNAME}?start=${s.referral_code}`;
   await reply(c, `👥 *Referral Program*\nCode: \`${s.referral_code}\`\nLink: ${link}\n\n` +
-    `Friends: ${s.referral_count} → mining boost \`${f(s.referral_boost, 2)}x\` (+1% each, max +50%)\n` +
-    "You also get 5% of the Coins they earn and 5% of any $FORGE prizes they win.",
+    `Active friends: ${s.referral_count} → mining boost \`${f(s.referral_boost, 2)}x\` (+1% each, max +50%)\n` +
+    "Once friends you invite become active (a few days of real play), you get 5% of the Coins they earn (up to 2,000 per friend) and 5% of their prizes (up to 5 test $FORGE per friend), plus milestone rewards.",
     kb([[{ text: "📋 Share", switch_inline_query: link }], [cb("« Menu", "menu")]]));
 }
 
@@ -141,7 +141,7 @@ async function leaderboard(c: Ctx) {
   const rows = await run((t) => eco.leaderboard(t));
   const medals = ["🥇", "🥈", "🥉", ...Array(7).fill("🏅")];
   await reply(c, rows.length ? ["🏆 *Top $FORGE Winners — Season 2*",
-    ...rows.map((r: any, i: number) => `${medals[i]} \`${String(r.username || "Player").slice(0, 15)}\` – \`${f(r.total_mined)}\``),
+    ...rows.slice(0, 10).map((r: any, i: number) => `${medals[i]} \`${String(r.username || "Player").slice(0, 15)}\` – \`${f(r.total_mined)}\``),
     "\nToday's Arena leaderboards are in the web game 👇"].join("\n") : "No players yet this season — be first!", BACK);
 }
 
@@ -296,12 +296,12 @@ export async function setupWebhook() {
   await tg("setWebhook", { url, secret_token: config.TELEGRAM_WEBHOOK_SECRET, allowed_updates: ["message", "callback_query", "pre_checkout_query"],
                            drop_pending_updates: true });
   await tg("setMyCommands", { commands: [
-    { command: "arena", description: "Today's Arena challenge" }, { command: "store", description: "Coins, skins and Forge Pass (Stars)" },
+    { command: "arena", description: "Today's Arena challenge" }, { command: "store", description: "Memberships, Coins and skins (Stars)" },
     { command: "daily", description: "Daily Coin bonus" }, { command: "balance", description: "Coins and $FORGE" },
     { command: "mine", description: "Start/stop mining" }, { command: "tap", description: "Mine once" },
-    { command: "shop", description: "Forge Shop" }, { command: "airdrop", description: "Airdrops" },
+    { command: "shop", description: "Coin shop" }, { command: "airdrop", description: "Airdrops" },
     { command: "referral", description: "Invite friends" }, { command: "leaderboard", description: "Top players" },
-    { command: "withdraw", description: "Withdraw $FORGE" }, { command: "paysupport", description: "Payment help" }] });
+    { command: "withdraw", description: "Claim test $FORGE" }, { command: "paysupport", description: "Payment help" }] });
   return { webhook: url };
 }
 
