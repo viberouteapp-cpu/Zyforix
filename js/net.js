@@ -325,6 +325,11 @@ async function connectWalletConnect() {
   toast('⏳ Opening WalletConnect…', 'info');
   try {
     const p = await getWalletConnectProvider();
+    // A session left over from earlier (another wallet, or another person on this device) is never reused silently:
+    // only one for the wallet this account already proved is kept; anything else starts a fresh wallet choice.
+    const old = p.session && p.accounts && p.accounts[0];
+    const mine = ((typeof S !== 'undefined' && S.walletAddress) || '').toLowerCase();
+    if (p.session && !(old && mine && old.toLowerCase() === mine)) { try { await p.disconnect(); } catch (e) {} }
     if (!p.session) await p.connect();
     await finishConnect(p, 'WalletConnect');
   } catch (e) { toast('❌ ' + friendly(e), 'err'); }
@@ -346,6 +351,13 @@ function attachProvider(provider, name) {
   });
 }
 
+/** Yes/no question: Telegram's own dialog inside Telegram, the browser's elsewhere. */
+function askConfirm(text) {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg && tg.initData && tg.showConfirm) return new Promise(res => { try { tg.showConfirm(text, ok => res(!!ok)); } catch (e) { res(window.confirm(text)); } });
+  return Promise.resolve(window.confirm(text));
+}
+
 async function finishConnect(provider, name) {
   const accs = await provider.request({ method: 'eth_requestAccounts' });
   const address = accs && accs[0];
@@ -354,8 +366,13 @@ async function finishConnect(provider, name) {
   const alreadyProven = Net.token && S.walletAddress && S.walletAddress.toLowerCase() === lower;
   if (!alreadyProven) {
     const purpose = Net.kind === 'telegram' ? 'link' : 'login';
+    const short = lower.slice(0, 6) + '…' + lower.slice(-4);
+    if (purpose === 'link' && !(await askConfirm(`Link wallet ${short} to this Telegram account?\n\nAny Coins and test $FORGE on that wallet's Zyforix account move here. Only continue if the wallet is yours.`))) {
+      if (provider === _wcProvider) { try { await provider.disconnect(); } catch (e) {} }
+      toast('Wallet not linked', 'info'); return;
+    }
     const { message } = await api(`/api/auth/nonce?address=${lower}&purpose=${purpose}`, { auth: false });
-    toast('✍️ Sign the message in your wallet (free, no gas)', 'info');
+    toast(`✍️ Sign the message in your wallet for ${short} (free, no gas)`, 'info');
     if (provider === _wcProvider) nudgeWallet(provider);
     const signature = await provider.request({ method: 'personal_sign', params: [utf8ToHex(message), address] });
     if (purpose === 'link') {
