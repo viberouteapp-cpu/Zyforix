@@ -450,7 +450,8 @@ async function buyMineUpgrade(type){
   const cost=MINE_UPGRADES[type].costs[lvl];
   if(!Net.requireLogin())return;
   if((S.coins||0)<cost)return toast(`Need ${cost.toLocaleString()} Coins`,'err');
-  try{await Net.flush();const r=await Net.post('/api/upgrade',{kind:type});S.upgrades[type]=r.level;S.coins=Number(r.coins)+Net.pendingCoins;}
+  try{await Net.flush();const r=await Net.post('/api/upgrade',{kind:type});S.upgrades[type]=r.level;S.coins=Number(r.coins)+Net.pendingCoins;
+    if(S.auto){S.auto=Object.assign({},S.auto,{pending:autoNow().pending,per_hour:324*getMineMultiplier()});S.autoAt=Date.now();renderAuto();}}
   catch(e){return toast('❌ '+e.message,'err');}
   updateMineUpgradeUI();updateUI();
   toast(`✅ ${type.toUpperCase()} → Lv.${S.upgrades[type]}!`,'success');addTx(`⬆️ ${type} Upgrade`,'-'+cost.toLocaleString()+' 🪙');
