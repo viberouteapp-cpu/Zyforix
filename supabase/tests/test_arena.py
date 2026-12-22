@@ -17,11 +17,11 @@ ENGINE = (ROOT / "js" / "engines" / "zy-engines.js").read_text()
 BOT = (Path(__file__).parent / "bot_player.js").read_text()
 
 
-def play(game, seed, style=0):
+def play(game, seed, style=0, opts=None):
     with MiniRacer() as ctx:
         ctx.eval(ENGINE)
         ctx.eval(BOT)
-        return json.loads(ctx.eval(f"play({json.dumps(game)}, {seed}, {style})"))
+        return json.loads(ctx.eval(f"play({json.dumps(game)}, {seed}, {style}, {json.dumps(opts)})"))
 
 
 def daily_seed(day, game):
@@ -46,6 +46,27 @@ def full_run(client, tok, game="snake", mode="daily", style=0, duel_id=None, tam
                     json={"run_id": s["run_id"], "score": run["score"] if tamper is None else tamper, "inputs": run["rle"]})
     assert r.status_code == 200, r.text
     return s, run, r.json()
+
+
+def test_shooter_pickups_follow_the_run_day(client, players):
+    """Pickups (shields, weapon upgrades, NO AMMO) apply to Arena Shooter runs from 2026-12-23; the server replays each run
+    under the rules of its own day, so earlier runs and replays are unchanged."""
+    tok = players["ana"]
+    s = client.post("/api/run/start", headers=H(tok), json={"game": "shooter", "mode": "practice"}).json()
+    sql("UPDATE runs SET day = '2026-12-23' WHERE id = %s", (s["run_id"],))
+    new = play("shooter", s["seed"], opts={"pickups": True})
+    old = play("shooter", s["seed"])
+    assert new["score"] != old["score"]          # the pickups changed the game
+    sql("UPDATE runs SET started_at = NOW() - make_interval(secs => %s) WHERE id = %s", (new["ticks"] * s["tick_ms"] / 1000 + 1, s["run_id"]))
+    r = client.post("/api/run/finish", headers=H(tok), json={"run_id": s["run_id"], "score": new["score"], "inputs": new["rle"]})
+    assert r.status_code == 200 and r.json()["status"] == "verified" and r.json()["score"] == new["score"], r.text
+    # a run on an earlier day keeps the original rules
+    s2 = client.post("/api/run/start", headers=H(tok), json={"game": "shooter", "mode": "practice"}).json()
+    sql("UPDATE runs SET day = '2026-12-22' WHERE id = %s", (s2["run_id"],))
+    old2 = play("shooter", s2["seed"])
+    sql("UPDATE runs SET started_at = NOW() - make_interval(secs => %s) WHERE id = %s", (old2["ticks"] * s2["tick_ms"] / 1000 + 1, s2["run_id"]))
+    r = client.post("/api/run/finish", headers=H(tok), json={"run_id": s2["run_id"], "score": old2["score"], "inputs": old2["rle"]})
+    assert r.status_code == 200 and r.json()["status"] == "verified" and r.json()["score"] == old2["score"], r.text
 
 
 def test_engine_copies_are_identical():

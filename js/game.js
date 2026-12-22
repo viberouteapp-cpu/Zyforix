@@ -699,13 +699,16 @@ function startShooter(){
   shCtx=cv.getContext('2d');
   // Responsive canvas
   const container=cv.parentElement;
-  const maxW=Math.max(300, Math.min(container.clientWidth-16,480));
-  const W=maxW,H=Math.round(maxW*0.72),stage=getGameStage('shooter');
+  // Big screen: as wide as the panel allows (up to 860), and as tall as the window allows: taller than wide on phones.
+  const W=Math.round(Math.max(300, Math.min(container.clientWidth-16, 860)));
+  const vh=window.innerHeight||800;
+  const H=Math.round(W>600 ? Math.min(Math.max(vh-170,360), W*0.75) : Math.min(Math.max(vh-300,300), W*1.3)),stage=getGameStage('shooter');
   shCtx=FX.hiDPI(cv,W,H);cv.style.maxWidth='100%';cv.style.height='auto';
+  { const r=cv.getBoundingClientRect(); if(r.top<60||r.top+r.height*Math.min(1,cv.clientWidth/W)>vh-70) cv.scrollIntoView({block:'center',behavior:FX.reduced?'auto':'smooth'}); }
   const fx=FX.world(),stars=FX.starfield(W,H,80);let combo=0,comboT=0;
   // Reset all key states when starting
   shK={};
-  let player={x:Math.max(0, W/2-18),y:H-46,w:36,h:22,speed:6};
+  let player={x:Math.max(0, W/2-18),y:H-46,w:36,h:22,speed:6*Math.max(1, W/480)};
   let bullets=[],enemies=[],enemyBullets=[],score=0,lives=3+(S.shop.extralife>0?1:0),wave=1,frame=0,lastFire=0;
   if(S.shop.extralife>0){S.shop.extralife=Math.max(0,S.shop.extralife-1);Net.useItem('extralife');updateShopUI();}
   if(!S.weaponsOwned)S.weaponsOwned=[true,false,false,false,false];

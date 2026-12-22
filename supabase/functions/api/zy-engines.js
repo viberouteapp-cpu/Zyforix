@@ -181,16 +181,24 @@
   // ── SHOOTER ────────────────────────────────────────────────────────
   // 360×480 field, auto-fire. Waves of basic / zig-zag / tank enemies; from wave 3
   // some enemies shoot. 3 lives with a short shield after each hit.
+  // With opts.pickups (see rulesFor): power-ups fall. One is guaranteed at the start of every even wave (a weapon on
+  // waves 2, 6, 10…, a shield on 4, 8, 12…), and 5% of kills drop one at random: shield 30%, weapon 30%, NO AMMO 40%.
+  //   shield  → 3 s bubble            weapon → gun level +1 (single, double, spread, rapid), +25 points; a hit costs one level
+  //   NO AMMO → guns jammed for 5 s (a trap: dodge it)
+  // Without opts the engine is exactly version 1: no extra random draws, so old runs replay unchanged.
   const shooter = {
     TICK_MS: 20, MAX_TICKS: 30000, W: 360, H: 480, version: 1,
-    init(seed) {
+    init(seed, opts) {
       const st = { rng: seed >>> 0, tick: 0, score: 0, over: false, lives: 3, shield: 0,
-        px: 180, bullets: [], foes: [], shots: [], wave: 0, toSpawn: 0, spawnT: 0, cool: 0, kills: 0, pause: 60 };
+        px: 180, bullets: [], foes: [], shots: [], wave: 0, toSpawn: 0, spawnT: 0, cool: 0, kills: 0, pause: 60,
+        pk: !!(opts && opts.pickups), gun: 0, jam: 0, bubble: 0, drops: [], picks: 0 };
       return st;
     },
     _newWave(st) {
       st.wave++; st.toSpawn = 5 + st.wave * 2; st.spawnT = 0;
+      if (st.pk && st.wave >= 2 && st.wave % 2 === 0) shooter._drop(st, 40 + rngInt(st, shooter.W - 80), -16, st.wave % 4 === 2 ? 1 : 0);
     },
+    _drop(st, x, y, kind) { st.drops.push({ x, y, kind }); },
     _spawnFoe(st) {
       const r = rngInt(st, 100);
       const tankP = Math.min(30, st.wave * 4), zigP = Math.min(40, 10 + st.wave * 4);
@@ -207,8 +215,15 @@
       if (input & IN.LEFT) st.px = Math.max(16, st.px - 6);
       if (input & IN.RIGHT) st.px = Math.min(shooter.W - 16, st.px + 6);
       if (st.shield > 0) st.shield--;
-      if (--st.cool <= 0) { st.cool = 8; st.bullets.push({ x: st.px - 2, y: shooter.H - 56 }); }
-      for (const b of st.bullets) b.y -= 10;
+      if (st.bubble > 0) st.bubble--;
+      if (st.jam > 0) { st.jam--; if (st.cool > 0) st.cool--; }
+      else if (--st.cool <= 0) {
+        const y = shooter.H - 56;
+        if (st.gun === 0) { st.cool = 8; st.bullets.push({ x: st.px - 2, y }); }
+        else if (st.gun === 1) { st.cool = 8; st.bullets.push({ x: st.px - 9, y }, { x: st.px + 5, y }); }
+        else { st.cool = st.gun >= 3 ? 6 : 8; st.bullets.push({ x: st.px - 2, y }, { x: st.px - 8, y, vx: -2 }, { x: st.px + 4, y, vx: 2 }); }
+      }
+      for (const b of st.bullets) { b.y -= 10; if (b.vx) b.x += b.vx; }
       st.bullets = st.bullets.filter(b => b.y > -12);
       // waves
       if (st.pause > 0) { st.pause--; if (st.pause === 0) shooter._newWave(st); }
@@ -228,10 +243,26 @@
         for (const f of st.foes) {
           if (f.hp > 0 && b.y < f.y + f.h && b.y + 10 > f.y && b.x + 4 > f.x && b.x < f.x + f.w) {
             f.hp--; b.y = -100;
-            if (f.hp === 0) { st.score += [10, 15, 30][f.type]; st.kills++; }
+            if (f.hp === 0) {
+              st.score += [10, 15, 30][f.type]; st.kills++;
+              if (st.pk && rngInt(st, 100) < 5) { const k = rngInt(st, 100); shooter._drop(st, f.x + (f.w >> 1), f.y + (f.h >> 1), k < 30 ? 0 : k < 60 ? 1 : 2); }
+            }
             break;
           }
         }
+      }
+      // falling pickups
+      if (st.pk && st.drops.length) {
+        for (const d of st.drops) {
+          d.y += 2;
+          if (d.y + 10 > pyTop && d.y - 10 < pyBot && Math.abs(d.x - st.px) < 22) {
+            d.y = shooter.H + 100; st.picks++;
+            if (d.kind === 0) { st.bubble = 150; st.shield = Math.max(st.shield, 150); }
+            else if (d.kind === 1) { st.gun = Math.min(3, st.gun + 1); st.score += 25; }
+            else { st.jam = 250; }
+          }
+        }
+        st.drops = st.drops.filter(d => d.y < shooter.H + 20);
       }
       // hits on player
       let hit = false;
@@ -243,7 +274,7 @@
         if (s.y + 8 > pyTop && s.y < pyBot && s.x + 4 > st.px - 12 && s.x < st.px + 12) { hit = true; s.y = shooter.H + 100; }
       }
       st.foes = st.foes.filter(f => f.hp > 0);
-      if (hit && st.shield === 0) { st.lives--; st.shield = 75; if (st.lives <= 0) st.over = true; }
+      if (hit && st.shield === 0) { st.lives--; st.shield = 75; if (st.pk) st.gun = Math.max(0, st.gun - 1); if (st.lives <= 0) st.over = true; }
       if (st.tick >= shooter.MAX_TICKS) st.over = true;
       return st;
     },
@@ -262,7 +293,7 @@
   }
 
   /** Replay a recorded run. Returns null if the input is malformed. */
-  function replay(name, seed, rle) {
+  function replay(name, seed, rle, opts) {
     const E = games[name];
     if (!E || !Array.isArray(rle)) return null;
     let total = 0;
@@ -273,10 +304,17 @@
       total += n;
       if (total > E.MAX_TICKS) return null;
     }
-    const st = E.init(seed >>> 0);
+    const st = E.init(seed >>> 0, opts);
     for (const p of rle) for (let i = 0; i < p[1] && !st.over; i++) E.step(st, p[0]);
     return { score: st.score, ticks: st.tick, over: st.over, version: E.version,
       extra: { lines: st.lines, wave: st.wave, eaten: st.eaten } };
+  }
+
+  /** Rule set for a game on a given day (YYYY-MM-DD, UTC). The same answer in the browser and on the server, so a run
+   *  is always replayed under the rules it was played with. Arena Shooter pickups start with the 2026-12-23 level. */
+  const PICKUPS_FROM = '2026-12-23';
+  function rulesFor(game, day) {
+    return game === 'shooter' && String(day || '').slice(0, 10) >= PICKUPS_FROM ? { pickups: true } : undefined;
   }
 
   /** FNV-1a 32-bit: stable string → seed (same in browser and server). */
@@ -286,5 +324,5 @@
     return h >>> 0;
   }
 
-  root.ZyEngines = { games, IN, replay, encode, hashSeed, rngNext };
+  root.ZyEngines = { games, IN, replay, encode, hashSeed, rngNext, rulesFor };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

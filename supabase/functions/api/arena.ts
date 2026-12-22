@@ -30,9 +30,21 @@ export async function dailySeed(day: string, game: string): Promise<number> {
   return ((mac[0] << 24) | (mac[1] << 16) | (mac[2] << 8) | mac[3]) >>> 0;
 }
 
-export function replay(game: string, seed: number, inputs: unknown) {
-  return Z.replay(game, Number(seed) >>> 0, inputs) as { score: number; ticks: number; over: boolean } | null;
+export function replay(game: string, seed: number, inputs: unknown, opts?: unknown) {
+  return Z.replay(game, Number(seed) >>> 0, inputs, opts) as { score: number; ticks: number; over: boolean } | null;
 }
+
+const dayStr = (d: unknown) => (d instanceof Date ? d.toISOString() : String(d ?? "")).slice(0, 10);
+/** The rules a run is played and replayed under: its own day, or for a duel the day the duel was created,
+ *  so both players always meet the same rules (ZyEngines.rulesFor). */
+async function ruleDay(t: Tx, day: unknown, duelId?: string | null): Promise<string> {
+  if (duelId) {
+    const [d] = await t`SELECT created_at FROM duels WHERE id = ${duelId}`;
+    if (d) return dayStr(d.created_at);
+  }
+  return dayStr(day);
+}
+export const engineOpts = (game: string, day: string) => Z.rulesFor(game, day) ?? null;
 
 // ── runs ─────────────────────────────────────────────────────────────
 export async function startRun(t: Tx, uid: string, game: string, mode: string, duelId?: string | null) {
@@ -59,7 +71,8 @@ export async function startRun(t: Tx, uid: string, game: string, mode: string, d
   await t`INSERT INTO runs (id, user_id, game, mode, seed, day, duel_id) VALUES (${runId}, ${uid}, ${game}, ${mode}, ${seed}, ${day}, ${duelId ?? null})`;
   await markActive(t, uid);
   const g = GAMES[game];
-  return { run_id: runId, game, mode, seed, tick_ms: g.tick_ms, max_ticks: g.max_ticks, attempts_left: attemptsLeft, duel_id: duelId ?? null };
+  return { run_id: runId, game, mode, seed, tick_ms: g.tick_ms, max_ticks: g.max_ticks, attempts_left: attemptsLeft, duel_id: duelId ?? null,
+           engine_opts: engineOpts(game, await ruleDay(t, day, duelId)) };
 }
 
 function inputsOk(inputs: unknown): boolean {
@@ -147,7 +160,8 @@ export async function finishRun(txf: <T>(fn: (t: Tx) => Promise<T>) => Promise<T
   if (run.status !== "started") throw new GameError("This run was already submitted", 409);
   const g = GAMES[run.game];
   let result: ReturnType<typeof replay> = null, reason: string | null = null;
-  try { result = replay(run.game, Number(run.seed), inputs); } catch { result = null; }
+  const opts = engineOpts(run.game, await txf((t) => ruleDay(t, run.day, run.duel_id)));
+  try { result = replay(run.game, Number(run.seed), inputs, opts ?? undefined); } catch { result = null; }
   const elapsed = Number(run.elapsed_ms);
   if (!result) reason = "unreadable_inputs";
   else if (Math.trunc(Number(claimed)) !== result.score) reason = "score_mismatch";
@@ -423,10 +437,10 @@ export async function myDuels(t: Tx, uid: string) {
 }
 
 export async function getReplay(t: Tx, runId: string) {
-  const [r] = await t`SELECT r.id, r.game, r.seed, r.inputs, r.score, r.day, r.mode, u.username FROM runs r JOIN users u USING (user_id)
+  const [r] = await t`SELECT r.id, r.game, r.seed, r.inputs, r.score, r.day, r.mode, r.duel_id, u.username FROM runs r JOIN users u USING (user_id)
                       WHERE r.id = ${runId} AND r.status = 'verified' AND r.mode IN ('daily','duel')`;
   if (!r) throw new GameError("Replay not found", 404);
-  return { ...r, seed: Number(r.seed) };
+  return { ...r, seed: Number(r.seed), engine_opts: engineOpts(r.game, await ruleDay(t, r.day, r.duel_id)) };
 }
 
 export async function rejectRun(t: Tx, runId: string, why: string) {

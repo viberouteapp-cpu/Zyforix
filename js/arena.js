@@ -9,7 +9,7 @@ const Arena = (() => {
   const GAMES = {
     snake:   { name: 'Snake',   icon: '🐍', how: 'Swipe or arrow keys. Eat, grow, avoid walls — they multiply.' },
     tetris:  { name: 'Tetris',  icon: '🟦', how: '◀ ▶ move · ⟳ rotate · ▼ soft drop · ⤓ hard drop (keys: arrows, Space).' },
-    shooter: { name: 'Shooter', icon: '🎯', how: 'Auto-fire. Drag or ◀ ▶ to move. Survive the waves.' },
+    shooter: { name: 'Shooter', icon: '🎯', how: 'Auto-fire. Drag or ◀ ▶ to move. Grab S shields and W weapon upgrades, dodge the red ✕ (no ammo).' },
   };
   const SKIN = {
     snake_classic: { bg: '#05090f', grid: '#0b1622', head: '#00ff9d', body: ['#00e08a', '#00995e'], food: '#ff4466', gold: '#f5c842', wall: '#4a5568' },
@@ -214,14 +214,15 @@ const Arena = (() => {
     if (!Net.token) {
       if (mode !== 'practice') { Net.requireLogin(); return; }
       // Guests can try practice locally; nothing is submitted or saved.
-      meta = { run_id: null, game, mode, seed: (Math.random() * 4294967296) >>> 0, guest: true };
+      meta = { run_id: null, game, mode, seed: (Math.random() * 4294967296) >>> 0, guest: true,
+               engine_opts: Z.rulesFor(game, new Date().toISOString().slice(0, 10)) || null };
     } else {
       try { meta = await Net.post('/api/run/start', { game, mode, duel_id: duelId || null }); }
       catch (e) { return toast('❌ ' + e.message, 'err'); }
     }
     openOverlay();
     const E = Z.games[game];
-    cur = { kind: 'run', meta, game, E, st: E.init(meta.seed), inputs: [], queue: [], held: 0, acc: 0, last: 0,
+    cur = { kind: 'run', meta, game, E, st: E.init(meta.seed, meta.engine_opts || undefined), inputs: [], queue: [], held: 0, acc: 0, last: 0,
             raf: 0, countdown: 3, dasDir: 0, dasT: 0, pointerX: null, done: false };
     setHud(); drawFrame();
     const label = mode === 'daily' ? `TODAY'S ${GAMES[game].name.toUpperCase()}` + (meta.attempts_left != null ? ` · ${meta.attempts_left} tries left after this` : '')
@@ -344,7 +345,7 @@ const Arena = (() => {
     const E = Z.games[rep.game];
     let i = 0, n = 0;
     const inputs = rep.inputs;
-    cur = { kind: 'replay', game: rep.game, E, st: E.init(rep.seed), acc: 0, last: performance.now(), done: false,
+    cur = { kind: 'replay', game: rep.game, E, st: E.init(rep.seed, rep.engine_opts || undefined), acc: 0, last: performance.now(), done: false,
       replayNext() { while (i < inputs.length && n >= inputs[i][1]) { i++; n = 0; } if (i >= inputs.length) return 0; n++; return inputs[i][0]; },
       replayDone() { return i >= inputs.length || (i === inputs.length - 1 && n >= inputs[i][1]); } };
     $('ao-mode').textContent = `REPLAY · ${rep.username} · ${rep.score.toLocaleString()} · ${rep.day}`;
@@ -477,11 +478,28 @@ const Arena = (() => {
   function toGameX(e) { const r = $('ao-canvas').getBoundingClientRect(); return (e.clientX - r.left) / r.width * Z.games.shooter.W; }
 
   // ── drawing ────────────────────────────────────────────────────────
+  const GUNS = ['SINGLE', 'DOUBLE', 'SPREAD', 'RAPID'];
+  // pickup look: shield (cyan S), weapon (gold W), NO AMMO trap (red ✕)
+  const DROP = [{ c: '#2ef2ff', l: 'S' }, { c: '#ffc94a', l: 'W' }, { c: '#ff4d6d', l: '✕' }];
+  function drawDrops(ctx, st, t) {
+    st.drops.forEach(d => {
+      const k = DROP[d.kind], r = 11 + (FX.reduced ? 0 : Math.sin((t + d.x) / 5) * 1.2);
+      FX.glow(ctx, k.c, 14);
+      ctx.fillStyle = 'rgba(6,7,26,.85)'; ctx.beginPath(); ctx.arc(d.x, d.y, r, 0, 6.283); ctx.fill();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = k.c;
+      if (d.kind === 2) ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.arc(d.x, d.y, r, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+      FX.noGlow(ctx);
+      ctx.fillStyle = k.c; ctx.font = '11px "Press Start 2P", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(k.l, d.x + 0.5, d.y + 1); ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+    });
+  }
   function setHud() {
     if (!cur) return;
     const st = cur.st, h = $('ao-hud');
     const extra = cur.game === 'snake' ? `LENGTH ${st.body.length}` : cur.game === 'tetris' ? `LINES ${st.lines} · LV ${st.level}` :
-      `WAVE ${st.wave} · ${'♥'.repeat(Math.max(0, st.lives))}`;
+      `WAVE ${st.wave} · ${'♥'.repeat(Math.max(0, st.lives))}` +
+      (st.pk ? (st.jam > 0 ? ' · <b style="color:#ff4d6d">NO AMMO</b>' : ` · ${GUNS[st.gun]}`) : '');
     const secs = Math.floor(st.tick * cur.E.TICK_MS / 1000);
     h.innerHTML = `<span>SCORE <b>${st.score.toLocaleString()}</b></span><span>${extra}</span><span>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</span>`;
   }
@@ -576,12 +594,20 @@ const Arena = (() => {
         FX.draw(ctx, f.type === 2 ? 'tank' : spr[f.type], cx, cy, f.type === 2 ? 3 : sc, { frame, glow: ['#3dffa8', '#2ef2ff', '#9b5cff'][f.type], blur: 8 });
         if (f.type === 2) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(f.x, f.y - 6, f.w, 3); ctx.fillStyle = f.hp > 1 ? FX.C.green : FX.C.red; ctx.fillRect(f.x, f.y - 6, f.w * f.hp / 3, 3); }
       });
+      if (st.pk) drawDrops(ctx, st, t);
       const x = st.px, y = H - 40;
-      if (!(st.shield > 0 && (t >> 2) % 2)) {
+      if (!(st.shield > 0 && !(st.bubble > 0) && (t >> 2) % 2)) {
         FX.draw(ctx, 'ship', x, y, 2, { glow: sk.ship, blur: 12, pal: { a: sk.ship === '#4a5568' ? '#7b8aa8' : '#dfe6ff', b: sk.trim, c: sk.ship } });
         if (!FX.reduced) { ctx.fillStyle = (t & 2) ? '#ffc94a' : '#ff7a3d'; ctx.fillRect(x - 2, y + 13, 4, 3 + (t & 3)); }
       }
-      if (st.shield > 0) { ctx.strokeStyle = `rgba(46,242,255,${0.2 + 0.3 * Math.sin(t / 3)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 22, 0, 6.283); ctx.stroke(); }
+      if (st.bubble > 0 && !(st.bubble < 45 && (t >> 2) % 2)) {   // pickup shield: a solid bubble that blinks as it runs out
+        FX.glow(ctx, '#2ef2ff', 18); ctx.fillStyle = 'rgba(46,242,255,.12)'; ctx.strokeStyle = 'rgba(46,242,255,.9)'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(x, y, 27, 0, 6.283); ctx.fill(); ctx.stroke(); FX.noGlow(ctx);
+      } else if (st.shield > 0 && !(st.bubble > 0)) { ctx.strokeStyle = `rgba(46,242,255,${0.2 + 0.3 * Math.sin(t / 3)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 22, 0, 6.283); ctx.stroke(); }
+      if (st.pk && st.jam > 0) {
+        ctx.fillStyle = (t >> 3) % 2 ? '#ff4d6d' : '#ffb3c1'; ctx.font = '8px "Press Start 2P", monospace'; ctx.textAlign = 'center';
+        ctx.fillText('NO AMMO', x, y - 30); ctx.textAlign = 'start';
+      }
       if (prev) {
         const killed = st.kills - prev.kills;
         if (killed > 0) {
@@ -599,6 +625,12 @@ const Arena = (() => {
         }
         if (st.lives < prev.lives) { fx.burst(x, y, [FX.C.red, '#fff', FX.C.gold], 30, 3.5); fx.shake(12); fx.flash(FX.C.red, .3); FX.sfx('hit'); FX.haptic('error'); }
         if (st.wave > prev.wave) { fx.pop(W / 2, H / 2 - 40, 'WAVE ' + st.wave, FX.C.cyan, { size: 18, life: 80, vy: -0.2 }); FX.sfx('power'); }
+        if (st.pk && st.picks > prev.picks) {
+          if (st.jam > prev.jam) { fx.pop(x, y - 40, 'NO AMMO!', '#ff4d6d', { size: 12 }); fx.flash('#ff4d6d', .18); FX.sfx('hit'); FX.haptic('error'); }
+          else if (st.gun > prev.gun) { fx.pop(x, y - 40, GUNS[st.gun] + ' SHOT!', FX.C.gold, { size: 12 }); fx.burst(x, y, [FX.C.gold, '#fff'], 18, 2.4); FX.sfx('power'); FX.haptic('medium'); }
+          else { fx.pop(x, y - 40, st.bubble > prev.bubble ? 'SHIELD!' : '+25', FX.C.cyan, { size: 12 }); fx.burst(x, y, [FX.C.cyan, '#fff'], 18, 2.4); FX.sfx('power'); FX.haptic('medium'); }
+        }
+        if (st.pk && st.gun < prev.gun) fx.pop(x, y - 40, GUNS[st.gun], '#ff9aa8', { size: 10 });
         if (st.over && !prev.over) { fx.burst(x, y, [FX.C.red, FX.C.gold, '#fff'], 60, 4.5); fx.shake(14); FX.sfx('over'); }
       }
     }
@@ -607,6 +639,7 @@ const Arena = (() => {
     // snapshot what the effects need for the next frame (cheap: no deep copy of the grid unless tetris)
     cur.prev = { score: st.score, eaten: st.eaten, food: st.food && st.food.slice(), golden: st.golden, over: st.over, lines: st.lines, level: st.level,
                  pieces: st.pieces, grid: g === 'tetris' ? st.grid.map(r => r.slice()) : null, kills: st.kills, lives: st.lives, wave: st.wave,
+                 picks: st.picks, gun: st.gun, jam: st.jam, bubble: st.bubble,
                  foes: g === 'shooter' ? st.foes.map(f => ({ x: f.x, y: f.y, w: f.w, h: f.h, type: f.type })) : null };
   }
   function block(ctx, x, y, c, color) {
