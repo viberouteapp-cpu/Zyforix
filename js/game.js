@@ -693,6 +693,20 @@ function cycleWeapon(){
   let tries=0;while(!owned[next]&&tries<5){next=(next+1)%5;tries++;}
   setWeapon(next);
 }
+// Touch steering for the arcade Shooter: drag anywhere on the game screen, or hold the ◀ ▶ buttons.
+let shTouchX=null;
+function bindShooterTouch(cv){
+  if(cv._zyTouch)return; cv._zyTouch=true;
+  const at=e=>{const r=cv.getBoundingClientRect();return r.width?(e.clientX-r.left)/r.width:null;};
+  cv.addEventListener('pointerdown',e=>{shTouchX=at(e);try{cv.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();});
+  cv.addEventListener('pointermove',e=>{if(shTouchX!=null||e.pointerType==='mouse'&&e.buttons)shTouchX=at(e);});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>cv.addEventListener(t,()=>{shTouchX=null;}));
+  document.querySelectorAll('.sh-hold').forEach(b=>{
+    const k=b.dataset.key,on=e=>{shK[k]=true;try{b.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();},off=()=>{shK[k]=false;};
+    b.addEventListener('pointerdown',on);['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(t=>b.addEventListener(t,off));
+    b.addEventListener('contextmenu',e=>e.preventDefault());
+  });
+}
 function startShooter(){
   _activeGame='shooter';
   const cv=document.getElementById('shooter-canvas');if(!cv)return;
@@ -707,7 +721,8 @@ function startShooter(){
   { const r=cv.getBoundingClientRect(); if(r.top<60||r.top+r.height*Math.min(1,cv.clientWidth/W)>vh-70) cv.scrollIntoView({block:'center',behavior:FX.reduced?'auto':'smooth'}); }
   const fx=FX.world(),stars=FX.starfield(W,H,80);let combo=0,comboT=0;
   // Reset all key states when starting
-  shK={};
+  shK={};shTouchX=null;
+  bindShooterTouch(cv);
   let player={x:Math.max(0, W/2-18),y:H-46,w:36,h:22,speed:6*Math.max(1, W/480)};
   let bullets=[],enemies=[],enemyBullets=[],score=0,lives=3+(S.shop.extralife>0?1:0),wave=1,frame=0,lastFire=0;
   if(S.shop.extralife>0){S.shop.extralife=Math.max(0,S.shop.extralife-1);Net.useItem('extralife');updateShopUI();}
@@ -760,9 +775,13 @@ function startShooter(){
     stars.draw(shCtx,1+wave*0.15);
     if(shK['ArrowLeft']  || shK['a'] || shK['A']) player.x = Math.max(0, player.x - player.speed);
     if(shK['ArrowRight'] || shK['d'] || shK['D']) player.x = Math.min(W - player.w, player.x + player.speed);
-    // Fire rate: plasma slower
+    if(shTouchX!=null){   // finger on the screen: glide the ship under it
+      const tx=Math.max(0,Math.min(W-player.w,shTouchX*W-player.w/2)),dx=tx-player.x,mx=player.speed*2;
+      player.x+=Math.max(-mx,Math.min(mx,dx));
+    }
+    // Fire rate: plasma slower. Fires on its own, so nobody has to hammer a button.
     const fireRate=S.shWeapon===4?550:S.shWeapon===3?160:200;
-    if(shK[' ']&&Date.now()-lastFire>fireRate){fireBullets(player.x+player.w/2,player.y);lastFire=Date.now();}
+    if(Date.now()-lastFire>fireRate){fireBullets(player.x+player.w/2,player.y);lastFire=Date.now();}
     // Player ship
     FX.draw(shCtx,'ship',player.x+player.w/2,player.y+player.h/2,2,{glow:'#2ef2ff',blur:12,pal:{b:WEAPON_COLORS[S.shWeapon]}});
     if(!FX.reduced){shCtx.fillStyle=(frame&2)?'#ffc94a':'#ff7a3d';shCtx.fillRect(player.x+player.w/2-2,player.y+player.h+2,4,3+(frame&3));}

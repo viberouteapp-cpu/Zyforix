@@ -21,7 +21,7 @@
 <meta name="twitter:title" content="Zyforix — Play. Compete. Level Up.">
 <meta name="twitter:description" content="Skill-based Play-to-Earn on Polygon Amoy.">
 <meta charset="UTF-8">
-<meta name="zy-build" content="a5ed12433f37">
+<meta name="zy-build" content="c505c6e463cc">
 <script>/* If this page is an old cached copy (Telegram and some browsers keep them), load the current release once. */
 (function(){var m=document.querySelector('meta[name="zy-build"]');if(!m||!window.fetch)return;
 fetch('/version.txt',{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).then(function(v){v=(v||'').trim();
@@ -897,12 +897,11 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
         <div style="display:flex;gap:8px;margin-top:4px;flex-wrap:wrap;justify-content:center;align-items:center;">
           <button class="action-btn" onclick="startShooter()">▶ Start</button>
           <button class="action-btn secondary" style="font-size:.6rem;padding:8px 12px;" onclick="cycleWeapon()">🔄 Cycle</button>
-          <span style="font-family:var(--font-mono);font-size:.62rem;color:var(--text2);">← → MOVE · SPACE FIRE</span>
+          <span style="font-family:var(--font-mono);font-size:.62rem;color:var(--text2);">AUTO-FIRE · DRAG ON THE SCREEN OR ← → TO MOVE</span>
         </div>
-        <div style="display:flex;gap:8px;margin-top:6px;justify-content:center;">
-          <button class="dpad-btn" style="width:60px;height:42px;border-radius:8px;font-size:1.1rem;" onpointerdown="shK['ArrowLeft']=true" onpointerup="shK['ArrowLeft']=false;shK['ArrowLeft']=false" ontouchstart="shK['ArrowLeft']=true;event.preventDefault()" ontouchend="shK['ArrowLeft']=false">◀</button>
-          <button class="dpad-btn" style="width:90px;height:42px;border-radius:8px;color:var(--gold);font-size:.85rem;" onpointerdown="shK[' ']=true" onpointerup="shK[' ']=false" ontouchstart="shK[' ']=true;event.preventDefault()" ontouchend="shK[' ']=false">🔫 FIRE</button>
-          <button class="dpad-btn" style="width:60px;height:42px;border-radius:8px;font-size:1.1rem;" onpointerdown="shK['ArrowRight']=true" onpointerup="shK['ArrowRight']=false" ontouchstart="shK['ArrowRight']=true;event.preventDefault()" ontouchend="shK['ArrowRight']=false">▶</button>
+        <div style="display:flex;gap:12px;margin-top:6px;justify-content:center;">
+          <button class="dpad-btn sh-hold" data-key="ArrowLeft" style="width:96px;height:46px;border-radius:10px;font-size:1.2rem;touch-action:none;" aria-label="Move left">◀</button>
+          <button class="dpad-btn sh-hold" data-key="ArrowRight" style="width:96px;height:46px;border-radius:10px;font-size:1.2rem;touch-action:none;" aria-label="Move right">▶</button>
         </div>
         <div id="sh-weapon-hint" style="font-family:var(--font-mono);font-size:.6rem;color:var(--text3);margin-top:6px;text-align:center;">
           Unlock weapons in the 🛒 Shop with Coins (Arcade only — the Arena is pure skill)
@@ -1700,7 +1699,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
 <script src="/js/fx.js?v=321a738641"></script>
 <script src="/js/share.js?v=6e33691b3f"></script>
 <script src="/js/net.js?v=7aa0ba7ccb"></script>
-<script src="/js/game.js?v=46943f5220"></script>
+<script src="/js/game.js?v=d81d952c0f"></script>
 <script src="/js/arena.js?v=4a5f172ea5"></script>
 <script src="/js/daily.js?v=9a5455c427"></script>
 <script src="/js/premium.js?v=831815745b"></script>
