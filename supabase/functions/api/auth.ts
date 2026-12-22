@@ -26,8 +26,7 @@ export async function verifyTelegramInitData(initData: string, botToken = config
   const params = new URLSearchParams(initData);
   const received = params.get("hash");
   if (!received) throw new GameError("Missing hash", 401);
-  params.delete("hash");
-  params.delete("signature");
+  params.delete("hash");   // every other field, `signature` included, is covered by the HMAC (Telegram Mini Apps docs)
   const check = [...params.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, v]) => `${k}=${v}`).join("\n");
   const secret = await hmac(enc.encode("WebAppData"), botToken);
   const expected = hex(await hmac(secret, check));

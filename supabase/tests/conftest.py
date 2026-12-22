@@ -179,7 +179,9 @@ def sql(query, params=()):
 
 
 def tg_init_data(user_id=777, username="alice", bot_token=BOT_TOKEN, auth_date=None):
+    # Real Telegram initData also carries `signature` (Ed25519, for third parties); the bot-token HMAC covers it too.
     fields = {"auth_date": str(auth_date or int(time.time())), "query_id": "AAH",
+              "signature": "VGhpcy1pcy1hLXRlc3Qtc2lnbmF0dXJlLW5vdC1yZWFsLWRhdGEtMDEyMzQ1Njc4OWFiY2RlZg",
               "user": json.dumps({"id": user_id, "first_name": "Alice", "username": username}, separators=(",", ":"))}
     check = "\n".join(f"{k}={v}" for k, v in sorted(fields.items()))
     secret = hmac.new(b"WebAppData", bot_token.encode(), hashlib.sha256).digest()
