@@ -7,7 +7,7 @@
 <title>Zyforix Admin</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/zyforix.css">
+<link rel="stylesheet" href="/css/zyforix.css?v=4cf44848a9">
 <style>
 body{margin:0;background:#070818;color:var(--z-text);font-family:Inter,system-ui,sans-serif;font-size:14px;}
 header{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--z-line2);position:sticky;top:0;background:#070818;z-index:5;flex-wrap:wrap;}
@@ -47,7 +47,7 @@ pre{white-space:pre-wrap;word-break:break-word;font-size:.75rem;background:rgba(
     <p id="login-msg" class="err"></p>
   </div>
 </main>
-<script src="/js/config.js"></script>
+<script src="/js/config.js?v=7d6abe7c3e"></script>
 <script>
 const API = (() => { try { return localStorage.getItem('zyforix_api') || window.ZYFORIX_API; } catch (e) { return window.ZYFORIX_API; } })();
 let S = { token: sessionStorage.getItem('zy_admin') || null, brk: sessionStorage.getItem('zy_admin_brk') || null, role: null, perms: [], wallet: null };
@@ -141,6 +141,13 @@ const VIEWS = {
         ${k(g.revenue_30d.active_members, 'active members')}${k(pc(g.revenue_30d.subscription_renewal_ratio), 'renewals / subs')}</div></div>
       <div class="card"><h3>Acquisition by source</h3>${table(g.attribution)}</div>
       <div class="card"><h3>Reward issuance (30 days)</h3>${table(g.reward_issuance_30d)}</div>`;
+    if (can('telegram')) {
+      m.insertAdjacentHTML('beforeend', `<div class="card"><h3>Telegram bot</h3><p class="muted">Points the bot's Play button at the live site and refreshes its commands, description and about text. Safe to run after every release.</p>
+        <button class="g" id="tgsetup">Update Telegram bot</button> <span id="tgout" class="muted"></span></div>`);
+      $('#tgsetup').onclick = async () => { $('#tgout').textContent = 'Updating…';
+        try { const r = await api('/api/admin/telegram/setup', 'POST', {}); $('#tgout').textContent = `Done · Play button opens ${r.menu_button}`; }
+        catch (e) { $('#tgout').textContent = e.message; } };
+    }
   },
   async content(m) {
     const [q, tv] = await Promise.all([api('/api/admin/quests'), api('/api/admin/trivia')]);

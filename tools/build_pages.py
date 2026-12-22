@@ -8,7 +8,7 @@ followed by the page's <main> content. Output goes to the repo root as <name>.ht
     python3 tools/build_pages.py          # build
     python3 tools/build_pages.py --check  # fail if any built page is out of date
 """
-import html, json, pathlib, re, sys
+import hashlib, html, json, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "tools" / "pages"
@@ -117,6 +117,24 @@ def footer():
 """
 
 
+ASSET_REF = re.compile(r'((?:src|href)=")(/(?:js|css)/[A-Za-z0-9_./-]+\.(?:js|css))(?:\?v=[0-9a-f]+)?(")')
+
+
+def asset_hash(path):
+    return hashlib.sha256((ROOT / path.lstrip("/")).read_bytes()).hexdigest()[:10]
+
+
+def version_refs(text):
+    """Tag every local script and stylesheet with a hash of its contents, so a release can never be served stale
+    from a browser, service-worker or Telegram cache: new contents means a new URL."""
+    return ASSET_REF.sub(lambda m: f"{m.group(1)}{m.group(2)}?v={asset_hash(m.group(2))}{m.group(3)}", text)
+
+
+def build_id(text):
+    refs = sorted(set(m.group(2) for m in ASSET_REF.finditer(text)))
+    return hashlib.sha256("".join(r + asset_hash(r) for r in refs).encode()).hexdigest()[:12]
+
+
 def sync_index(check):
     """The game page keeps its own layout but takes the shared header links and footer from here."""
     p = ROOT / "index.html"
@@ -128,11 +146,33 @@ def sync_index(check):
             sys.exit(f"index.html: missing {a} … {b} markers")
         i, j = out.index(a) + len(a), out.index(b)
         out = out[:i] + body + out[j:]
+    out = version_refs(out)
+    bid = build_id(out)
+    out = re.sub(r'<meta name="zy-build" content="[0-9a-f]*">', f'<meta name="zy-build" content="{bid}">', out)
+    if f'<meta name="zy-build" content="{bid}">' not in out:
+        sys.exit('index.html: add <meta name="zy-build" content=""> to <head>')
+    ver = ROOT / "version.txt"
     if check:
-        return [] if out == text else ["index.html"]
+        stale = [] if out == text else ["index.html"]
+        return stale + ([] if ver.exists() and ver.read_text().strip() == bid else ["version.txt"])
     p.write_text(out)
-    print("synced index.html")
+    ver.write_text(bid + "\n")
+    print("synced index.html, build", bid)
     return []
+
+
+def sync_other(check, built):
+    """Hand-written pages (the admin console) get versioned asset URLs too."""
+    stale = []
+    for p in sorted(ROOT.glob("*.html")):
+        if p.name == "index.html" or p.stem in built:
+            continue
+        text = p.read_text(); out = version_refs(text)
+        if check:
+            stale += [] if out == text else [p.name]
+        elif out != text:
+            p.write_text(out); print("versioned", p.name)
+    return stale
 
 
 def build(check=False):
@@ -146,6 +186,7 @@ def build(check=False):
         body = text[m.end():].replace("{{CONTACT}}", CONTACT).replace("{{BOT}}", BOT).replace("{{CHANNEL}}", CHANNEL).replace("{{UPDATED}}", UPDATED)
         name = src.stem
         out = head(meta, name) + nav(meta.get("nav", name)) + '<main id="main">\n' + body.strip() + "\n</main>\n" + footer()
+        out = version_refs(out)
         dest = ROOT / f"{name}.html"
         if check:
             if not dest.exists() or dest.read_text() != out:
@@ -154,6 +195,7 @@ def build(check=False):
             dest.write_text(out)
             print("built", dest.name)
     stale += sync_index(check)
+    stale += sync_other(check, {src.stem for src in SRC.glob("*.html")})
     if check and stale:
         sys.exit("out of date: " + ", ".join(stale) + " (run python3 tools/build_pages.py)")
 

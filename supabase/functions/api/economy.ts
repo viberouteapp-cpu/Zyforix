@@ -10,14 +10,19 @@ export const UPGRADE_COSTS: Record<string, number[]> = {
   pickaxe: [100, 250, 500, 1000, 2000], drill: [200, 450, 900, 1800, 4000], laser: [500, 1100, 2200, 4400, 10000],
 };
 export const SHOP_ITEMS: Record<string, number> = {
-  autominer: 100, shield: 500, energy: 200, xpboost: 600, multiplier: 1200, mystery: 300, extralife: 250,
+  autominer: 100, autominer8: 700, autominer24: 1800, shield: 500, energy: 200, xpboost: 600, multiplier: 1200, mystery: 300, extralife: 250,
   timewarp: 200, earnpass: 6000, snakeslow: 1200, paddleboost: 1600, padwide: 1400, mempeek: 3000,
   mathhint: 2000, simonslow: 1600, loadeddice: 2400,
 };
 const STACK_LIMITS: Record<string, number> = { snakeslow: 5, paddleboost: 3, padwide: 4 };
 const CONSUMABLES = new Set(["extralife", "timewarp", "snakeslow", "paddleboost", "padwide", "mempeek", "mathhint",
-  "simonslow", "loadeddice", "shield", "autominer"]);
-const ITEM_GRANTS: Record<string, number> = { autominer: 1, shield: 1, extralife: 3, timewarp: 10, snakeslow: 1,
+  "simonslow", "loadeddice", "shield"]);
+// Auto-miner: hours of server-side mining per shop item. Pays Coins only (never $FORGE, never XP) and respects the
+// daily Coin cap; anything over the cap waits and can be collected the next UTC day.
+export const AUTOMINER_HOURS: Record<string, number> = { autominer: 1, autominer8: 8, autominer24: 24 };
+export const AUTOMINER_BASE_PER_HOUR = 324;   // Coins per hour before pickaxe / drill / laser and referral boosts
+const AUTOMINER_MAX_QUEUE_H = 48;
+const ITEM_GRANTS: Record<string, number> = { shield: 1, extralife: 3, timewarp: 10, snakeslow: 1,
   paddleboost: 1, padwide: 1, mempeek: 10, mathhint: 20, simonslow: 15, loadeddice: 20 };
 export const WEAPON_COSTS: Record<number, number> = { 1: 3000, 2: 6000, 3: 12000, 4: 25000 };
 export const WEAPON_NAMES: Record<number, string> = { 0: "Single", 1: "Double", 2: "Spread", 3: "Laser", 4: "Plasma" };
@@ -174,12 +179,13 @@ export async function coinRoomToday(t: Tx, uid: string): Promise<[Decimal, Decim
   return [today, Decimal.max(0, DAILY_COIN_CAP.minus(today))];
 }
 
-export async function grantCappedCoins(t: Tx, uid: string, coins: Decimal, reason: string): Promise<[Decimal, boolean]> {
+export async function grantCappedCoins(t: Tx, uid: string, coins: Decimal, reason: string, minuteCap = true): Promise<[Decimal, boolean]> {
   const [, room] = await coinRoomToday(t, uid);
   const [m] = await t`SELECT minute_start, minute_coins, (minute_start IS NULL OR NOW() - minute_start >= INTERVAL '60 seconds') AS fresh
                       FROM earn_daily WHERE user_id = ${uid} AND day = CURRENT_DATE FOR UPDATE`;
   const used = m.fresh ? D(0) : D(m.minute_coins);
-  const grant = q4(Decimal.max(0, Decimal.min(coins, room, MINUTE_COIN_CAP.minus(used))));
+  // The per-minute cap guards client-reported play; server-computed payouts (the auto-miner) skip it.
+  const grant = q4(Decimal.max(0, Decimal.min(coins, room, minuteCap ? MINUTE_COIN_CAP.minus(used) : coins)));
   if (m.fresh) await t`UPDATE earn_daily SET minute_start = NOW(), minute_coins = ${grant.toString()} WHERE user_id = ${uid} AND day = CURRENT_DATE`;
   else await t`UPDATE earn_daily SET minute_coins = minute_coins + ${grant.toString()} WHERE user_id = ${uid} AND day = CURRENT_DATE`;
   if (grant.gt(0)) {
@@ -280,6 +286,11 @@ export async function buyItem(t: Tx, uid: string, item: string) {
   const [shop] = await t`SELECT * FROM user_shop WHERE user_id = ${uid} FOR UPDATE`;
   if (item in STACK_LIMITS && shop[item] >= STACK_LIMITS[item]) throw new GameError("Already at max level");
   const cost = SHOP_ITEMS[item];
+  if (item in AUTOMINER_HOURS) {
+    const [q] = await t`SELECT GREATEST(0, EXTRACT(EPOCH FROM (autominer_until - NOW())))::float AS left FROM user_shop WHERE user_id = ${uid}`;
+    if ((Number(q?.left) || 0) / 3600 + AUTOMINER_HOURS[item] > AUTOMINER_MAX_QUEUE_H)
+      throw new GameError(`You can queue up to ${AUTOMINER_MAX_QUEUE_H} hours of auto-mining`, 409);
+  }
   await debitCoins(t, uid, cost, `shop:${item}`);
   const out: any = { item, cost };
   if (item === "energy") await t`UPDATE users SET energy = 100, last_energy_update = (NOW() AT TIME ZONE 'utc') WHERE user_id = ${uid}`;
@@ -287,9 +298,59 @@ export async function buyItem(t: Tx, uid: string, item: string) {
   else if (item === "multiplier") await t`UPDATE user_shop SET multiplier_actions_left = multiplier_actions_left + 50 WHERE user_id = ${uid}`;
   else if (item === "earnpass") await t`UPDATE user_shop SET earn_pass_until = (NOW() AT TIME ZONE 'utc') + INTERVAL '1 hour' WHERE user_id = ${uid}`;
   else if (item === "mystery") Object.assign(out, await mystery(t, uid));
+  else if (item in AUTOMINER_HOURS) out.autominer = await extendAutominer(t, uid, AUTOMINER_HOURS[item]);
   else await t`UPDATE user_shop SET ${t(item)} = ${t(item)} + ${ITEM_GRANTS[item]} WHERE user_id = ${uid}`;
   out.coins = num((await t`SELECT coins FROM users WHERE user_id = ${uid}`)[0].coins);
   return out;
+}
+
+// ── auto-miner ───────────────────────────────────────────────────────
+async function autominerRow(t: Tx, uid: string, lock = false) {
+  const [r] = lock
+    ? await t`SELECT autominer_from, autominer_until, NOW() AS now FROM user_shop WHERE user_id = ${uid} FOR UPDATE`
+    : await t`SELECT autominer_from, autominer_until, NOW() AS now FROM user_shop WHERE user_id = ${uid}`;
+  return r;
+}
+
+/** What the auto-miner has mined and not yet paid out, at the player's current mining speed. */
+async function autominerPending(t: Tx, uid: string, r: any) {
+  const perHour = D(AUTOMINER_BASE_PER_HOUR).mul(await miningMultiplier(t, uid));
+  if (!r?.autominer_until || !r.autominer_from) return { perHour, secs: 0, coins: D(0) };
+  const end = Math.min(+new Date(r.now), +new Date(r.autominer_until));
+  const secs = Math.max(0, (end - +new Date(r.autominer_from)) / 1000);
+  return { perHour, secs, coins: q4(perHour.mul(secs).div(3600)) };
+}
+
+export async function autominerStatus(t: Tx, uid: string) {
+  const r = await autominerRow(t, uid);
+  const p = await autominerPending(t, uid, r);
+  const active = !!r?.autominer_until && +new Date(r.autominer_until) > +new Date(r.now);
+  return { active, until: r?.autominer_until ? new Date(r.autominer_until).toISOString() : null,
+           pending: num(p.coins), per_hour: num(q4(p.perHour)), max_queue_hours: AUTOMINER_MAX_QUEUE_H };
+}
+
+/** Pays out what the auto-miner has mined. Over the daily cap, the rest stays pending for the next UTC day. */
+export async function collectAutominer(t: Tx, uid: string) {
+  const r = await autominerRow(t, uid, true);
+  const p = await autominerPending(t, uid, r);
+  let credited = D(0), capped = false;
+  if (p.coins.gt(0)) {
+    [credited, capped] = await grantCappedCoins(t, uid, p.coins, "autominer", false);
+    const paidSecs = credited.gte(p.coins) ? p.secs : p.secs * credited.div(p.coins).toNumber();
+    await t`UPDATE user_shop SET autominer_from = autominer_from + make_interval(secs => ${paidSecs}) WHERE user_id = ${uid}`;
+    await markActive(t, uid);
+  }
+  const [u] = await t`SELECT coins FROM users WHERE user_id = ${uid}`;
+  return { credited: num(credited), capped, coins: num(u.coins), autominer: await autominerStatus(t, uid) };
+}
+
+async function extendAutominer(t: Tx, uid: string, hours: number) {
+  await collectAutominer(t, uid);   // settle anything mined so far at the old speed
+  await t`UPDATE user_shop SET
+            autominer_from = CASE WHEN autominer_until IS NULL OR autominer_until <= NOW() THEN NOW() ELSE autominer_from END,
+            autominer_until = GREATEST(COALESCE(autominer_until, NOW()), NOW()) + make_interval(hours => ${hours})
+          WHERE user_id = ${uid}`;
+  return autominerStatus(t, uid);
 }
 
 /** Mystery Box contents and odds. Published in the shop; tools/../test_integrity checks the page matches this table. */
@@ -482,7 +543,7 @@ export async function fullState(t: Tx, uid: string) {
     league_tier: r.league_tier, league_name: TIER_NAMES[r.league_tier],
     pass_until: utcIso(r.pass_until), skins_owned: [...(await ownedSkins(t, uid))].sort(), equipped: r.equipped || {},
     avatar: r.avatar || 'ship', title: r.title || null, theme: r.theme || null,
-    membership: await activeTier(t, uid), staff: r.staff || null,
+    membership: await activeTier(t, uid), staff: r.staff || null, autominer: await autominerStatus(t, uid),
   };
 }
 

@@ -134,6 +134,11 @@ app.post("/api/shop/buy", async (c) => {
   const u = await user(c); const b = await body(c);
   return c.json(await tx(async (t) => { const r = await eco.buyItem(t, u.user_id, String(b.item ?? "")); r.state = await eco.fullState(t, u.user_id); return r; }));
 });
+app.post("/api/autominer/collect", async (c) => {
+  const u = await user(c);
+  await limit(`autominer:${u.user_id}`, 30);
+  return c.json(await tx((t) => eco.collectAutominer(t, u.user_id)));
+});
 app.post("/api/shop/use", async (c) => { const u = await user(c); const b = await body(c); return c.json({ left: await tx((t) => eco.useItem(t, u.user_id, String(b.item ?? ""))) }); });
 app.post("/api/upgrade", async (c) => { const u = await user(c); const b = await body(c); return c.json(await tx((t) => eco.buyUpgrade(t, u.user_id, String(b.kind ?? "")))); });
 app.post("/api/weapon", async (c) => { const u = await user(c); const b = await body(c); return c.json(await tx((t) => eco.unlockWeapon(t, u.user_id, Math.trunc(Number(b.idx))))); });

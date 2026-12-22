@@ -67,6 +67,7 @@ function applyServerState(st) {
   S.avatar = st.avatar || 'ship'; S.title = st.title || null; S.theme = st.theme || null; S.membership = st.membership || null;
   if (typeof applyTheme === 'function') applyTheme();
   S.xp = st.xp; S.level = st.level;
+  if (st.autominer) { S.auto = st.autominer; S.autoAt = Date.now(); }
   S.upgrades = { pickaxe: 0, drill: 0, laser: 0, ...(st.upgrades || {}) };
   const sh = st.shop || {};
   ['autominer', 'shield', 'extralife', 'timewarp', 'snakeslow', 'paddleboost', 'padwide',

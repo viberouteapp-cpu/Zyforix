@@ -78,7 +78,7 @@ const S={
   sessionActive:false,sessionTimer:null,sessionSec:0,mineRate:0.00003,
   walletConnected:false,walletAddress:'',
   upgrades:{pickaxe:0,drill:0,laser:0},
-  autoMining:false,autoSec:0,autoMax:3600,
+  auto:null,autoAt:0,
   shop:{autominer:0,shield:0,extralife:0,timewarp:0,mempeek:0,mathhint:0,
   simonslow:0,loadeddice:0,snakeslow:0,paddleboost:0,padwide:0,earnpassUntil:0},
   multLeft:0,xpBoostUntil:0,weaponsOwned:[true,false,false,false,false],
@@ -359,27 +359,42 @@ function toggleSession(){
       const m=String(Math.floor(S.sessionSec/60)).padStart(2,'0'),s=String(S.sessionSec%60).padStart(2,'0');
       const st=document.getElementById('session-time');if(st)st.textContent=m+':'+s;
       if(S.energy<S.maxEnergy)S.energy=Math.min(S.maxEnergy,S.energy+0.1);
-      if(S.autoMining&&S.autoSec>0){
-        S.autoSec--;const r = S.mineRate * getMineMultiplier() * 0.3;earn(r,null,2);
-        const ab=document.getElementById('auto-bar');if(ab)ab.style.width=(S.autoSec/S.autoMax*100)+'%';
-        const atl=document.getElementById('auto-time-left');if(atl)atl.textContent=Math.floor(S.autoSec/60)+'m '+(S.autoSec%60)+'s';
-        if(S.autoSec<=0){S.autoMining=false;const as=document.getElementById('auto-section');if(as)as.style.display='none';toast('🤖 Auto-miner expired!');}
-      }
       updateUI();
     },1000);
-    if(S.shop.autominer>0)activateAutoMiner();
   }else{
     btn.textContent='▶ Start Session';dot.classList.remove('active');
     document.getElementById('mine-label').textContent='Session paused';clearInterval(S.sessionTimer);
   }
 }
 
-function activateAutoMiner(){
-  if(S.shop.autominer<=0)return;
-  S.shop.autominer--;Net.useItem('autominer');S.autoMining=true;S.autoSec=S.autoMax;
-  const as=document.getElementById('auto-section');if(as)as.style.display='block';
-  updateShopUI();toast('🤖 Auto-miner activated for 1 hour!','success');
+// Auto-miner: runs on the server. The card shows a live estimate between server updates.
+function autoNow(){const a=S.auto;if(!a)return null;const el=(Date.now()-S.autoAt)/1000,until=a.until?Date.parse(a.until):0;
+  const end=Math.min(Date.now(),until),runSecs=a.active?Math.max(0,(end-S.autoAt)/1000):0;
+  return {active:until>Date.now(),left:Math.max(0,(until-Date.now())/1000),pending:a.pending+runSecs*a.per_hour/3600,perHour:a.per_hour,elapsed:el};}
+function fmtLeft(s){const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}h ${m}m`:`${m}m ${Math.floor(s%60)}s`;}
+function renderAuto(){
+  const n=autoNow(),g=id=>document.getElementById(id);
+  const st=!n||!Net.token?'Off':n.active?`${fmtLeft(n.left)} left`:'Off';
+  document.querySelectorAll('.s-auto-status').forEach(e=>e.textContent=n&&n.active?`Running · ${fmtLeft(n.left)} left`:'Off');
+  if(!g('auto-card'))return;
+  g('auto-state').textContent=st;g('auto-state').classList.toggle('on',!!(n&&n.active));
+  g('auto-bar').style.width=n&&n.active?Math.min(100,n.left/(48*3600)*100)+'%':'0%';
+  const p=n?Math.floor(n.pending):0;
+  g('auto-pending').innerHTML=!Net.token?'Sign in to use the auto-miner.':n&&n.active?`Mining <b>${Math.round(n.perHour).toLocaleString()} 🪙/hour</b> · <b>+${p.toLocaleString()}</b> ready`
+    :p>=1?`<b>+${p.toLocaleString()} 🪙</b> ready to collect`:'Mines Coins for you, even with the app closed.';
+  g('auto-collect').disabled=p<1||_collecting;
 }
+let _collecting=false;
+async function collectAuto(quiet){
+  if(!Net.token||_collecting)return;_collecting=true;renderAuto();
+  try{const r=await Net.post('/api/autominer/collect',{});S.coins=Number(r.coins)+Net.pendingCoins;S.auto=r.autominer;S.autoAt=Date.now();
+    if(r.credited>=1){addTx('🤖 Auto-miner','+'+Math.floor(r.credited).toLocaleString()+' 🪙');
+      if(!quiet||r.credited>=1)toast(`🤖 +${Math.floor(r.credited).toLocaleString()} Coins collected`+(r.capped?' · daily cap reached, the rest waits for tomorrow':''),'success');}
+    updateUI();}
+  catch(e){if(!quiet)toast('❌ '+e.message,'err');}
+  finally{_collecting=false;renderAuto();}
+}
+setInterval(renderAuto,1000);
 
 // Mining scene: a cave with an ore vein that cracks as you tap; tools swing and sparkle.
 const MINE={ctx:null,fx:null,swing:0,hits:0,crack:0,stop:null,W:360,H:220};
@@ -452,12 +467,12 @@ function updateMineUpgradeUI(){
 // ============================================================
 // SHOP
 // ============================================================
-const SHOP_TOASTS={autominer:'🤖 Auto-miner ready!',shield:'🛡️ Streak Shield added!',energy:'⚡ Energy fully restored!',
+const SHOP_TOASTS={autominer:'🤖 +1 hour of auto-mining!',autominer8:'🤖 +8 hours of auto-mining!',autominer24:'🤖 +24 hours of auto-mining!',shield:'🛡️ Streak Shield added!',energy:'⚡ Energy fully restored!',
   xpboost:'🚀 2× XP active for 30 minutes!',multiplier:'💎 1.5× multiplier active for 50 actions!',extralife:'💣 +3 Extra Lives pack added!',
   timewarp:'⏱️ +10 Time Warp charges added!',earnpass:'💫 2× Earn Pass active for 1 hour!',snakeslow:'🐍 Snake Slow-Mo added!',
   paddleboost:'🏓 Pong Paddle+ added!',padwide:'🧱 Breakout Widener added!',mempeek:'🃏 Memory Peek ×10 added!',
   mathhint:'➕ Math Hint ×20 added!',simonslow:'🔵 Simon Slow Mode ×15 added!',loadeddice:'🎲 Loaded Dice ×20 added!'};
-const SHOP_COSTS={autominer:100,shield:500,energy:200,xpboost:600,multiplier:1200,mystery:300,extralife:250,timewarp:200,
+const SHOP_COSTS={autominer:100,autominer8:700,autominer24:1800,shield:500,energy:200,xpboost:600,multiplier:1200,mystery:300,extralife:250,timewarp:200,
   earnpass:6000,snakeslow:1200,paddleboost:1600,padwide:1400,mempeek:3000,mathhint:2000,simonslow:1600,loadeddice:2400};
 let _buying=false;
 async function shopBuy(item){
@@ -472,7 +487,7 @@ async function shopBuy(item){
     applyServerState(r.state);
     S.energy=keepEnergy;
     if(item==='energy'||r.prize==='energy')S.energy=S.maxEnergy;
-    if(item==='autominer'&&S.sessionActive)activateAutoMiner();
+    if(r.autominer){S.auto=r.autominer;S.autoAt=Date.now();}
     if(item==='mystery')toast(r.message+(Number(r.reward)>0?' +'+Number(r.reward).toLocaleString()+' Coins':''),'success');
     else toast(SHOP_TOASTS[item]||'✅ Purchased','success');
     addTx('🛒 '+item,'-'+cost.toLocaleString()+' 🪙');updateUI();updateShopUI();
@@ -533,7 +548,7 @@ function openMysteryBox(){ return shopBuy('mystery'); }
 function isEarnPassActive(){return Date.now()<(S.shop.earnpassUntil||0);}
 function updateShopUI() {
   const g = id => document.getElementById(id);
-  if (g('s-autominer')) g('s-autominer').textContent = 'Owned: ' + (S.shop.autominer || 0);
+  renderAuto();
   if (g('s-shield')) g('s-shield').textContent = 'Owned: ' + (S.shop.shield || 0);
   if (g('s-xp')) g('s-xp').textContent = Date.now() < S.xpBoostUntil ? '⏰ ACTIVE!' : 'Inactive';
   if (g('s-mult')) g('s-mult').textContent = 'Actions left: ' + (S.multLeft || 0);
@@ -860,7 +875,9 @@ async function startSnake() {
   placeSnakeFood();
   const cv = document.getElementById('snake-canvas');
   if (!cv) return;
-  const size = Math.min(SN.COLS * SN.CELL, Math.max(240, (cv.parentElement.clientWidth || 320) - 16));
+  // Fill the width on phones and in Telegram, but leave room for the D-pad below
+  const cap = Math.min(440, Math.max(SN.COLS * SN.CELL, (window.innerHeight || 800) * 0.52));
+  const size = Math.floor(Math.min(cap, Math.max(240, (cv.parentElement.clientWidth || 320) - 16)));
   snakeCtx = FX.hiDPI(cv, size, size);
   SN.px = size / SN.COLS; SN.fx = FX.world();
   const stage = getGameStage('snake');
@@ -970,8 +987,8 @@ function startTetris(){
   _activeGame='tetris';
   const cv=document.getElementById('tetris-canvas');if(!cv)return;
   const W=10,H=20;
-  const avail=Math.max(220,Math.min((cv.parentElement.clientWidth||300)-16,330));
-  const CS=Math.floor(Math.min(avail/15,22)),BW=W*CS,CW=BW+CS*5,CH=H*CS;
+  const avail=Math.max(220,Math.min((cv.parentElement.clientWidth||300)-16,420));
+  const CS=Math.floor(Math.min(avail/15,26,Math.max(16,(window.innerHeight||800)*0.6/20))),BW=W*CS,CW=BW+CS*5,CH=H*CS;
   cv.style.maxWidth='100%';
   tetCtx=FX.hiDPI(cv,CW,CH);
   const fx=FX.world();
@@ -2092,6 +2109,7 @@ async function getUserGameScore(game) {
 function switchTab(tab,btn){
   if(tab==='referrals'&&typeof Referrals!=='undefined')setTimeout(()=>Referrals.load(),50);
   if(tab==='premium'&&typeof Premium!=='undefined')setTimeout(()=>Premium.load(),50);
+  if(tab==='mining'){const n=autoNow();if(n&&n.pending>=1)setTimeout(()=>collectAuto(true),300);}
   // Stop all active game loops
   if(snakeLoop){clearInterval(snakeLoop);snakeLoop=null;SN.running=false;}
   if(SN.stopDraw){SN.stopDraw();SN.stopDraw=null;}

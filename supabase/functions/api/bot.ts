@@ -69,23 +69,31 @@ async function start(c: Ctx) {
 }
 
 async function balance(c: Ctx) {
+  const auto = await run((t) => eco.collectAutominer(t, c.uid)).catch(() => null);
   const s = await state(c);
   await reply(c, "💰 *Your Zyforix Balance*\n\n" +
     `├ 🪙 Coins: \`${int(s.coins)}\` (today ${int(s.coins_today)} / ${int(s.coin_cap)})\n` +
     `├ 💎 $FORGE: \`${f(s.balance, 6)}\` (competition prizes, testnet)\n├ 🏆 League: ${s.league_name}\n` +
     `├ Wallet: \`${s.wallet_address || "not linked — open the Web Game"}\`\n` +
-    `└ Referrals: ${s.referral_count} → boost \`${f(s.referral_boost, 2)}x\``,
+    `└ Referrals: ${s.referral_count} → boost \`${f(s.referral_boost, 2)}x\`` + (auto ? `\n\n${autoLine(auto.autominer, auto.credited)}` : ""),
     kb([[cb("⛏️ Mine", "mine"), cb("💸 Withdraw", "withdraw")], [cb("« Menu", "menu")]]));
+}
+
+function autoLine(a: any, credited: number | null = 0) {
+  const got = (credited ?? 0) >= 1 ? ` — collected +${int(credited ?? 0)} Coins` : "";
+  if (!a.active) return `🤖 Auto-miner: off${got}. Buy 1, 8 or 24 hours in the web game's Shop to mine while you're away.`;
+  const left = Math.max(0, Date.parse(a.until) - Date.now()), h = Math.floor(left / 3600000), m = Math.floor((left % 3600000) / 60000);
+  return `🤖 Auto-miner: running, ${h}h ${m}m left at ${int(a.per_hour)} Coins/hour${got}`;
 }
 
 async function mine(c: Ctx) {
   await state(c);
-  const { active, mult } = await run(async (t) => {
+  const { active, mult, auto } = await run(async (t) => {
     const [r] = await t`UPDATE users SET session_active = NOT COALESCE(session_active, FALSE) WHERE user_id = ${c.uid} RETURNING session_active`;
-    return { active: r.session_active, mult: await eco.miningMultiplier(t, c.uid) };
+    return { active: r.session_active, mult: await eco.miningMultiplier(t, c.uid), auto: await eco.collectAutominer(t, c.uid) };
   });
-  await reply(c, active ? `⛏️ *Mining session started!*\nUse /tap to mine (1 energy each).\nTap value: \`${mult.mul("0.3").toFixed(2)} Coins\``
-    : "⏹️ Mining session stopped.", BACK);
+  await reply(c, (active ? `⛏️ *Mining session started!*\nUse /tap to mine (1 energy each).\nTap value: \`${mult.mul("0.3").toFixed(2)} Coins\``
+    : "⏹️ Mining session stopped.") + "\n\n" + autoLine(auto.autominer, auto.credited), BACK);
 }
 
 async function tap(c: Ctx) {
@@ -302,7 +310,17 @@ export async function setupWebhook() {
     { command: "shop", description: "Coin shop" }, { command: "airdrop", description: "Airdrops" },
     { command: "referral", description: "Invite friends" }, { command: "leaderboard", description: "Top players" },
     { command: "withdraw", description: "Claim test $FORGE" }, { command: "paysupport", description: "Payment help" }] });
-  return { webhook: url };
+  // The chat's menu button always opens the live site (an old URL saved in BotFather can't linger), plus the texts
+  // people see before and after they start the bot.
+  await tg("setChatMenuButton", { menu_button: { type: "web_app", text: "Play", web_app: { url: config.WEBAPP_URL } } });
+  await tg("setMyDescription", { description: BOT_DESCRIPTION });
+  await tg("setMyShortDescription", { short_description: BOT_ABOUT });
+  return { webhook: url, menu_button: config.WEBAPP_URL };
 }
+
+export const BOT_DESCRIPTION = "🕹️ Zyforix: a free retro arcade with 14 games. Play today's Arena challenge in Snake, Tetris and Shooter, the same " +
+  "level for everyone, with every run checked by the server. Climb the weekly leagues, duel friends, play daily trivia and win test $FORGE " +
+  "prizes on the Polygon Amoy testnet (no monetary value). Tap Start to play.";
+export const BOT_ABOUT = "Free retro arcade: 14 games, daily Arena, weekly leagues and duels. Test $FORGE prizes. By Swapplee Technologies.";
 
 export { D };

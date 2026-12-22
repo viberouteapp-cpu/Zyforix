@@ -250,5 +250,9 @@ def test_telegram_setup_registers_webhook_and_commands(client):
     assert r["webhook"].endswith("/telegram/webhook")
     methods = [m for m, _ in STUB["tg"]]
     assert "setWebhook" in methods and "setMyCommands" in methods
+    menu = [b for m, b in STUB["tg"] if m == "setChatMenuButton"][-1]["menu_button"]
+    assert menu["type"] == "web_app" and menu["web_app"]["url"].startswith("https://")
+    assert len([b for m, b in STUB["tg"] if m == "setMyShortDescription"][-1]["short_description"]) <= 120
+    assert len([b for m, b in STUB["tg"] if m == "setMyDescription"][-1]["description"]) <= 512
     hook = [b for m, b in STUB["tg"] if m == "setWebhook"][-1]
     assert hook["secret_token"] == "hook-secret" and "pre_checkout_query" in hook["allowed_updates"]

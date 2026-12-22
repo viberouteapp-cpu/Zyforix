@@ -39,7 +39,12 @@ function openGame(tab) {
   const btn = [...document.querySelectorAll('.tab-btn')].find(b => (b.getAttribute('onclick') || '').includes(`'${tab}'`));
   if (typeof switchTab === 'function') switchTab(tab, btn);
   if (btn) btn.scrollIntoView({ block: 'nearest', inline: 'center', behavior: FX.reduced ? 'auto' : 'smooth' });
-  if (sec) sec.scrollIntoView({ behavior: FX.reduced ? 'auto' : 'smooth', block: 'start' });
+  // Phones and Telegram: bring the game itself to the top (tabs strip just above it) instead of the section heading
+  const strip = btn && btn.parentElement;
+  if (strip && (innerWidth < 820 || document.body.classList.contains('tg'))) {
+    const bar = document.querySelector('.zp-bar'); const off = (bar ? bar.getBoundingClientRect().height : 60) + 6;
+    scrollTo({ top: strip.getBoundingClientRect().top + scrollY - off, behavior: FX.reduced ? 'auto' : 'smooth' });
+  } else if (sec) sec.scrollIntoView({ behavior: FX.reduced ? 'auto' : 'smooth', block: 'start' });
   setBottom('arena');
 }
 function playArena(game) {

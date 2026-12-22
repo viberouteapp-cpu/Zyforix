@@ -21,6 +21,12 @@
 <meta name="twitter:title" content="Zyforix — Play. Compete. Level Up.">
 <meta name="twitter:description" content="Skill-based Play-to-Earn on Polygon Amoy.">
 <meta charset="UTF-8">
+<meta name="zy-build" content="4cc6930f5c12">
+<script>/* If this page is an old cached copy (Telegram and some browsers keep them), load the current release once. */
+(function(){var m=document.querySelector('meta[name="zy-build"]');if(!m||!window.fetch)return;
+fetch('/version.txt',{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).then(function(v){v=(v||'').trim();
+if(!v||v===m.content)return;try{if(sessionStorage.getItem('zy_rl')===v)return;sessionStorage.setItem('zy_rl',v);}catch(e){}
+var u=new URL(location.href);u.searchParams.set('zyv',v);location.replace(u.toString());}).catch(function(){});})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#06071a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -569,8 +575,8 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
   }
 }
 </script>
-<link rel="stylesheet" href="/css/zyforix.css">
-<link rel="stylesheet" href="/css/pages.css">
+<link rel="stylesheet" href="/css/zyforix.css?v=4cf44848a9">
+<link rel="stylesheet" href="/css/pages.css?v=1a0bd9c644">
 </head>
 <body>
 <a href="#home" class="skip-link" style="position:absolute; top:-40px; left:0; background:var(--gold); color:#000; padding:8px; z-index:100;">Skip to main content</a>
@@ -842,7 +848,18 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
         <button type="button" class="mine-stage" id="mine-rock" onclick="tapRock()" aria-label="Tap the rock to mine"><canvas id="mine-canvas" width="360" height="220"></canvas></button>
         <p class="earn-note">⛏️ Mining earns <b>Coins</b> for upgrades, power-ups and skins. Coins can't be withdrawn — $FORGE comes only from Arena prizes.</p>
         <div class="bar-wrap"><div class="bar-label"><span>⚡ ENERGY</span><span id="energy-text">100/100</span></div><div class="bar-track"><div class="bar-fill energy-fill" id="energy-bar" style="width:100%"></div></div></div>
-        <div id="auto-section" style="display:none;" class="bar-wrap"><div class="bar-label"><span>🤖 AUTO-MINE</span><span id="auto-time-left">60:00</span></div><div class="bar-track"><div class="bar-fill auto-fill" id="auto-bar" style="width:100%"></div></div></div>
+        <div class="auto-card" id="auto-card">
+          <div class="ac-head"><span>🤖 AUTO-MINER</span><span id="auto-state">Off</span></div>
+          <div class="bar-track"><div class="bar-fill auto-fill" id="auto-bar" style="width:0%"></div></div>
+          <div class="ac-row"><span id="auto-pending">Mines Coins for you, even with the app closed.</span>
+            <button type="button" class="ac-collect" id="auto-collect" onclick="collectAuto()" disabled>Collect</button></div>
+          <div class="ac-buy">
+            <button type="button" onclick="shopBuy('autominer')"><b>1 hour</b><small>🪙 100</small></button>
+            <button type="button" onclick="shopBuy('autominer8')"><b>8 hours</b><small>🪙 700</small></button>
+            <button type="button" onclick="shopBuy('autominer24')"><b>24 hours</b><small>🪙 1,800</small></button>
+          </div>
+          <p class="ac-note">Speed rises with your pickaxe, drill and laser. Counts toward the daily Coin cap; anything over it waits for tomorrow. Queue up to 48 hours.</p>
+        </div>
         <div style="margin-top:12px;">
           <button class="action-btn" id="session-btn" onclick="toggleSession()">▶ Start Session</button>
           <button class="action-btn secondary" onclick="switchTab('shop',[...document.querySelectorAll('.tab-btn')].find(b=>b.textContent.includes('Shop')))">🛒 Shop</button>
@@ -1176,10 +1193,22 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
         <div class="shop-section-title">⚡ BOOSTS & CONSUMABLES</div>
         <div class="shop-grid-wide">
           <div class="shop-item">
-            <div class="si-icon">🤖</div><div class="si-name">AUTO-MINER (1HR)</div>
-            <div class="si-desc">Mines Coins automatically for 1 hour. Stackable.</div>
-            <div class="si-cost">🪙 100 Coins</div><div class="si-owned" id="s-autominer">Owned: 0</div>
+            <div class="si-icon">🤖</div><div class="si-name">AUTO-MINER · 1 HOUR</div>
+            <div class="si-desc">Mines Coins for you for 1 hour, even with the app closed. No tapping.</div>
+            <div class="si-cost">🪙 100 Coins</div><div class="si-owned s-auto-status">Off</div>
             <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('autominer')">Buy</button>
+          </div>
+          <div class="shop-item">
+            <div class="si-icon">🤖</div><div class="si-name">AUTO-MINER · 8 HOURS</div>
+            <div class="si-desc">A full work day or night of mining. Adds to any time you already have.</div>
+            <div class="si-cost">🪙 700 Coins</div><div class="si-owned s-auto-status">Off</div>
+            <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('autominer8')">Buy</button>
+          </div>
+          <div class="shop-item">
+            <div class="si-icon">🤖</div><div class="si-name">AUTO-MINER · 24 HOURS</div>
+            <div class="si-desc">Best value. Mines around the clock; collect from the Mining tab or /mine.</div>
+            <div class="si-cost">🪙 1,800 Coins</div><div class="si-owned s-auto-status">Off</div>
+            <button class="action-btn" style="margin-top:6px;width:100%;" onclick="shopBuy('autominer24')">Buy</button>
           </div>
           <div class="shop-item">
             <div class="si-icon">🛡️</div><div class="si-name">STREAK SHIELD</div>
@@ -1661,17 +1690,17 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
   </div>
 </div>
 
-<script src="/js/config.js"></script>
-<script src="/js/pages.js"></script>
-<script src="/js/engines/zy-engines.js"></script>
-<script src="/js/fx.js"></script>
-<script src="/js/share.js"></script>
-<script src="/js/net.js"></script>
-<script src="/js/game.js"></script>
-<script src="/js/arena.js"></script>
-<script src="/js/daily.js"></script>
-<script src="/js/premium.js"></script>
-<script src="/js/app.js"></script>
+<script src="/js/config.js?v=7d6abe7c3e"></script>
+<script src="/js/pages.js?v=5a0f524ad2"></script>
+<script src="/js/engines/zy-engines.js?v=7252f9c21c"></script>
+<script src="/js/fx.js?v=321a738641"></script>
+<script src="/js/share.js?v=f12d1c891b"></script>
+<script src="/js/net.js?v=8d991ed71a"></script>
+<script src="/js/game.js?v=cbe09e766c"></script>
+<script src="/js/arena.js?v=2a4698e651"></script>
+<script src="/js/daily.js?v=9a5455c427"></script>
+<script src="/js/premium.js?v=831815745b"></script>
+<script src="/js/app.js?v=4f7c0da25d"></script>
 <div id="arena-overlay" class="arena-overlay" style="display:none">
   <div class="ao-top"><span id="ao-mode"></span><button class="ao-x" onclick="Arena.close()" aria-label="Close">✕</button></div>
   <div class="ao-hud" id="ao-hud"></div>
