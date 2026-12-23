@@ -12,7 +12,7 @@ import * as matches from "./matches.ts";
 import * as claims from "./claims.ts";
 import * as pay from "./payments.ts";
 import * as admin from "./admin.ts";
-import { handleUpdate, setupWebhook } from "./bot.ts";
+import { checkChannel, handleUpdate, postToChannel, setupWebhook } from "./bot.ts";
 import * as prog from "./progress.ts";
 import * as eng from "./engagement.ts";
 import * as adm from "./admin-engage.ts";
@@ -497,6 +497,8 @@ adminRoute("get", "/api/admin/roles", "roles", () => tx(admin.listRoles));
 adminRoute("post", "/api/admin/roles", "roles", (c, b) => plain(() => tx((t) => admin.setRole(t, b.wallet, b.role, b.note, c.get("actor")))));
 adminRoute("get", "/api/admin/audit", "audit", () => tx((t) => t`SELECT id, actor, action, target, details, created_at FROM admin_audit ORDER BY id DESC LIMIT 200`));
 adminRoute("post", "/api/admin/telegram/setup", "telegram", () => setupWebhook());
+adminRoute("post", "/api/admin/telegram/channel/check", "telegram", (_c, b) => checkChannel(b));
+adminRoute("post", "/api/admin/telegram/channel/post", "telegram", (_c, b) => postToChannel(b));
 
 // ── migration programme (public + player) ────────────────────────────
 app.get("/api/migration/status", async (c) => c.json(await tx(mig.publicStatus)));

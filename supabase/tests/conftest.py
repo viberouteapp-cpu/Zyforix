@@ -94,7 +94,11 @@ class _Stub(BaseHTTPRequestHandler):
         if self.path.startswith("/bot"):
             method = self.path.rsplit("/", 1)[-1]
             STUB["tg"].append((method, body))
-            result = "https://t.me/$invoice-test" if method == "createInvoiceLink" else True
+            result = {"createInvoiceLink": "https://t.me/$invoice-test",
+                      "getMe": {"id": 777, "username": "ZyforixGameBot"},
+                      "getChat": {"id": -100123, "title": "ZyforixGame", "type": "channel"},
+                      "getChatMember": {"status": "administrator", "can_post_messages": True},
+                      "sendMessage": {"message_id": 42}, "sendPhoto": {"message_id": 43}}.get(method, True)
             out = {"ok": True, "result": result}
         else:  # JSON-RPC
             c = STUB["claimed"]

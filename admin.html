@@ -147,6 +147,34 @@ const VIEWS = {
       $('#tgsetup').onclick = async () => { $('#tgout').textContent = 'Updating…';
         try { const r = await api('/api/admin/telegram/setup', 'POST', {}); $('#tgout').textContent = `Done · Play button opens ${r.menu_button}`; }
         catch (e) { $('#tgout').textContent = e.message; } };
+      const saved = (() => { try { return JSON.parse(localStorage.getItem('zy_admin_channel') || '{}'); } catch (e) { return {}; } })();
+      m.insertAdjacentHTML('beforeend', `<div class="card"><h3>Post to Telegram channel</h3>
+        <p class="muted">The bot posts as your channel. First make it an admin of the channel with "Post messages" on, then press Check channel.</p>
+        <div class="grid" style="grid-template-columns:1fr auto;align-items:end;gap:8px">
+          <label>Channel<input id="chn" placeholder="@YourChannel or https://t.me/YourChannel" value="${esc(saved.channel || '')}"></label>
+          <button class="g" id="chcheck" type="button">Check channel</button></div>
+        <label style="display:block;margin-top:10px">Message <small class="muted" id="chcount"></small>
+          <textarea id="chtext" rows="8" style="width:100%;font:inherit" placeholder="What's new in Zyforix…"></textarea></label>
+        <label style="display:block;margin-top:8px">Picture (optional, https link)<input id="chimg" value="${esc(saved.image ?? 'https://zyforix.com/brand/og-image-v2.png')}"></label>
+        <div class="grid" style="grid-template-columns:1fr 2fr;gap:8px;margin-top:8px">
+          <label>Button text (optional)<input id="chbt" value="${esc(saved.bt ?? '▶ Play Zyforix')}"></label>
+          <label>Button link<input id="chbu" value="${esc(saved.bu ?? 'https://t.me/ZyforixGameBot')}"></label></div>
+        <div style="margin-top:12px"><button class="g" id="chpost" type="button">Post to channel</button> <span id="chout" class="muted"></span></div></div>`);
+      const chBody = () => ({ channel: $('#chn').value.trim(), text: $('#chtext').value, image_url: $('#chimg').value.trim(), button_text: $('#chbt').value.trim(), button_url: $('#chbu').value.trim() });
+      const remember = () => { try { localStorage.setItem('zy_admin_channel', JSON.stringify({ channel: $('#chn').value.trim(), image: $('#chimg').value.trim(), bt: $('#chbt').value.trim(), bu: $('#chbu').value.trim() })); } catch (e) {} };
+      const count = () => { const max = $('#chimg').value.trim() ? 1024 : 4096, n = $('#chtext').value.length; $('#chcount').textContent = `${n} / ${max}`; $('#chcount').style.color = n > max ? '#ff4d6d' : ''; };
+      $('#chtext').oninput = count; $('#chimg').oninput = count; count();
+      $('#chcheck').onclick = async () => { $('#chout').textContent = 'Checking…';
+        try { const r = await api('/api/admin/telegram/channel/check', 'POST', chBody()); remember();
+              $('#chout').textContent = r.ok ? `✓ ${r.bot} can post to “${r.title}”` : `✗ ${r.hint}`; }
+        catch (e) { $('#chout').textContent = e.message; } };
+      $('#chpost').onclick = async () => {
+        const b = chBody(); if (!b.text.trim()) { $('#chout').textContent = 'Write the message first.'; return; }
+        if (!confirm(`Post this to ${b.channel} now? Everyone in the channel will see it.`)) return;
+        $('#chout').textContent = 'Posting…';
+        try { const r = await api('/api/admin/telegram/channel/post', 'POST', b); remember();
+              $('#chout').innerHTML = r.link ? `✓ Posted · <a href="${esc(r.link)}" target="_blank" rel="noopener">view it</a>` : '✓ Posted'; $('#chtext').value = ''; count(); }
+        catch (e) { $('#chout').textContent = e.message; } };
     }
   },
   async content(m) {

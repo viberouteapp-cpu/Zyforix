@@ -332,3 +332,48 @@ export const BOT_DESCRIPTION = "🕹️ Zyforix: a free retro arcade with 16 gam
 export const BOT_ABOUT = "Free arcade: 16 games incl. chess & draughts, daily Arena, leagues and duels. Test $FORGE prizes. By Swapplee.";
 
 export { D };
+
+// ── Posting to the Zyforix Telegram channel (admin console) ─────────
+// The bot posts as the channel once it's an admin of it with "Post messages" allowed.
+function channelId(v: unknown) {
+  const s = String(v ?? "").trim();
+  if (/^@[A-Za-z][A-Za-z0-9_]{3,31}$/.test(s)) return s;
+  if (/^-100\d{6,}$/.test(s)) return s;
+  const m = /^(?:https?:\/\/)?t\.me\/([A-Za-z][A-Za-z0-9_]{3,31})\/?$/.exec(s);
+  if (m) return "@" + m[1];
+  throw new GameError("Channel must be its @username, its t.me link, or its -100… id", 422);
+}
+async function tgx(method: string, body: Record<string, unknown>) {
+  try { return await tg(method, body); }
+  catch (e) {
+    const msg = String((e as Error).message || e).replace(/^telegram \w+: /, "");
+    throw new GameError(/chat not found/i.test(msg) ? "Telegram can't find that channel — check the @username, and that the bot is a member" : `Telegram says: ${msg}`, 400);
+  }
+}
+/** Is the bot an admin of the channel, allowed to post? */
+export async function checkChannel(b: any) {
+  const chat = channelId(b.channel);
+  const me = await tgx("getMe", {}) as any;
+  const info = await tgx("getChat", { chat_id: chat }) as any;
+  const mem = await tgx("getChatMember", { chat_id: chat, user_id: me.id }) as any;
+  const ok = mem.status === "creator" || (mem.status === "administrator" && mem.can_post_messages !== false);
+  return { ok, channel: chat, title: info.title, type: info.type, bot: "@" + me.username, status: mem.status,
+           hint: ok ? null : `Add ${"@" + me.username} as an admin of the channel with "Post messages" turned on.` };
+}
+/** Post text (plus an optional picture and button) to the channel. */
+export async function postToChannel(b: any) {
+  const chat = channelId(b.channel);
+  const text = String(b.text ?? "").trim();
+  if (!text) throw new GameError("Write the message first", 422);
+  const image = String(b.image_url ?? "").trim();
+  if (image && !/^https:\/\/\S+$/.test(image)) throw new GameError("The image must be an https:// link", 422);
+  if (text.length > (image ? 1024 : 4096)) throw new GameError(image ? "With a picture, Telegram allows 1,024 characters — shorten it or remove the picture" : "Telegram allows 4,096 characters", 422);
+  const btnText = String(b.button_text ?? "").trim().slice(0, 40), btnUrl = String(b.button_url ?? "").trim();
+  if (btnText && !/^https:\/\/\S+$/.test(btnUrl)) throw new GameError("The button needs an https:// link", 422);
+  const reply_markup = btnText ? { inline_keyboard: [[{ text: btnText, url: btnUrl }]] } : undefined;
+  const r = image
+    ? await tgx("sendPhoto", { chat_id: chat, photo: image, caption: text, reply_markup }) as any
+    : await tgx("sendMessage", { chat_id: chat, text, reply_markup, link_preview_options: { is_disabled: !b.link_preview } }) as any;
+  const link = typeof chat === "string" && chat.startsWith("@") ? `https://t.me/${chat.slice(1)}/${r.message_id}` : null;
+  return { ok: true, message_id: r.message_id, link };
+}
