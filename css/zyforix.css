@@ -611,3 +611,13 @@ body.theme-sunset::before{content:'';position:fixed;inset:auto 0 0 0;height:45vh
 .bg-on-head{display:flex;justify-content:space-between;align-items:center;width:100%;max-width:600px;}
 .bg-player{font-family:var(--font-mono);font-size:.8rem;color:var(--z-text2);width:min(100%,600px);}
 .bg-on-acts{flex-wrap:wrap;justify-content:center;}
+.pvp-card{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between;margin:18px auto 0;max-width:760px;padding:14px 16px;border-radius:16px;
+  background:linear-gradient(135deg,rgba(61,255,168,.10),rgba(255,63,180,.10));border:1px solid rgba(255,201,74,.35);text-align:left;}
+.pvp-card[data-where=home]{margin:18px auto 28px;}
+.pvp-card[data-where=arena]{margin:14px 0;max-width:none;}
+.pvp-btns .btn-primary{white-space:nowrap;}
+.pvp-text{display:flex;flex-direction:column;gap:3px;flex:1 1 240px;}.pvp-text b{color:var(--z-gold);font-size:1rem;}.pvp-text small{color:var(--z-text2);font-size:.82rem;line-height:1.4;}
+.pvp-btns{display:flex;gap:8px;flex-wrap:wrap;}.pvp-btns .btn-primary{position:relative;min-height:44px;padding:0 16px;}
+.pvp-btns .pvp-alt{background:linear-gradient(180deg,#ff6fcb,#ff3fb4);color:#fff;}
+.pvp-turns{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;border-radius:10px;background:var(--z-cyan);color:#06071a;font:700 .72rem/20px var(--font-mono);text-align:center;padding:0 5px;box-shadow:0 0 10px rgba(46,242,255,.6);}
+@media (max-width:520px){.pvp-btns{width:100%;}.pvp-btns .btn-primary{flex:1;}}

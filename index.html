@@ -21,7 +21,7 @@
 <meta name="twitter:title" content="Zyforix — Play. Compete. Level Up.">
 <meta name="twitter:description" content="Skill-based Play-to-Earn on Polygon Amoy.">
 <meta charset="UTF-8">
-<meta name="zy-build" content="05de1454a817">
+<meta name="zy-build" content="328ba202065c">
 <script>/* If this page is an old cached copy (Telegram and some browsers keep them), load the current release once. */
 (function(){var m=document.querySelector('meta[name="zy-build"]');if(!m||!window.fetch)return;
 fetch('/version.txt',{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).then(function(v){v=(v||'').trim();
@@ -575,7 +575,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
   }
 }
 </script>
-<link rel="stylesheet" href="/css/zyforix.css?v=d6b843f97e">
+<link rel="stylesheet" href="/css/zyforix.css?v=965bc688ec">
 <link rel="stylesheet" href="/css/pages.css?v=92101accac">
 </head>
 <body>
@@ -607,19 +607,26 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
 <section id="home" class="hero">
   <canvas id="hero-canvas" aria-hidden="true"></canvas>
   <div class="hero-inner">
-    <div class="hero-badge"><span class="live-dot"></span>POLYGON AMOY TESTNET · 14 GAMES · LIVE ARENA</div>
+    <div class="hero-badge"><span class="live-dot"></span>POLYGON AMOY TESTNET · 16 GAMES · LIVE ARENA</div>
     <h1 class="hero-title"><span>PLAY.</span> <span>COMPETE.</span> <span class="hl">LEVEL UP.</span></h1>
     <p class="hero-sub">Your next favourite arcade universe is here. Play classic-inspired games, conquer daily challenges, build your reputation and win test <b>$FORGE</b> in skill competitions.</p>
     <div class="hero-btns">
       <button class="btn-primary btn-xl" onclick="openGame('arena')">▶ PLAY NOW</button>
       <a class="btn-ghost btn-xl" href="#arena-hub">EXPLORE THE ARENA</a>
     </div>
+    <div class="pvp-card" data-where="home">
+      <div class="pvp-text"><b>♟ 1v1 for Coins</b><small>Chess or 10×10 draughts against a real player. Put your Coins where your mouth is: winner takes the pot.</small></div>
+      <div class="pvp-btns">
+        <button type="button" class="btn-primary" onclick="BoardGames.openOnline('chess')">♞ Chess<span class="pvp-turns" data-game="chess" hidden></span></button>
+        <button type="button" class="btn-primary pvp-alt" onclick="BoardGames.openOnline('draughts')">⛀ Draughts<span class="pvp-turns" data-game="draughts" hidden></span></button>
+      </div>
+    </div>
     <div class="hero-stats" role="list">
       <div class="hstat" role="listitem"><span class="hstat-num" id="stat-players">—</span><span class="hstat-label">Players</span></div>
       <div class="hstat" role="listitem"><span class="hstat-num" id="stat-runs">—</span><span class="hstat-label">Verified runs</span></div>
       <div class="hstat" role="listitem"><span class="hstat-num" id="stat-reset">—</span><span class="hstat-label">New levels in</span></div>
       <div class="hstat" role="listitem"><span class="hstat-num" id="stat-earned">—</span><span class="hstat-label">Test $FORGE won</span></div>
-      <span id="stat-withdrawn" hidden></span><span id="stat-game-modes" hidden>14</span><span id="stat-withdraw-time" hidden></span>
+      <span id="stat-withdrawn" hidden></span><span id="stat-game-modes" hidden>16</span><span id="stat-withdraw-time" hidden></span>
     </div>
   </div>
   <a class="hero-scroll" href="#games" aria-label="Scroll to games">▾</a>
@@ -628,7 +635,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
 <section id="games" class="section">
   <div class="section-label">// FEATURED GAMES</div>
   <h2 class="section-title">Pick a <span>cabinet</span></h2>
-  <p class="section-sub">Three competitive Arena games with daily levels and verified scores, plus eleven arcade, puzzle and brain games that earn Coins for upgrades and skins.</p>
+  <p class="section-sub">Three competitive Arena games with daily levels and verified scores, plus chess, 10×10 draughts and eleven arcade, puzzle and brain games that earn Coins for upgrades and skins.</p>
   <div class="game-grid">
       <button type="button" class="game-card" style="--gc:#3dffa8" onclick="playArena('snake')">
         <span class="gc-art"><canvas class="gc-icon" data-icon="snake" width="64" height="64" aria-hidden="true"></canvas></span>
@@ -834,6 +841,13 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
         <p class="arena-intro">Everyone gets the same Snake, Tetris and Shooter level today. Your best of 3 tries counts.
           The server replays every run to verify it, so the leaderboard is real. Top 10 per game win <b>test $FORGE</b>; every run earns <b>Coins</b>.</p>
         <div class="arena-cards" id="arena-cards"></div>
+        <div class="pvp-card" data-where="arena">
+      <div class="pvp-text"><b>♟ 1v1 for Coins</b><small>Chess or 10×10 draughts against a real player. Put your Coins where your mouth is: winner takes the pot.</small></div>
+      <div class="pvp-btns">
+        <button type="button" class="btn-primary" onclick="BoardGames.openOnline('chess')">♞ Chess<span class="pvp-turns" data-game="chess" hidden></span></button>
+        <button type="button" class="btn-primary pvp-alt" onclick="BoardGames.openOnline('draughts')">⛀ Draughts<span class="pvp-turns" data-game="draughts" hidden></span></button>
+      </div>
+    </div>
         <section class="arena-sec qm" id="arena-qm"><h3>🎲 Quick match <small>play a random opponent</small></h3>
           <p class="arena-note">You both get the same level, one try each. We pair you with the next player who picks the same game and bet. Unmatched bets come back after 24 hours.</p>
           <div class="cc-stakes qm-games" role="radiogroup" aria-label="Game">
@@ -1743,7 +1757,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
 <script src="/js/vendor/chess.js?v=dea513c982"></script>
 <script src="/js/engines/zy-draughts.js?v=1735746ea7"></script>
 <script src="/js/engines/zy-chess-ai.js?v=d8feed90e7"></script>
-<script src="/js/boardgames.js?v=190f9eda02"></script>
+<script src="/js/boardgames.js?v=a81dc0dc2e"></script>
 <script src="/js/daily.js?v=95a0ce16e2"></script>
 <script src="/js/premium.js?v=831815745b"></script>
 <script src="/js/app.js?v=db43f69784"></script>

@@ -453,5 +453,18 @@ const BoardGames = (() => {
     try { const v = await Net.get('/api/puzzles'); puzzle(game, v[game]); }
     catch (e) { if (typeof toast === 'function') toast('❌ ' + e.message, 'err'); }
   }
-  return { open, think, ADAPT, puzzle, openPuzzle, openLink, _G: G };
+  /** Jump straight to a board's Online mode (from the home screen and Arena "1v1 for Coins" buttons). */
+  function openOnline(game) {
+    if (typeof openGame === 'function') openGame(game);
+    setTimeout(() => { mount(game); setMode(game, 'online'); }, 350);
+  }
+  /** "Your move" counters on the 1v1 buttons. */
+  async function refreshTurns() {
+    const badges = document.querySelectorAll('.pvp-turns'); if (!badges.length) return;
+    let list = [];
+    if (Net.token) { try { list = await Net.get('/api/matches'); } catch (e) { list = []; } }
+    badges.forEach(b => { const n = list.filter(m => m.game === b.dataset.game && m.your_turn).length; b.hidden = !n; b.textContent = n; b.title = `${n} game${n === 1 ? '' : 's'} waiting for your move`; });
+  }
+  setTimeout(refreshTurns, 2500); setInterval(() => { if (!document.hidden) refreshTurns(); }, 60000);
+  return { open, think, ADAPT, puzzle, openPuzzle, openLink, openOnline, refreshTurns, _G: G };
 })();
