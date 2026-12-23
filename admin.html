@@ -31,6 +31,7 @@ button.g{background:var(--z-surface2);color:var(--z-text);border:1px solid var(-
 .err{color:#ff6b9a;} .ok{color:var(--z-green);} .muted{color:var(--z-text3);}
 pre{white-space:pre-wrap;word-break:break-word;font-size:.75rem;background:rgba(0,0,0,.3);padding:10px;border-radius:8px;max-height:300px;overflow:auto;}
 #login{max-width:460px;margin:60px auto;}
+.chrow{display:flex;flex-wrap:wrap;gap:8px}.chrow label{flex:1 1 220px;min-width:0}.chrow input,.chfull input{width:100%;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -150,13 +151,13 @@ const VIEWS = {
       const saved = (() => { try { return JSON.parse(localStorage.getItem('zy_admin_channel') || '{}'); } catch (e) { return {}; } })();
       m.insertAdjacentHTML('beforeend', `<div class="card"><h3>Post to Telegram channel</h3>
         <p class="muted">The bot posts as your channel. First make it an admin of the channel with "Post messages" on, then press Check channel.</p>
-        <div class="grid" style="grid-template-columns:1fr auto;align-items:end;gap:8px">
+        <div class="chrow" style="align-items:flex-end">
           <label>Channel<input id="chn" placeholder="@YourChannel or https://t.me/YourChannel" value="${esc(saved.channel || '')}"></label>
           <button class="g" id="chcheck" type="button">Check channel</button></div>
         <label style="display:block;margin-top:10px">Message <small class="muted" id="chcount"></small>
-          <textarea id="chtext" rows="8" style="width:100%;font:inherit" placeholder="What's new in Zyforix…"></textarea></label>
-        <label style="display:block;margin-top:8px">Picture (optional, https link)<input id="chimg" value="${esc(saved.image ?? 'https://zyforix.com/brand/og-image-v2.png')}"></label>
-        <div class="grid" style="grid-template-columns:1fr 2fr;gap:8px;margin-top:8px">
+          <textarea id="chtext" rows="8" style="width:100%;box-sizing:border-box;font:inherit" placeholder="What's new in Zyforix…"></textarea></label>
+        <label class="chfull" style="display:block;margin-top:8px">Picture (optional, https link)<input id="chimg" value="${esc(saved.image ?? 'https://zyforix.com/brand/og-image-v2.png')}"></label>
+        <div class="chrow" style="margin-top:8px">
           <label>Button text (optional)<input id="chbt" value="${esc(saved.bt ?? '▶ Play Zyforix')}"></label>
           <label>Button link<input id="chbu" value="${esc(saved.bu ?? 'https://t.me/ZyforixGameBot')}"></label></div>
         <div style="margin-top:12px"><button class="g" id="chpost" type="button">Post to channel</button> <span id="chout" class="muted"></span></div></div>`);
