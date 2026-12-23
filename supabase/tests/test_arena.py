@@ -38,7 +38,7 @@ def full_run(client, tok, game="snake", mode="daily", style=0, duel_id=None, tam
     s = client.post("/api/run/start", headers=H(tok), json={"game": game, "mode": mode, "duel_id": duel_id, "accept_stake": accept})
     assert s.status_code == 200, s.text
     s = s.json()
-    run = play(game, s["seed"], style)
+    run = play(game, s["seed"], style, s.get("engine_opts"))   # the rules the server says apply to this run
     if age:
         sql("UPDATE runs SET started_at = NOW() - make_interval(secs => %s) WHERE id = %s",
             (run["ticks"] * s["tick_ms"] / 1000 + 1, s["run_id"]))
