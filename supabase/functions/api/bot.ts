@@ -25,7 +25,7 @@ const MAIN = () => kb([
 const GAMES_KB = () => kb([
   [cb("⚡ Tap Forge", "game_tap"), cb("🎲 Lucky Dice", "game_dice")],
   [cb("🔢 Number Hunt", "game_numguess"), cb("🔤 Scramble", "game_scramble")],
-  [cb("⚡ Reaction", "game_reaction"), app("🌐 All 14 Games")],
+  [cb("⚡ Reaction", "game_reaction"), app("🌐 All 16 Games")],
   [cb("« Back", "menu")],
 ]);
 

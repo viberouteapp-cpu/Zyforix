@@ -12,7 +12,7 @@
 
 ## What it is
 
-Fourteen browser games, also playable as a Telegram Mini App. Everyday play earns **Coins** (an in-game currency
+Sixteen browser games (including chess and 10×10 draughts), also playable as a Telegram Mini App. Everyday play earns **Coins** (an in-game currency
 with no cash value). Placing in skill competitions wins a small, budgeted amount of **test $FORGE**, which players
 can withdraw to their own wallet on Polygon Amoy.
 

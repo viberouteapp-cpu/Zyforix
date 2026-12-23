@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Zyforix — Retro Arcade Arena",
   "short_name": "Zyforix",
-  "description": "14 retro arcade games, a verified daily Arena, weekly leagues and duels.",
+  "description": "16 games including chess and draughts, a verified daily Arena, weekly leagues and 1v1 duels.",
   "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
