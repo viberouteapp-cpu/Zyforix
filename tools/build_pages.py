@@ -70,7 +70,8 @@ def head(meta, name):
 <link rel="stylesheet" href="/css/zyforix.css">
 <link rel="stylesheet" href="/css/pages.css">
 <script src="/js/config.js"></script>
-<script src="/js/pages.js" defer></script>{extra}
+<script src="/js/pages.js" defer></script>
+<script src="/js/season.js" defer></script>{extra}
 </head>
 """
 
