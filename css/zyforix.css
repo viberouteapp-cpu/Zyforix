@@ -621,3 +621,13 @@ body.theme-sunset::before{content:'';position:fixed;inset:auto 0 0 0;height:45vh
 .pvp-btns .pvp-alt{background:linear-gradient(180deg,#ff6fcb,#ff3fb4);color:#fff;}
 .pvp-turns{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;border-radius:10px;background:var(--z-cyan);color:#06071a;font:700 .72rem/20px var(--font-mono);text-align:center;padding:0 5px;box-shadow:0 0 10px rgba(46,242,255,.6);}
 @media (max-width:520px){.pvp-btns{width:100%;}.pvp-btns .btn-primary{flex:1;}}
+
+/* Boards keep their square shape and size their pieces from the board, not the window, so a smaller board
+   (a pop-up, a short window) never stretches rows and hides the last one. */
+.bg-board{flex:none;container-type:inline-size;grid-auto-rows:1fr;}
+.bg-sq{min-height:0;overflow:hidden;}
+.bg-board.n8 .cp{font-size:9.6cqw;}
+.bg-board.n10 .dp{font-size:4.6cqw;}
+.bg-board .bg-num{font-size:max(6px,1.5cqw);}
+.bg-puzzle .ss-panel{overflow-y:auto;}
+.bg-puzzle .bg-board{width:min(100%,560px,calc(100dvh - 300px));min-width:min(100%,260px);}
