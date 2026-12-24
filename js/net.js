@@ -211,10 +211,19 @@ const WALLET_APPS = {
 function androidIntentFor(url) {
   const m = /^([a-z][a-z0-9+.-]*):\/\/(.*)$/i.exec(url);
   if (!m || /^(https?|intent|about|javascript|data|blob)$/i.test(m[1])) return null;
-  const scheme = m[1].toLowerCase(), rest = m[2], app = WALLET_APPS[scheme];
+  const scheme = m[1].toLowerCase(), app = WALLET_APPS[scheme];
+  let rest = m[2];
+  // Trust Wallet's app reads everything after "uri=" as it stands and does not decode it, so an encoded
+  // WalletConnect URI fails with "Invalid deeplink: wc%3A…". Hand it the URI decoded once (its universal link,
+  // the fallback below, still gets it encoded as Trust's docs ask).
+  let fallbackRest = rest;
+  if (scheme === 'trust') {
+    const w = /^wc\?uri=(.+)$/i.exec(rest);
+    if (w) { try { const raw = decodeURIComponent(w[1]); rest = 'wc?uri=' + raw; fallbackRest = 'wc?uri=' + encodeURIComponent(raw); } catch (_) {} }
+  }
   let tail = 'scheme=' + scheme + ';';
   if (app && app.pkg) tail += 'package=' + app.pkg + ';';
-  if (app && app.web) tail += 'S.browser_fallback_url=' + encodeURIComponent(app.web + rest) + ';';
+  if (app && app.web) tail += 'S.browser_fallback_url=' + encodeURIComponent(app.web + fallbackRest) + ';';
   return 'intent://' + rest + '#Intent;' + tail + 'end';
 }
 (function patchAndroidWalletLinks() {
