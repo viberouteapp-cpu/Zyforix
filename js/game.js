@@ -714,9 +714,9 @@ function startShooter(){
   // Responsive canvas
   const container=cv.parentElement;
   // Big screen: as wide as the panel allows (up to 860), and as tall as the window allows: taller than wide on phones.
-  const W=Math.round(Math.max(300, Math.min(container.clientWidth-16, 860)));
-  const vh=window.innerHeight||800;
-  const H=Math.round(W>600 ? Math.min(Math.max(vh-170,360), W*0.75) : Math.min(Math.max(vh-300,300), W*1.3)),stage=getGameStage('shooter');
+  const room=gameRoom(cv), vh=window.innerHeight||800;
+  const W=Math.round(Math.max(300, Math.min(room.w, room.fs?1400:860)));
+  const H=Math.round(W>600 ? Math.min(Math.max(room.h,360), W*0.75) : Math.min(Math.max(room.h,300), W*1.3)),stage=getGameStage('shooter');
   shCtx=FX.hiDPI(cv,W,H);cv.style.maxWidth='100%';cv.style.height='auto';
   { const r=cv.getBoundingClientRect(); if(r.top<60||r.top+r.height*Math.min(1,cv.clientWidth/W)>vh-70) cv.scrollIntoView({block:'center',behavior:FX.reduced?'auto':'smooth'}); }
   const fx=FX.world(),stars=FX.starfield(W,H,80);let combo=0,comboT=0;
@@ -898,9 +898,9 @@ async function startSnake() {
   placeSnakeFood();
   const cv = document.getElementById('snake-canvas');
   if (!cv) return;
-  // Fill the width on phones and in Telegram, but leave room for the D-pad below
-  const cap = Math.min(440, Math.max(SN.COLS * SN.CELL, (window.innerHeight || 800) * 0.52));
-  const size = Math.floor(Math.min(cap, Math.max(240, (cv.parentElement.clientWidth || 320) - 16)));
+  // as big as the room allows (the D-pad still fits below); bigger again in full screen
+  const size = Math.max(240, Math.floor(gameFit(cv, 1, 900).w));
+  cv.style.maxWidth = 'none';
   snakeCtx = FX.hiDPI(cv, size, size);
   SN.px = size / SN.COLS; SN.fx = FX.world();
   const stage = getGameStage('snake');
@@ -1010,9 +1010,9 @@ function startTetris(){
   _activeGame='tetris';
   const cv=document.getElementById('tetris-canvas');if(!cv)return;
   const W=10,H=20;
-  const avail=Math.max(220,Math.min((cv.parentElement.clientWidth||300)-16,420));
-  const CS=Math.floor(Math.min(avail/15,26,Math.max(16,(window.innerHeight||800)*0.6/20))),BW=W*CS,CW=BW+CS*5,CH=H*CS;
-  cv.style.maxWidth='100%';
+  const room=gameRoom(cv);
+  const CS=Math.max(14,Math.floor(Math.min(room.w/15,room.h/20,48))),BW=W*CS,CW=BW+CS*5,CH=H*CS;
+  cv.style.maxWidth='none';
   tetCtx=FX.hiDPI(cv,CW,CH);
   const fx=FX.world();
   const board=Array.from({length:H},()=>Array(W).fill(0));
@@ -1114,8 +1114,9 @@ async function startPong() {
   _activeGame = 'pong';
   const cv = document.getElementById('pong-canvas');
   if (!cv) return;
-  const W = 480, H = 300;
-  pongCtx = FX.hiDPI(cv, W, H, true);
+  const W = 480, H = 300, box = gameFit(cv, W / H, 1100);
+  cv.style.width = box.w + 'px'; cv.style.height = box.h + 'px'; cv.style.maxWidth = 'none';
+  pongCtx = FX.hiDPI(cv, W, H, true, box.w / W);
   const fx = FX.world(), trail = [];
   // drag / touch: move your paddle to the finger
   const toY = e => { const r = cv.getBoundingClientRect(); return ((e.touches ? e.touches[0].clientY : e.clientY) - r.top) * H / r.height; };
@@ -1217,8 +1218,9 @@ async function startBreakout() {
   _activeGame = 'breakout';
   const cv = document.getElementById('breakout-canvas');
   if (!cv) return;
-  const W = 480, H = 340;
-  boCtx = FX.hiDPI(cv, W, H, true);
+  const W = 480, H = 340, box = gameFit(cv, W / H, 1100);
+  cv.style.width = box.w + 'px'; cv.style.height = box.h + 'px'; cv.style.maxWidth = 'none';
+  boCtx = FX.hiDPI(cv, W, H, true, box.w / W);
   const fx = FX.world(), trail = [], drops = [];
   let combo = 0, wideT = 0;
   const stage = getGameStage('breakout');
@@ -2187,6 +2189,44 @@ function updateMineUpgradeUI(){
 }
 
 // ============================================================
+// GAME SIZE — every canvas game uses the room it has: the panel's width, and the window's height minus the
+// header, the game's top bar, its buttons and the phone's bottom bar. In full screen that's nearly the whole screen.
+// ============================================================
+function gameRoom(cv){
+  const panel=cv.closest('.game-panel'), body=cv.closest('.game-body');
+  const fs=!!document.querySelector('.game-shell.is-fullscreen');
+  const vh=(window.visualViewport&&visualViewport.height)||window.innerHeight||800;
+  const w=Math.max(220,((body&&body.clientWidth)||window.innerWidth)-(window.innerWidth<600?16:40));
+  let other=0;
+  if(body)[...body.children].forEach(el=>{if(el!==cv&&!el.contains(cv)&&el.offsetParent!==null&&getComputedStyle(el).position!=='absolute')other+=el.offsetHeight+10;});
+  const top=(panel&&panel.querySelector('.game-topbar')||{}).offsetHeight||0;
+  const nav=fs?0:((document.querySelector('.zp-top')||{}).offsetHeight||0);
+  const bottom=fs?0:((()=>{const b=document.querySelector('.bottom-nav');return b&&getComputedStyle(b).display!=='none'?b.offsetHeight:0;})());
+  const h=Math.max(220,vh-top-nav-bottom-other-(fs?28:44));
+  return {w,h,fs};
+}
+/** Biggest box with this width:height ratio that fits the room (capped so desktop games don't get absurd). */
+function gameFit(cv,ratio,maxW){
+  const r=gameRoom(cv);let w=Math.min(r.w,maxW||1400),h=w/ratio;
+  if(h>r.h){h=r.h;w=h*ratio;}
+  return {w:Math.floor(w),h:Math.floor(h),fs:r.fs};
+}
+/** Mid-game resize (full screen on/off, phone rotated): scale the canvas on screen, keeping its shape.
+ *  The next game started redraws at the new size, sharp. */
+function refitCanvas(cv){
+  if(!cv||!cv.width)return;
+  const ratio=cv.width/cv.height, b=gameFit(cv,ratio,cv.id==='tetris-canvas'?900:1400);
+  cv.style.width=b.w+'px';cv.style.height=b.h+'px';cv.style.maxWidth='none';
+}
+function refitActiveGame(){
+  const panel=document.querySelector('.game-panel.active');if(!panel)return;
+  const cv=panel.querySelector('#snake-canvas,#tetris-canvas,#pong-canvas,#breakout-canvas,#shooter-canvas');
+  if(cv)refitCanvas(cv);
+}
+let _refitT=0;
+window.addEventListener('resize',()=>{clearTimeout(_refitT);_refitT=setTimeout(refitActiveGame,150);});
+
+// ============================================================
 // FULLSCREEN
 // ============================================================
 let _fsGame=null;
@@ -2194,35 +2234,41 @@ function toggleFullscreen(game){
   const shell=document.querySelector('.game-shell');
   const panel=document.getElementById('tab-'+game);
   if(!shell||!panel)return;
+  const tg=window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData?Telegram.WebApp:null;
   if(shell.classList.contains('is-fullscreen')){
-    // Exit fullscreen
     shell.classList.remove('is-fullscreen');
     document.body.style.overflow='';
     _fsGame=null;
-    // Try native exit too
     if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+    else if(document.webkitFullscreenElement&&document.webkitExitFullscreen)document.webkitExitFullscreen();
+    if(tg&&tg.isFullscreen&&tg.exitFullscreen)try{tg.exitFullscreen();}catch(e){}
   }else{
-    // Enter fullscreen
     shell.classList.add('is-fullscreen');
     document.body.style.overflow='hidden';
     _fsGame=game;
-    // Scroll to top
     shell.scrollTop=0;
-    // Try native fullscreen
-    if(shell.requestFullscreen){shell.requestFullscreen().catch(()=>{});}
+    // the real full screen where the device allows it (desktop, Android, Telegram); otherwise the game still
+    // fills the window (iPhone Safari has no full screen for pages)
+    if(tg&&tg.requestFullscreen&&tg.isVersionAtLeast&&tg.isVersionAtLeast('8.0')){try{tg.requestFullscreen();}catch(e){}}
+    else if(shell.requestFullscreen){shell.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}
     else if(shell.webkitRequestFullscreen){shell.webkitRequestFullscreen();}
-    toast('Tap ⛶ FS again to exit fullscreen','info');
+    if(tg&&tg.expand)try{tg.expand();}catch(e){}
   }
+  syncFsButtons();
+  setTimeout(refitActiveGame,60);setTimeout(refitActiveGame,400);
 }
+function syncFsButtons(){
+  const on=!!document.querySelector('.game-shell.is-fullscreen');
+  document.querySelectorAll('.fullscreen-btn').forEach(b=>{b.textContent=on?'✕ EXIT':'⛶ FULL SCREEN';b.setAttribute('aria-pressed',on);b.title=on?'Leave full screen (Esc)':'Play in full screen';});
+}
+// leaving the device's full screen (Esc, back gesture) leaves ours too
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{
+  if(!document.fullscreenElement&&!document.webkitFullscreenElement&&_fsGame&&!(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.isFullscreen))toggleFullscreen(_fsGame);
+}));
+setTimeout(syncFsButtons,0);
 // Exit fullscreen on Escape
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&_fsGame){toggleFullscreen(_fsGame);}});
-// Sync fullscreen button text
-document.querySelectorAll('.fullscreen-btn').forEach(btn=>{
-  const orig=btn.textContent;
-  document.addEventListener('fullscreenchange',()=>{
-    btn.textContent=document.fullscreenElement?'✕ Exit FS':orig;
-  });
-});
+
 
 // Mobile: prevent double-tap zoom on canvases
 document.querySelectorAll('canvas').forEach(cv=>{

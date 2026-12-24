@@ -21,7 +21,7 @@
 <meta name="twitter:title" content="Zyforix — Play. Compete. Level Up.">
 <meta name="twitter:description" content="16 free games including chess and draughts, a daily Arena and 1v1 challenges for Coins.">
 <meta charset="UTF-8">
-<meta name="zy-build" content="ac3d79cfe687">
+<meta name="zy-build" content="8818a90969c8">
 <script>/* If this page is an old cached copy (Telegram and some browsers keep them), load the current release once. */
 (function(){var m=document.querySelector('meta[name="zy-build"]');if(!m||!window.fetch)return;
 fetch('/version.txt',{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).then(function(v){v=(v||'').trim();
@@ -445,8 +445,10 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
 /* ===== FULLSCREEN ===== */
 .fullscreen-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text2);font-size:.75rem;padding:5px 10px;border-radius:6px;cursor:pointer;transition:all .2s;font-family:var(--font-mono);white-space:nowrap;}
 .fullscreen-btn:hover{border-color:var(--gold);color:var(--gold);}
-.game-shell.is-fullscreen{position:fixed!important;inset:0!important;z-index:2500!important;border-radius:0!important;max-height:100vh!important;overflow-y:auto;}
-.game-shell.is-fullscreen .game-body{min-height:calc(100vh - 120px);}
+.game-shell.is-fullscreen{position:fixed!important;inset:0!important;z-index:2500!important;border-radius:0!important;max-height:100vh!important;max-height:100dvh!important;overflow-y:auto;border:0!important;padding-top:var(--safe-t,env(safe-area-inset-top));padding-bottom:env(safe-area-inset-bottom);}
+.game-shell.is-fullscreen .game-body{padding:8px!important;}
+.game-shell.is-fullscreen .game-topbar{padding:8px 12px;}
+.game-shell.is-fullscreen .game-body{min-height:calc(100dvh - 70px);}
 .fs-topbar-btn{display:flex;align-items:center;gap:6px;}
 
 /* ===== WEAPON UNLOCK BADGES ===== */
@@ -575,7 +577,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
   }
 }
 </script>
-<link rel="stylesheet" href="/css/zyforix.css?v=f679a91554">
+<link rel="stylesheet" href="/css/zyforix.css?v=a60736853a">
 <link rel="stylesheet" href="/css/pages.css?v=92101accac">
 </head>
 <body>
@@ -961,7 +963,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
         </div>
       </div>
       <div class="game-body" style="gap:10px;">
-        <canvas id="snake-canvas" width="320" height="320" style="max-width:min(320px,100vw - 32px);height:auto;"></canvas>
+        <canvas id="snake-canvas" width="320" height="320"></canvas>
         <div class="dpad">
           <div></div><button class="dpad-btn" onpointerdown="snakeDir(0,-1);event.preventDefault()">▲</button><div></div>
           <button class="dpad-btn" onpointerdown="snakeDir(-1,0);event.preventDefault()">◀</button>
@@ -1749,10 +1751,10 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
 <script src="/js/config.js?v=7d6abe7c3e"></script>
 <script src="/js/pages.js?v=5a0f524ad2"></script>
 <script src="/js/engines/zy-engines.js?v=8ee5a746a5"></script>
-<script src="/js/fx.js?v=321a738641"></script>
+<script src="/js/fx.js?v=ea4900a873"></script>
 <script src="/js/share.js?v=762a41b3a7"></script>
 <script src="/js/net.js?v=264f3014c1"></script>
-<script src="/js/game.js?v=a4882713cb"></script>
+<script src="/js/game.js?v=d819021fb6"></script>
 <script src="/js/arena.js?v=125d0b2ae5"></script>
 <script src="/js/vendor/chess.js?v=dea513c982"></script>
 <script src="/js/engines/zy-draughts.js?v=1735746ea7"></script>

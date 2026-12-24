@@ -157,7 +157,7 @@ nav{background:rgba(6,7,26,.82);backdrop-filter:blur(18px) saturate(1.3);-webkit
 .game-topbar-title{font-family:var(--z-pixel);font-size:.72rem;letter-spacing:1px;}
 .stat-pill .val{font-family:var(--z-mono);}
 #shooter-canvas,#snake-canvas,#tetris-canvas,#pong-canvas,#breakout-canvas,#mine-canvas{border:1px solid rgba(155,92,255,.35);border-radius:12px;background:#05060f;box-shadow:0 0 0 4px rgba(155,92,255,.06),0 20px 40px rgba(0,0,0,.45);touch-action:none;image-rendering:auto;}
-#pong-canvas,#breakout-canvas{width:100%;max-width:480px;height:auto;}
+#pong-canvas,#breakout-canvas{max-width:100%;}
 .dpad-btn{min-width:48px;min-height:48px;border-radius:12px!important;background:linear-gradient(180deg,#1b2050,#10143a);border:1px solid var(--z-line2);color:var(--z-text);font-weight:800;touch-action:manipulation;}
 .dpad-btn:active{background:var(--z-purple);}
 .earn-note{font-size:.82rem;color:var(--z-text3);max-width:440px;margin:10px auto 0;text-align:center;}
@@ -631,3 +631,6 @@ body.theme-sunset::before{content:'';position:fixed;inset:auto 0 0 0;height:45vh
 .bg-board .bg-num{font-size:max(6px,1.5cqw);}
 .bg-puzzle .ss-panel{overflow-y:auto;}
 .bg-puzzle .bg-board{width:min(100%,560px,calc(100dvh - 300px));min-width:min(100%,260px);}
+
+.fullscreen-btn{white-space:nowrap;}
+.game-shell.is-fullscreen ~ *, body:has(.game-shell.is-fullscreen) .bottom-nav{visibility:hidden;}

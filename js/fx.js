@@ -16,8 +16,9 @@
            purple: '#9b5cff', magenta: '#ff3fb4', gold: '#ffc94a', green: '#3dffa8', red: '#ff4d6d', white: '#eef2ff' };
 
   // ── canvas helpers ────────────────────────────────────────────────
-  FX.hiDPI = function (cv, w, h, keepCss) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  FX.hiDPI = function (cv, w, h, keepCss, scale) {
+    // scale > 1 draws a fixed-size game (e.g. 480×300) at a bigger on-screen size without blurring
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5) * (scale > 0 ? Math.min(scale, 3) : 1);
     if (!keepCss) { cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     const ctx = cv.getContext('2d');
