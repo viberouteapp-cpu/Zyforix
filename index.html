@@ -21,7 +21,7 @@
 <meta name="twitter:title" content="Zyforix — Play. Compete. Level Up.">
 <meta name="twitter:description" content="16 free games including chess and draughts, a daily Arena and 1v1 challenges for Coins.">
 <meta charset="UTF-8">
-<meta name="zy-build" content="0e5396f16142">
+<meta name="zy-build" content="785aa4800c3e">
 <script>/* If this page is an old cached copy (Telegram and some browsers keep them), load the current release once. */
 (function(){var m=document.querySelector('meta[name="zy-build"]');if(!m||!window.fetch)return;
 fetch('/version.txt',{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).then(function(v){v=(v||'').trim();
@@ -34,9 +34,13 @@ var u=new URL(location.href);u.searchParams.set('zyv',v);location.replace(u.toSt
 <title>Zyforix — Play. Compete. Level Up. | Retro Arcade on Polygon</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@500;600;700&family=Orbitron:wght@600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@500;600;700&family=Orbitron:wght@600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@500;600;700&family=Orbitron:wght@600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"></noscript>
+<script>/* Telegram's Mini App script, served from this site, and only inside Telegram. Telegram always opens a Mini App
+   with tgWebApp… parameters in the address, and its script keeps them in sessionStorage across reloads. */
+(function(){var tg=/tgWebApp(Data|Platform|Version)=/.test(location.hash||'');
+try{if(!tg)tg=/tgWebApp/.test(sessionStorage.getItem('__telegram__initParams')||'');}catch(e){}
+window.ZY_IN_TG=tg;if(tg)document.write('<script src="/js/vendor/telegram-web-app.js?v=8.0.2"><\/script>');})();</script>
 <style>
 :root{
   --gold:#f5c842;--gold2:#e6a800;--cyan:#00e5ff;--cyan2:#0099bb;
@@ -1754,7 +1758,7 @@ footer{position:relative;z-index:1;background:var(--bg2);border-top:1px solid va
 <script src="/js/engines/zy-engines.js?v=8ee5a746a5"></script>
 <script src="/js/fx.js?v=ea4900a873"></script>
 <script src="/js/share.js?v=762a41b3a7"></script>
-<script src="/js/net.js?v=d6247b693d"></script>
+<script src="/js/net.js?v=ae312b2dd6"></script>
 <script src="/js/game.js?v=d819021fb6"></script>
 <script src="/js/arena.js?v=125d0b2ae5"></script>
 <script src="/js/vendor/chess.js?v=dea513c982"></script>

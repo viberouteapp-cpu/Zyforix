@@ -166,7 +166,8 @@ function discoverWallets() {
 }
 
 const isMobile = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
-const inTelegram = () => !!(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData);
+// Inside Telegram even if its script is slow or failed to load: the page head sets ZY_IN_TG from Telegram's launch parameters.
+const inTelegram = () => !!(window.ZY_IN_TG || (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData));
 
 /** Open a link from inside the Telegram Mini App. Telegram's in-app browser blocks window.open and app
  *  schemes, so wallet links have to go through Telegram.WebApp.openLink (https only). */
@@ -192,10 +193,19 @@ function singleEncodeWcUri(url) {
     // openLink passes https links through as they are, so the wallet received "wc%3A…" and showed "Invalid deeplink".
     // Hand wallets the standard, singly encoded uri=wc%3A… instead.
     if (/^https?:\/\//.test(u)) u = singleEncodeWcUri(u);
-    if (/^https?:\/\//.test(u) && tgOpen(u)) return null;
-    return native(url, target, features);
+    if (/^https?:\/\//.test(u)) { if (tgOpen(u)) return null; return native(u, target, features); }
+    // An app link (trust://, metamask://, wc:…) can't be opened from Telegram's browser and would replace the game
+    // with "net::ERR_UNKNOWN_URL_SCHEME". Use the wallet's https link instead, or do nothing.
+    const web = walletWebLink(u);
+    if (web) { if (!tgOpen(web)) native(web, '_blank'); }
+    return null;
   };
 })();
+function walletWebLink(url) {
+  const m = /^([a-z][a-z0-9+.-]*):\/\/(.*)$/i.exec(url);
+  const app = m && WALLET_APPS[m[1].toLowerCase()];
+  return app && app.web ? app.web + m[2] : null;
+}
 
 // In Chrome on Android, the wallet list opens wallets through app links such as trust://wc?uri=…, which Chrome can
 // silently ignore (Trust never opens) or turn into a blank tab (MetaMask). Send them as Android intent links
@@ -324,6 +334,20 @@ async function connectInjected(w) {
   catch (e) { toast('❌ ' + friendly(e), 'err'); }
 }
 
+// ethers is only needed to send a withdrawal, so it is loaded then, from this site, instead of on every page view.
+let _ethersLoad = null;
+function loadEthers() {
+  if (window.ethers) return Promise.resolve(window.ethers);
+  if (!_ethersLoad) _ethersLoad = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = '/js/vendor/ethers-5.7.2.umd.min.js'; s.async = true;
+    s.onload = () => window.ethers ? resolve(window.ethers) : reject(new Error('Could not start the wallet library'));
+    s.onerror = () => { _ethersLoad = null; reject(new Error('Could not load the wallet library — check your connection')); };
+    document.head.appendChild(s);
+  });
+  return _ethersLoad;
+}
+
 let _wcLoad = null;
 function loadWalletConnect() {
   if (window.ZyforixWC) return Promise.resolve(window.ZyforixWC);
@@ -378,9 +402,33 @@ async function connectWalletConnect() {
     const old = p.session && p.accounts && p.accounts[0];
     const mine = ((typeof S !== 'undefined' && S.walletAddress) || '').toLowerCase();
     if (p.session && !(old && mine && old.toLowerCase() === mine)) { try { await p.disconnect(); } catch (e) {} }
-    if (!p.session) await p.connect();
+    if (!p.session) {
+      try { await p.connect(); }
+      catch (e) {
+        if (!relayTrouble(e)) throw e;
+        // The connection to WalletConnect's relay dropped (common on mobile data, or after the app was in the
+        // background). Start again with a fresh connection once.
+        toast('⏳ Reconnecting to WalletConnect…', 'info');
+        await resetWalletConnect();
+        const p2 = await getWalletConnectProvider();
+        await p2.connect();
+        return finishConnect(p2, 'WalletConnect');
+      }
+    }
     await finishConnect(p, 'WalletConnect');
-  } catch (e) { toast('❌ ' + friendly(e), 'err'); }
+  } catch (e) {
+    toast('❌ ' + (relayTrouble(e) ? 'Could not reach WalletConnect. Check your internet connection and try again, or use the MetaMask option.' : friendly(e)), 'err');
+  }
+}
+function relayTrouble(e) {
+  const m = String((e && (e.message || e)) || '');
+  return /publish|relay|socket|stalled|transport|network|timed? ?out|fetch/i.test(m) && !/reject|denied|cancel/i.test(m);
+}
+async function resetWalletConnect() {
+  const p = _wcProvider; _wcProvider = null;
+  try { if (p && p.signer && p.signer.client && p.signer.client.core) await p.signer.client.core.relayer.transportClose(); } catch (e) {}
+  // Drop the stored pairing data that no longer has a live session, so the new attempt starts clean.
+  try { Object.keys(localStorage).filter(k => k.startsWith('wc@2:')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
 }
 
 function attachProvider(provider, name) {
@@ -560,6 +608,7 @@ Net.withdraw = async function (amount) {
     // Make sure this site may use the verified account and Polygon Amoy (asks only if it's missing).
     await Net.provider.request({ method: 'eth_requestAccounts' }).catch(() => {});
     await ensureChain(Net.provider, true);
+    const ethers = await loadEthers();
     const web3 = new ethers.providers.Web3Provider(Net.provider, 'any');
     const signer = web3.getSigner();
     const contract = new ethers.Contract(v.contract, REWARDS_ABI, signer);
@@ -712,7 +761,7 @@ Net.ready = (async function boot() {
   }).catch(() => {});
   try {
     if (!(await loginTelegram())) await restoreWalletSession();
-    if (Net.token && (Net.address || S.walletAddress) && !Net.provider) setTimeout(() => { if (!Net.provider) restoreWalletConnect(); }, 1500);
+    if (Net.token && (Net.address || S.walletAddress) && !Net.provider) setTimeout(() => { if (!Net.provider) restoreWalletConnect(); }, 6000);
   } catch (e) { console.warn('login', e); toast('⚠️ ' + e.message, 'err'); }
   Net.renderWalletOptions();
   Net.renderAccountBanner();
