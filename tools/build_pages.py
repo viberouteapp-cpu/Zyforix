@@ -13,7 +13,7 @@ import hashlib, html, json, pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "tools" / "pages"
 SITE = "https://zyforix.com"
-CONTACT = "zyforix@gmail.com"
+CONTACT = "zyforixgame@gmail.com"
 BOT = "https://t.me/ZyforixGameBot"
 CHANNEL = "https://t.me/Zyforixgame"
 UPDATED = "21 December 2026"

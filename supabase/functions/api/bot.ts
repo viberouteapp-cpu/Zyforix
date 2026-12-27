@@ -240,7 +240,7 @@ async function store(c: Ctx) {
 const COMMANDS: Record<string, (c: Ctx) => Promise<unknown>> = {
   start, balance, mine, tap, daily, shop, buy, airdrop: (c) => airdrop(c), referral, leaderboard, withdraw, weapons,
   buy_weapon: (c) => buyWeapon(c), guess, unscramble, arena, store,
-  paysupport: (c) => say(c, "🧾 Payment support: tell us what you bought and what went wrong, and email zyforix@gmail.com " +
+  paysupport: (c) => say(c, "🧾 Payment support: tell us what you bought and what went wrong, and email zyforixgame@gmail.com " +
     "with your Telegram username. Purchases that weren't delivered are refunded."),
 };
 

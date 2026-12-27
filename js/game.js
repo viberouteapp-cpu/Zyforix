@@ -2302,7 +2302,7 @@ function init() {
     Net.ready.then(async()=>{
       try{const r=await Net.post('/api/paystack/verify',{reference:ref});
         if(r.status==='paid')toast('✅ Payment confirmed. Enjoy!','success');
-        else if(r.status==='needs_review')toast('We received your payment but need to check it. We will sort it out; email zyforix@gmail.com with reference '+ref+' if it takes long.','err');
+        else if(r.status==='needs_review')toast('We received your payment but need to check it. We will sort it out; email zyforixgame@gmail.com with reference '+ref+' if it takes long.','err');
         else toast('Payment not completed ('+r.status+'). If you were charged, it will appear within a few minutes.','info');
       }catch(e){toast('We could not confirm the payment yet; it will appear once Paystack tells us. Reference: '+ref,'info');}
       Net.refresh();if(typeof Premium!=='undefined')Premium.load();

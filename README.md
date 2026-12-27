@@ -143,4 +143,4 @@ Keep the deployer (owner) key separate from the signer key, and move ownership t
 
 ## Contact
 
-📧 [zyforix@gmail.com](mailto:zyforix@gmail.com) · 🏢 Swapplee Technologies Ltd.
+📧 [zyforixgame@gmail.com](mailto:zyforixgame@gmail.com) · 🏢 Swapplee Technologies Ltd.

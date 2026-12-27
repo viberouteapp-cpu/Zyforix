@@ -114,7 +114,7 @@ const Premium = (() => {
         <li>${tg ? 'Paid with Telegram Stars. Each pass lasts 30 days and does not renew automatically.'
           : usePs ? 'Paystack passes last 30 days or 1 year and do not renew automatically. Buying again adds time. Pay by card, bank transfer or USSD.'
           : 'Card subscriptions renew automatically until you cancel; cancel any time from Manage billing and keep your perks until the period ends.'}</li>
-        <li>Problems with a purchase? Email <a href="mailto:zyforix@gmail.com">zyforix@gmail.com</a>. Undelivered purchases are refunded. See the <a href="/terms#purchases">Terms</a>.</li></ul></div>`;
+        <li>Problems with a purchase? Email <a href="mailto:zyforixgame@gmail.com">zyforixgame@gmail.com</a>. Undelivered purchases are refunded. See the <a href="/terms#purchases">Terms</a>.</li></ul></div>`;
     box.querySelectorAll('[data-int]').forEach(b => b.onclick = () => { interval = b.dataset.int; render(box); });
     box.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => subscribe(b.dataset.sub));
     box.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buy(b.dataset.buy));
