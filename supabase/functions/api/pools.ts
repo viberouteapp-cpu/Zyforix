@@ -8,7 +8,7 @@ export const DEFAULT_POOLS = [
   { id: "trivia", name: "Weekly trivia championship", kind: "trivia", budget: "100", per_user_cap: "0" },
   { id: "quest", name: "Quest rewards", kind: "quest", budget: "0", per_user_cap: "0" },
   { id: "community", name: "Community goals", kind: "community", budget: "300", per_user_cap: "0" },
-  { id: "referral", name: "Referral milestones", kind: "referral", budget: "0", per_user_cap: "0" },
+  { id: "referral", name: "Referral milestones", kind: "referral", budget: "100", per_user_cap: "0" },
 ];
 export const POOL_KINDS = ["trivia", "quest", "community", "sponsor", "referral"];
 
