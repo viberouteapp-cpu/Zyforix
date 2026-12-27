@@ -15,7 +15,7 @@ SRC = ROOT / "tools" / "pages"
 SITE = "https://zyforix.com"
 CONTACT = "zyforixgame@gmail.com"
 BOT = "https://t.me/ZyforixGameBot"
-FACEBOOK = "https://www.facebook.com/profile.php?id=100088764282317"
+FACEBOOK = "https://www.facebook.com/zyforix"
 CHANNEL = "https://t.me/Zyforixgame"
 UPDATED = "21 December 2026"
 
