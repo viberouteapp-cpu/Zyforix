@@ -15,6 +15,7 @@ SRC = ROOT / "tools" / "pages"
 SITE = "https://zyforix.com"
 CONTACT = "zyforixgame@gmail.com"
 BOT = "https://t.me/ZyforixGameBot"
+FACEBOOK = "https://www.facebook.com/profile.php?id=100088764282317"
 CHANNEL = "https://t.me/Zyforixgame"
 UPDATED = "21 December 2026"
 
@@ -33,8 +34,8 @@ FOOT = [
               ("Leaderboard", "/leaderboard"), ("Play in Telegram", BOT)]),
     ("Learn", [("How it works", "/about"), ("$FORGE &amp; Coins", "/tokenomics"), ("Roadmap", "/roadmap"), ("Whitepaper", "/whitepaper"),
                ("Early Player Programme", "/early-players")]),
-    ("Company", [("About Swapplee", "/about-swapplee"), ("Terms of Service", "/terms"), ("Announcements channel", CHANNEL),
-                 ("Contact us", f"mailto:{CONTACT}")]),
+    ("Company", [("About Swapplee", "/about-swapplee"), ("Terms of Service", "/terms"), ("Telegram channel", CHANNEL),
+                 ("Facebook", FACEBOOK), ("Contact us", f"mailto:{CONTACT}")]),
 ]
 
 
